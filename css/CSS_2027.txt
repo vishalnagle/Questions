@@ -1,0 +1,1527 @@
+==============================================================================
+ CSS_2027  -  CSS INTERVIEW QUESTIONS AND ANSWERS (BASIC TO ADVANCED)
+ For: Frontend / Next.js developers with 4+ years of experience
+ Total questions: 115
+==============================================================================
+
+HOW TO USE THIS FILE
+  - Each item is: the QUESTION (with level tag), then the ANSWER, then an EXAMPLE,
+    then an optional TIP. Read the question, answer it aloud, then check the answer.
+  - Level tags: [Basic] must know, [Intermediate] asked in most 3-6 year rounds,
+    [Advanced] asked for senior/mid-senior roles and deep-dive follow-ups.
+  - Search by keyword (Ctrl+F), e.g. "flex", "specificity", "clamp", "z-index".
+  - Tip for answering in interviews: Definition -> Why it matters -> Small example
+    -> Pitfall / real project experience.
+
+TABLE OF CONTENTS
+  Section  1: CSS FUNDAMENTALS, CASCADE AND SPECIFICITY  (Q1 - Q19)
+  Section  2: BOX MODEL, DISPLAY AND POSITIONING  (Q20 - Q34)
+  Section  3: FLEXBOX  (Q35 - Q42)
+  Section  4: CSS GRID  (Q43 - Q49)
+  Section  5: RESPONSIVE DESIGN  (Q50 - Q56)
+  Section  6: VISUAL EFFECTS, TRANSFORMS, TRANSITIONS AND ANIMATIONS  (Q57 - Q64)
+  Section  7: TYPOGRAPHY AND FONTS  (Q65 - Q68)
+  Section  8: MODERN CSS FEATURES  (Q69 - Q73)
+  Section  9: CSS ARCHITECTURE, TOOLING AND NEXT.JS STYLING  (Q74 - Q81)
+  Section 10: CSS PERFORMANCE AND RENDERING  (Q82 - Q86)
+  Section 11: ACCESSIBILITY IN CSS  (Q87 - Q88)
+  Section 12: SCENARIO AND CODING QUESTIONS  (Q89 - Q100)
+  Section 13: TRICKY AND RAPID-FIRE QUESTIONS  (Q101 - Q115)
+  Appendix 1: QUICK REVISION: "DIFFERENCE BETWEEN" CHEAT SHEET
+  Appendix 2: LAST-DAY REVISION CHECKLIST
+
+==============================================================================
+SECTION 1: CSS FUNDAMENTALS, CASCADE AND SPECIFICITY
+==============================================================================
+
+------------------------------------------------------------------------------
+Q1. [Basic] What is CSS? What are the ways to add CSS to a page?
+ANSWER:
+CSS (Cascading Style Sheets) controls the presentation of HTML: colours, spacing, layout, fonts, animations.
+Three ways:
+1. Inline: style="..." attribute on the element (highest specificity, hard to maintain).
+2. Internal: <style> block in <head>.
+3. External: <link rel="stylesheet" href="style.css"> (best: cached and reusable). @import inside CSS also works but loads sequentially (slower).
+EXAMPLE:
+    <link rel="stylesheet" href="style.css">
+    <style> p { color: green; } </style>
+    <p style="color: red">Inline wins here</p>
+TIP (Next.js): you use global CSS imports, CSS Modules (*.module.css), Tailwind, Sass or CSS-in-JS.
+
+
+------------------------------------------------------------------------------
+Q2. [Basic] Explain the syntax of a CSS rule.
+ANSWER:
+A rule = selector + declaration block. Each declaration = property: value; separated by semicolons.
+EXAMPLE:
+    h1 {                 /* selector */
+      color: tomato;     /* property: value */
+      font-size: 2rem;
+    }
+    At-rules start with @: @media, @font-face, @keyframes, @import, @supports, @layer, @container.
+
+
+------------------------------------------------------------------------------
+Q3. [Basic] What are the different types of CSS selectors?
+ANSWER:
+- Universal: *            - Type/element: p, div
+- Class: .card            - ID: #header
+- Attribute: [type="text"], [href^="https"], [href$=".pdf"], [class*="btn"], [data-x~="a"]
+- Grouping: h1, h2, p
+- Combinators: descendant (a b), child (a > b), adjacent sibling (a + b), general sibling (a ~ b)
+- Pseudo-classes: :hover, :focus, :nth-child(), :not(), :is(), :where(), :has()
+- Pseudo-elements: ::before, ::after, ::first-line, ::placeholder, ::selection, ::marker, ::backdrop
+EXAMPLE:
+    ul > li { }              /* only direct children */
+    h2 + p { }               /* the p immediately after h2 */
+    h2 ~ p { }               /* all following sibling p's */
+    a[target="_blank"] { }
+
+
+------------------------------------------------------------------------------
+Q4. [Basic] What is the difference between pseudo-classes and pseudo-elements?
+ANSWER:
+- Pseudo-class (single colon :) selects an element in a particular STATE or position: :hover, :focus, :checked, :disabled, :first-child, :nth-child(2).
+- Pseudo-element (double colon ::) selects a PART of an element or creates a virtual element: ::before, ::after, ::first-letter, ::first-line, ::selection, ::placeholder.
+::before and ::after need the content property to appear (even content: "") and are children inside the element (so they do not work on img/input, which have no children).
+EXAMPLE:
+    .btn:hover { background: navy; }
+    .quote::before { content: "\201C"; font-size: 2rem; }
+    .required::after { content: " *"; color: red; }
+
+
+------------------------------------------------------------------------------
+Q5. [Intermediate] What is CSS specificity? How is it calculated?
+ANSWER:
+When several rules target the same element and property, the browser needs a winner. Specificity is a score; the highest wins. Think of it as four columns (inline, IDs, classes/attributes/pseudo-classes, elements/pseudo-elements):
+- Inline style: 1,0,0,0
+- ID: 0,1,0,0
+- Class, attribute, pseudo-class: 0,0,1,0
+- Element, pseudo-element: 0,0,0,1
+- Universal * and combinators: 0
+Columns are compared left to right (10 classes never beat 1 id).
+EXAMPLE:
+    p                      -> 0,0,0,1
+    .card p                -> 0,0,1,1
+    #main .card p          -> 0,1,1,1
+    a:hover                -> 0,0,1,1
+    <p style="">           -> 1,0,0,0
+Special: :where() always adds 0; :is(), :not(), :has() take the specificity of their MOST specific argument. !important beats specificity (see next question). If specificity is equal, the LAST rule in the source wins.
+
+
+------------------------------------------------------------------------------
+Q6. [Intermediate] What is the cascade? In which order does the browser decide which style wins?
+ANSWER:
+"Cascading" = an ordered algorithm. Order of checks:
+1. Origin and importance: transitions > !important user-agent > !important user > !important author > animations > normal author > normal user > browser defaults. (Simplified: author !important beats normal author styles.)
+2. Context/Layers: @layer order (see layers question).
+3. Specificity.
+4. Source order (later wins).
+Also inheritance and default values fill the gaps when no rule applies.
+
+
+------------------------------------------------------------------------------
+Q7. [Basic] What is !important and when should you use it?
+ANSWER:
+It raises a declaration above normal ones regardless of specificity. A later !important with higher specificity still beats an earlier one. It makes debugging hard ("specificity wars"), so avoid it except for utility classes (.hidden { display:none !important }), overriding third-party/inline styles you cannot change, and accessibility overrides (user print/forced styles). Better fixes: lower specificity of your rules, use @layer, or :where().
+EXAMPLE:
+    .text { color: blue !important; }
+    #id .text { color: red; }       /* still blue */
+
+
+------------------------------------------------------------------------------
+Q8. [Intermediate] What is inheritance in CSS? Which properties are inherited?
+ANSWER:
+Some properties pass from parent to children automatically.
+- Usually inherited (text-related): color, font-family, font-size, font-weight, line-height, text-align, letter-spacing, visibility, cursor, list-style, direction, quotes.
+- NOT inherited (box-related): margin, padding, border, background, width, height, display, position, overflow, z-index, flex/grid props, box-shadow, transform, opacity (opacity does affect children visually, but is not "inherited").
+Control keywords: inherit (force parent's value), initial (spec default), unset (inherit if inheritable else initial), revert (go back to browser default style), revert-layer.
+EXAMPLE:
+    body { color: #222; font-family: system-ui; }   /* all text inherits */
+    button { font: inherit; color: inherit; }        /* buttons do NOT inherit fonts by default */
+    a { color: inherit; }
+    .reset { all: unset; }
+
+
+------------------------------------------------------------------------------
+Q9. [Advanced] What are CSS cascade layers (@layer)? Why are they useful?
+ANSWER:
+@layer lets you group styles into named layers whose ORDER decides priority BEFORE specificity is checked. Later layers beat earlier layers. UNLAYERED styles beat all layered styles (for normal declarations). For !important the order reverses (earlier layers win). Great for taming third-party CSS, resets and design systems, without !important or specificity hacks.
+EXAMPLE:
+    @layer reset, base, components, utilities;   /* declare order once */
+    @layer reset { * { margin: 0; } }
+    @layer components { .btn { background: blue; } }
+    @layer utilities { .bg-red { background: red; } }   /* wins over .btn regardless of selector weight */
+Tailwind v4 uses real cascade layers (theme, base, components, utilities).
+
+
+------------------------------------------------------------------------------
+Q10. [Intermediate] What are :is(), :where(), :not() and :has()? What is the difference between :is and :where?
+ANSWER:
+- :is(a, b): matches any selector in the list; shortens long selectors; specificity = that of the most specific argument.
+- :where(a, b): same but specificity is ALWAYS ZERO (perfect for resets/defaults that are easy to override).
+- :not(x): excludes matches.
+- :has(x): "relational/parent selector": matches an element that CONTAINS (or is followed by) something. Supported in all modern browsers.
+EXAMPLE:
+    :is(h1, h2, h3):hover { color: red; }
+    :where(ul, ol) { padding-left: 1rem; }              /* easy to override */
+    .card:has(img) { display: grid; }                   /* card that contains an image */
+    form:has(:invalid) button { opacity: .5; }          /* style a parent based on children */
+    label:has(+ input:required)::after { content: "*"; }
+    li:not(:last-child) { border-bottom: 1px solid #ddd; }
+
+
+------------------------------------------------------------------------------
+Q11. [Intermediate] Difference between :nth-child() and :nth-of-type()? Explain formulas.
+ANSWER:
+- :nth-child(n) counts ALL siblings regardless of tag; the element must also match the rest of the selector.
+- :nth-of-type(n) counts only siblings of the SAME tag.
+Formulas: odd, even, 3, 2n (even), 2n+1 (odd), -n+3 (first three), n+4 (from 4th onward). :nth-child(2 of .item) (newer) counts only matching siblings. Also :first-child, :last-child, :only-child, :first-of-type, :nth-last-child().
+EXAMPLE:
+    <div><h2>T</h2><p>1</p><p>2</p></div>
+    p:nth-child(2) { }     /* matches first p (it is the 2nd child) */
+    p:nth-of-type(2) { }   /* matches second p */
+    li:nth-child(-n+3) { } /* first three items */
+
+
+------------------------------------------------------------------------------
+Q12. [Basic] What are CSS units? px vs em vs rem vs % vs vw/vh vs ch.
+ANSWER:
+Absolute: px (CSS pixel), also cm, mm, in, pt.
+Relative:
+- em: relative to the font-size of the PARENT when used for font-size; relative to the element's OWN font-size for other properties (padding, margin, width). Compounds when nested.
+- rem: relative to the ROOT (html) font-size; predictable; best for font sizes and spacing; respects the user's browser font setting (accessibility).
+- %: relative to the parent's property (width: % of parent width; padding/margin %: of parent's WIDTH; font-size %: parent font-size).
+- vw / vh: 1% of viewport width / height. vmin / vmax: smaller/larger of both.
+- Newer viewport units: svh (small, with browser UI), lvh (large), dvh (dynamic, changes as mobile toolbars appear/disappear). Use 100dvh instead of 100vh on mobile.
+- ch: width of "0" in the current font (good for text width: max-width: 65ch). ex, lh (line-height), cqw (container query width).
+EXAMPLE:
+    html { font-size: 100%; }              /* 16px default, do not set 10px hacks */
+    h1 { font-size: 2rem; margin-bottom: 1em; }
+    .hero { min-height: 100dvh; }
+    p { max-width: 65ch; }
+TIP: Use rem for font/spacing, px for borders/shadows, % or fr for layouts, clamp() for fluid values.
+
+
+------------------------------------------------------------------------------
+Q13. [Intermediate] What are calc(), min(), max() and clamp()?
+ANSWER:
+CSS math functions evaluated by the browser:
+- calc(): mix units: width: calc(100% - 2rem). Spaces around + and - are mandatory.
+- min(a, b): smaller value (acts like max-width). max(a, b): larger value (acts like min-width).
+- clamp(MIN, PREFERRED, MAX): value stays between MIN and MAX; PREFERRED usually uses vw. Used for fluid typography and spacing WITHOUT media queries.
+EXAMPLE:
+    .container { width: min(100% - 2rem, 1100px); margin-inline: auto; }
+    h1 { font-size: clamp(1.5rem, 1rem + 3vw, 3rem); }
+    .sidebar { width: calc(100% - 250px); }
+
+
+------------------------------------------------------------------------------
+Q14. [Basic] What are the ways to define colours in CSS?
+ANSWER:
+Named (red), HEX (#ff0000, #f00, #ff000080 with alpha), rgb()/rgba(), hsl()/hsla() (hue, saturation, lightness: easiest for making shades), and modern perceptual spaces: oklch(), oklab(), lab(), lch(), color(display-p3 ...), plus color-mix(), relative colour syntax, currentColor, transparent, and light-dark().
+EXAMPLE:
+    color: rgb(255 0 0 / 50%);
+    background: hsl(220 90% 56%);
+    background: oklch(70% 0.2 150);
+    border-color: currentColor;                       /* uses the element's text color */
+    background: color-mix(in oklab, blue 30%, white); /* mix colours in CSS */
+
+
+------------------------------------------------------------------------------
+Q15. [Basic] What are shorthand properties? Explain margin/padding shorthand.
+ANSWER:
+Shorthands set several properties in one line: margin, padding, border, background, font, flex, grid, transition, animation, inset, gap, place-items, overflow.
+Order for 4 values is clockwise: TOP, RIGHT, BOTTOM, LEFT (remember "TRouBLe"). 3 values: top, left-right, bottom. 2 values: top-bottom, left-right. 1 value: all sides.
+EXAMPLE:
+    margin: 10px 20px 30px 40px;   /* T R B L */
+    padding: 10px 20px;            /* vertical horizontal */
+    border: 1px solid #ccc;        /* width style color */
+    font: italic 600 1rem/1.5 "Inter", sans-serif;   /* style weight size/line-height family */
+    inset: 0;                      /* top:0; right:0; bottom:0; left:0 */
+TIP: A shorthand resets omitted sub-properties to defaults (background: red also clears background-image).
+
+
+------------------------------------------------------------------------------
+Q16. [Basic] What is a CSS reset vs normalize vs modern reset? Why use them?
+ANSWER:
+Browsers have different default styles (user-agent stylesheet).
+- Reset (Eric Meyer): removes almost all default styling (margin: 0, list-style: none...).
+- Normalize.css: keeps useful defaults and fixes inconsistencies between browsers.
+- Modern minimal reset (e.g. Josh Comeau / Andy Bell): box-sizing: border-box, margin 0, responsive media, inherit fonts on form controls, text wrap.
+- Tailwind's Preflight is also a reset.
+EXAMPLE:
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    img, picture, video, svg { display: block; max-width: 100%; }
+    input, button, textarea, select { font: inherit; }
+
+
+------------------------------------------------------------------------------
+Q17. [Basic] What are vendor prefixes? Do you still need them?
+ANSWER:
+Prefixes (-webkit-, -moz-, -ms-, -o-) were used for experimental features. Today most are not needed. Autoprefixer (a PostCSS plugin, built into Next.js, Tailwind and Vite builds) adds required ones automatically based on your browserslist. Still seen in practice: -webkit-line-clamp, -webkit-text-stroke, -webkit-backdrop-filter (older Safari), -webkit-appearance, ::-webkit-scrollbar.
+
+
+------------------------------------------------------------------------------
+Q18. [Intermediate] What is the difference between CSS and preprocessors (Sass/Less) and PostCSS? Are they still needed?
+ANSWER:
+- Sass/SCSS, Less, Stylus: languages compiled into CSS, adding variables, nesting, mixins, functions, loops, partials/imports, math.
+- PostCSS: a tool that transforms CSS using JS plugins (autoprefixer, nesting, minification, Tailwind).
+Modern CSS now has native custom properties, nesting, calc/clamp, color-mix, @layer, @import with layers, and :is/:has, so you need preprocessors less. Sass remains useful for mixins/functions/loops and legacy codebases. Next.js supports Sass out of the box (install sass).
+EXAMPLE (SCSS):
+    $primary: #0a74da;
+    .btn { color: $primary; &:hover { color: darken($primary, 10%); } }
+    Native CSS today:
+    .btn { color: var(--primary); &:hover { color: color-mix(in srgb, var(--primary), black 10%); } }
+
+
+------------------------------------------------------------------------------
+Q19. [Intermediate] What is the @supports rule and how do you handle browser compatibility?
+ANSWER:
+@supports applies styles only if the browser supports a feature (feature query). Combine with progressive enhancement: base styles for all, enhanced styles inside @supports. Also check Can I use / MDN Baseline, use Autoprefixer + browserslist, avoid UA sniffing, test in real browsers, and provide fallbacks (declare the old value first, then the new).
+EXAMPLE:
+    .box { display: flex; }
+    @supports (display: grid) { .box { display: grid; } }
+    @supports not (backdrop-filter: blur(4px)) { .glass { background: #fff; } }
+    .hero { height: 100vh; height: 100dvh; }     /* fallback pattern: invalid values are ignored */
+
+
+==============================================================================
+SECTION 2: BOX MODEL, DISPLAY AND POSITIONING
+==============================================================================
+
+------------------------------------------------------------------------------
+Q20. [Basic] Explain the CSS box model.
+ANSWER:
+Every element is a rectangular box with 4 layers from inside out: CONTENT, PADDING (space inside the border, shows background), BORDER, MARGIN (space outside, transparent).
+Analogy: a framed picture: the picture = content, the white mat = padding, the frame = border, the gap between frames on the wall = margin.
+EXAMPLE:
+    .box { width: 200px; padding: 20px; border: 5px solid; margin: 10px; }
+    Default (content-box): total width = 200 + 20*2 + 5*2 = 250px (margin extra).
+
+
+------------------------------------------------------------------------------
+Q21. [Basic] What is box-sizing? content-box vs border-box.
+ANSWER:
+- content-box (default): width/height apply to the CONTENT only; padding and border are ADDED.
+- border-box: width/height include content + padding + border; (margin is still outside). Much easier for layouts.
+EXAMPLE:
+    *, *::before, *::after { box-sizing: border-box; }
+    .box { width: 200px; padding: 20px; border: 5px solid; }   /* total stays 200px */
+
+
+------------------------------------------------------------------------------
+Q22. [Intermediate] What is margin collapsing? When does it NOT happen?
+ANSWER:
+Vertical margins of adjacent BLOCK elements merge into one (the larger wins, not the sum). Cases: (1) adjacent siblings: 20px bottom + 30px top = 30px gap; (2) parent and first/last child when there is no padding/border/content separating them (child's margin "leaks" through parent); (3) empty block's own top and bottom margin.
+It does NOT happen: for horizontal margins, in flex or grid containers, for floated/absolutely positioned elements, inline-block elements, or when the parent creates a BFC (overflow other than visible, display: flow-root), has padding/border.
+EXAMPLE:
+    .a { margin-bottom: 20px; } .b { margin-top: 30px; }   /* gap = 30px, not 50px */
+    Fix leaking child margin:  .parent { display: flow-root; }  /* or padding-top: 1px */
+TIP: Use gap (flex/grid) or only margin-bottom (a "stack" pattern) to avoid surprises.
+
+
+------------------------------------------------------------------------------
+Q23. [Intermediate] Explain the display property values: block, inline, inline-block, none, flex, grid, contents, flow-root.
+ANSWER:
+- block: new line, full width, width/height/margins work.
+- inline: flows in text, no width/height, vertical margin/padding do not push other lines.
+- inline-block: inline flow but width/height/margins work (has the whitespace-gap issue).
+- none: removed from layout and the accessibility tree (no space).
+- flex / inline-flex: 1D layout container. grid / inline-grid: 2D layout container.
+- contents: the element's own box disappears, its children participate in the parent's layout (careful with accessibility on buttons/lists).
+- flow-root: creates a new block formatting context (clearfix without hacks).
+- table / table-cell etc.: table-like layout; list-item: shows a marker.
+
+
+------------------------------------------------------------------------------
+Q24. [Basic] display:none vs visibility:hidden vs opacity:0 vs hidden attribute?
+ANSWER:
+- display:none: not rendered, takes NO space, not in accessibility tree, not focusable, children hidden too. Cannot be transitioned (older), triggers reflow.
+- visibility:hidden: invisible but TAKES SPACE, not focusable/clickable, not read by screen readers; children can override with visibility:visible. Can transition.
+- opacity:0: invisible, takes space, STILL clickable/focusable and read by screen readers; animatable cheaply (composited).
+- hidden attribute: UA style display:none (easily overridden by your own display rule!).
+- Others: position off-screen / clip (visually-hidden but available to screen readers), content-visibility:hidden (skip rendering but keep state).
+
+
+------------------------------------------------------------------------------
+Q25. [Basic] Explain the position property: static, relative, absolute, fixed, sticky.
+ANSWER:
+- static (default): normal flow; top/left/z-index have no effect.
+- relative: stays in flow, can be offset with top/left from its own normal position; its original space is kept. Also becomes the reference box for absolute children.
+- absolute: REMOVED from flow, positioned relative to the nearest ancestor that is positioned (not static); if none, the initial containing block (page). Width shrinks to content.
+- fixed: removed from flow, positioned relative to the VIEWPORT, stays on scroll (unless an ancestor has transform, filter or perspective, which then becomes its containing block).
+- sticky: hybrid: acts relative until you scroll to the threshold (top: 0) and then sticks within its parent. Needs a threshold (top/bottom/left/right), and fails if an ancestor has overflow hidden/auto/scroll (sticky is relative to the nearest scrolling ancestor) or if the parent is too small.
+EXAMPLE:
+    .parent { position: relative; }
+    .badge { position: absolute; top: 8px; right: 8px; }
+    .navbar { position: sticky; top: 0; z-index: 10; }
+    .overlay { position: fixed; inset: 0; background: rgb(0 0 0 / .5); }
+
+
+------------------------------------------------------------------------------
+Q26. [Intermediate] How does z-index work? What is a stacking context?
+ANSWER:
+z-index controls overlap order but only on positioned elements (relative/absolute/fixed/sticky) and on flex/grid items. Higher = on top within the SAME stacking context.
+A stacking context is an isolated "group" of layers. A child's z-index only competes inside its parent's context: z-index:9999 inside a context with a lower overall level can never appear over an element in a higher context. This is the reason for most "z-index not working" bugs.
+Things that CREATE a new stacking context: the root <html>; position absolute/relative with z-index other than auto; position fixed/sticky; opacity < 1; transform, filter, perspective, clip-path, mask; mix-blend-mode; isolation: isolate; will-change of those properties; contain: layout/paint; flex/grid children with z-index not auto.
+EXAMPLE:
+    .modal-wrapper { isolation: isolate; }    /* contains its z-indexes, avoids global z-index wars */
+TIP: Use a small scale of z-index variables (--z-dropdown: 10; --z-modal: 100) and prefer the top layer (dialog, popover) for overlays.
+
+
+------------------------------------------------------------------------------
+Q27. [Intermediate] What is a Block Formatting Context (BFC) and how do you create one?
+ANSWER:
+A BFC is an isolated layout region where block boxes are laid out independently: floats are contained inside it, margins of children do not collapse with the outside, and it will not overlap floats. Create with: display: flow-root (cleanest), overflow other than visible, float, position absolute/fixed, display inline-block/table-cell/flex/grid (their children), contain: layout.
+Uses: contain floats (clearfix), stop margin collapsing, make text not wrap around a float.
+
+
+------------------------------------------------------------------------------
+Q28. [Intermediate] How do floats work? What is a clearfix? Are floats still used?
+ANSWER:
+float: left/right takes the element out of normal flow and shifts it to the side so inline content wraps around it (designed for text around images). A parent containing only floated children collapses to 0 height; fix with a clearfix or display: flow-root. clear: both stops an element from sitting next to floats.
+Today layouts use Flexbox/Grid; floats remain for text wrap (and shape-outside).
+EXAMPLE:
+    .clearfix::after { content: ""; display: table; clear: both; }
+    .parent { display: flow-root; }               /* modern clearfix */
+    img.avatar { float: left; margin-right: 1rem; shape-outside: circle(50%); }
+
+
+------------------------------------------------------------------------------
+Q29. [Basic] How do you center a div horizontally and vertically? (all methods)
+ANSWER:
+1. Flexbox: parent { display:flex; justify-content:center; align-items:center; }
+2. Grid (shortest): parent { display:grid; place-items:center; }
+3. Margin auto (horizontal only, with a width): .box { width: 300px; margin-inline: auto; }
+4. Absolute + transform: parent { position:relative } child { position:absolute; top:50%; left:50%; transform: translate(-50%,-50%); }
+5. Absolute + inset + margin auto (needs fixed size): child { position:absolute; inset:0; margin:auto; width:200px; height:100px; }
+6. Text: text-align:center (inline content), line-height trick (single line).
+EXAMPLE:
+    .parent { display: grid; place-items: center; min-height: 100dvh; }
+TIP: Mention flex/grid first, then explain the older transform trick.
+
+
+------------------------------------------------------------------------------
+Q30. [Intermediate] How does overflow work? How do you create ellipsis (single-line and multi-line truncation)?
+ANSWER:
+overflow: visible (default) | hidden (clip) | scroll | auto (scrollbar only when needed) | clip. overflow-x/overflow-y separately (setting one to non-visible makes the other auto). overflow other than visible creates a BFC and breaks position: sticky inside.
+Single line ellipsis needs three things: overflow hidden, white-space nowrap, text-overflow ellipsis (and a constrained width; inside flex use min-width: 0).
+Multi-line: -webkit-line-clamp with display -webkit-box (works in all modern browsers; the standard line-clamp is arriving).
+EXAMPLE:
+    .one-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .three-lines {
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+      overflow: hidden;
+    }
+    .scroll-y { max-height: 300px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+
+
+------------------------------------------------------------------------------
+Q31. [Intermediate] Why does height: 100% not work sometimes? How do you make a full-height layout?
+ANSWER:
+Percent height needs the PARENT to have an explicit height; otherwise it is treated as auto. Set heights up the chain (html, body {height:100%}) or better use min-height with viewport units, or flex/grid. On mobile 100vh includes the area under the address bar, so content gets cut; use 100dvh (or svh) with a 100vh fallback.
+EXAMPLE:
+    body { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; }   /* header, main, footer */
+
+
+------------------------------------------------------------------------------
+Q32. [Intermediate] What are width/height related properties: min-width, max-width, fit-content, min-content, max-content, aspect-ratio?
+ANSWER:
+- max-width: caps width (responsive images/containers: max-width:100%).
+- min-width / min-height: lower limits; min-height beats height.
+- width: fit-content: as wide as content but not beyond available space. min-content: narrowest possible (longest word). max-content: widest without wrapping.
+- aspect-ratio: keeps proportion without the old padding-top hack.
+- object-fit (cover | contain | fill | none | scale-down) and object-position decide how images/video fit inside their box.
+EXAMPLE:
+    .video { aspect-ratio: 16 / 9; width: 100%; }
+    .avatar { width: 80px; aspect-ratio: 1; border-radius: 50%; object-fit: cover; }
+    .tag { width: fit-content; }
+
+
+------------------------------------------------------------------------------
+Q33. [Basic] What is the difference between margin and padding? When to use which?
+ANSWER:
+Padding is space INSIDE the border (background colour shows, clickable area grows). Margin is space OUTSIDE (transparent, can be negative, can collapse, can be auto for centering). Use padding to add breathing room inside a component (buttons, cards) and margin (or better gap) to separate components.
+
+
+------------------------------------------------------------------------------
+Q34. [Intermediate] What are logical properties and why do they matter?
+ANSWER:
+They replace physical directions (left/right/top/bottom) with flow-relative ones (inline-start/end, block-start/end) so layouts adapt automatically to RTL languages (Arabic, Hebrew, Urdu) and vertical writing modes.
+Mapping: margin-left -> margin-inline-start; padding-right -> padding-inline-end; width -> inline-size; height -> block-size; top -> inset-block-start; text-align:left -> text-align:start; border-radius corner -> border-start-start-radius.
+EXAMPLE:
+    .card { margin-inline: auto; padding-block: 1rem; border-inline-start: 4px solid teal; }
+    html[dir="rtl"] .card { /* border automatically flips to the right side */ }
+
+
+==============================================================================
+SECTION 3: FLEXBOX
+==============================================================================
+
+------------------------------------------------------------------------------
+Q35. [Basic] What is Flexbox? When do you use it?
+ANSWER:
+Flexbox is a ONE-DIMENSIONAL layout model (a row OR a column at a time) that distributes space and aligns items inside a container, even when item sizes are unknown. Use it for navbars, toolbars, card rows, centering, form rows, and small components. Use Grid for full two-dimensional page layouts.
+EXAMPLE:
+    .nav { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+
+
+------------------------------------------------------------------------------
+Q36. [Basic] Explain the main axis and cross axis. What do justify-content, align-items, align-content and align-self do?
+ANSWER:
+flex-direction sets the MAIN axis: row (default, left to right) or column (top to bottom). The CROSS axis is perpendicular.
+- justify-content: aligns items along the MAIN axis (flex-start, center, flex-end, space-between, space-around, space-evenly).
+- align-items: aligns items along the CROSS axis (stretch (default), flex-start, center, flex-end, baseline).
+- align-content: distributes the LINES along the cross axis when wrapping (needs flex-wrap and extra height).
+- align-self: overrides align-items for ONE item.
+- gap / row-gap / column-gap: space between items (no margin hacks).
+When flex-direction: column, the roles swap: justify-content now works vertically.
+EXAMPLE:
+    .row { display: flex; flex-direction: row; justify-content: center; align-items: flex-end; }
+    .item-special { align-self: flex-start; }
+
+
+------------------------------------------------------------------------------
+Q37. [Intermediate] Explain flex-grow, flex-shrink, flex-basis and the flex shorthand. What does flex: 1 mean?
+ANSWER:
+- flex-basis: the starting size before free space is shared (auto = use width/height; or any length, 0).
+- flex-grow: how much of the LEFTOVER space an item takes (0 = none, 1 = share equally; 2 = double share).
+- flex-shrink: how much it shrinks when there is NOT enough space (1 = can shrink, 0 = never).
+- Shorthand flex: grow shrink basis. Default: flex: 0 1 auto.
+- flex: 1  =  1 1 0% (take equal parts of available space). flex: auto = 1 1 auto. flex: none = 0 0 auto (rigid). flex: 0 0 200px = fixed 200px.
+EXAMPLE:
+    .sidebar { flex: 0 0 250px; }        /* fixed */
+    .content { flex: 1; }                /* fills the rest */
+Analogy: three people sharing a pizza: basis = what each already has, grow = who gets more of the extra slices, shrink = who gives up more when the pizza is too small.
+
+
+------------------------------------------------------------------------------
+Q38. [Intermediate] What is flex-wrap? How do you build a wrapping card layout with Flexbox?
+ANSWER:
+By default flex items stay on one line and shrink (nowrap). flex-wrap: wrap moves items to new lines. A common responsive pattern gives each card a flex-basis and lets them grow.
+EXAMPLE:
+    .cards { display: flex; flex-wrap: wrap; gap: 1rem; }
+    .card { flex: 1 1 280px; }        /* at least ~280px wide, grow to fill the row */
+Last row can look uneven; Grid with auto-fill/auto-fit handles this better.
+
+
+------------------------------------------------------------------------------
+Q39. [Advanced] Why does text/overflow break in flex items? (min-width: auto problem)
+ANSWER:
+Flex items have min-width: auto by default (min-height for column), meaning they will not shrink smaller than their content (a long word, long URL, image, or nowrap text). This pushes the layout out of the container. Fix: set min-width: 0 (or overflow: hidden) on the flex item. For ellipsis inside flex, the text container needs min-width: 0.
+EXAMPLE:
+    .row { display: flex; }
+    .title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+
+------------------------------------------------------------------------------
+Q40. [Intermediate] What is the order property? Any accessibility issue?
+ANSWER:
+order changes the VISUAL order of flex/grid items without changing the DOM (default 0; lower first). The tab/reading order of keyboard and screen reader users still follows the DOM, so a mismatch is an accessibility problem (WCAG 2.4.3). Use sparingly; prefer fixing the DOM order.
+EXAMPLE:
+    .cta { order: -1; }   /* appears first visually */
+
+
+------------------------------------------------------------------------------
+Q41. [Intermediate] How do you use margin: auto in Flexbox? Give examples.
+ANSWER:
+Auto margins absorb ALL free space in that direction, so they push items.
+EXAMPLE:
+    .nav { display: flex; }
+    .nav .login { margin-left: auto; }      /* pushes login to the far right */
+    .center-in-column { display:flex; } .center-in-column > .box { margin: auto; }   /* centers both ways */
+
+
+------------------------------------------------------------------------------
+Q42. [Intermediate] Flexbox: what are the common layout patterns (sticky footer, holy grail, equal height columns, space between)?
+ANSWER:
+- Equal-height columns: automatic, because align-items defaults to stretch.
+- Sticky footer: body { min-height: 100dvh; display:flex; flex-direction:column } main { flex: 1 }.
+- Holy grail (header, left nav, content, right sidebar, footer): wrap in a column flex, middle row as flex with fixed side panels and a flex:1 content.
+- Navbar with logo left, links centre, button right: justify-content: space-between.
+EXAMPLE:
+    body { min-height: 100dvh; display: flex; flex-direction: column; }
+    main { flex: 1; }
+
+
+==============================================================================
+SECTION 4: CSS GRID
+==============================================================================
+
+------------------------------------------------------------------------------
+Q43. [Basic] What is CSS Grid? Flexbox vs Grid - when do you choose which?
+ANSWER:
+Grid is a TWO-DIMENSIONAL layout system (rows AND columns together).
+- Flexbox: content-first, one axis, items decide their size; great for components and alignment along a line.
+- Grid: layout-first, you define the tracks (the skeleton) and place items into them; great for page layouts, galleries, dashboards, forms.
+They combine well: Grid for the page, Flexbox for the pieces inside.
+EXAMPLE:
+    .page { display: grid; grid-template-columns: 250px 1fr; gap: 1rem; }
+
+
+------------------------------------------------------------------------------
+Q44. [Basic] Explain grid-template-columns, fr unit, repeat(), minmax(), gap.
+ANSWER:
+- grid-template-columns / rows: define explicit tracks.
+- fr: a fraction of the REMAINING free space (1fr 2fr = one third, two thirds).
+- repeat(count, size): shorthand. repeat(3, 1fr).
+- minmax(min, max): a track that is at least min and at most max.
+- gap (row-gap column-gap): spacing between tracks.
+- Implicit grid: extra rows/cols created automatically; size with grid-auto-rows / grid-auto-columns; direction with grid-auto-flow (row | column | dense).
+EXAMPLE:
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid2 { grid-template-columns: 200px minmax(0, 1fr) 100px; grid-auto-rows: minmax(100px, auto); }
+TIP: Use minmax(0, 1fr) instead of 1fr to stop long content from blowing the column out (1fr has min-content minimum).
+
+
+------------------------------------------------------------------------------
+Q45. [Intermediate] auto-fit vs auto-fill? How do you create a responsive grid without media queries?
+ANSWER:
+repeat(auto-fill, minmax(220px, 1fr)): create as many 220px+ columns as fit; EMPTY tracks are kept (items do not stretch when few).
+repeat(auto-fit, minmax(220px, 1fr)): same, but empty tracks collapse, so existing items STRETCH to fill the row.
+EXAMPLE:
+    .cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+The min(100%, 220px) avoids overflow on screens narrower than 220px.
+
+
+------------------------------------------------------------------------------
+Q46. [Intermediate] How do you place items in Grid? (grid-column, grid-row, span, line numbers, grid-template-areas)
+ANSWER:
+- By lines: grid-column: 1 / 3 (from line 1 to 3), grid-column: 1 / -1 (full row), grid-column: span 2.
+- By areas: name the areas in the container and assign with grid-area.
+- Named lines: [full-start] 1fr [full-end].
+EXAMPLE:
+    .layout {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      grid-template-areas:
+        "header header"
+        "sidebar main"
+        "footer footer";
+      min-height: 100dvh;
+    }
+    header { grid-area: header; } aside { grid-area: sidebar; } main { grid-area: main; } footer { grid-area: footer; }
+    @media (max-width: 700px) {
+      .layout { grid-template-columns: 1fr; grid-template-areas: "header" "main" "sidebar" "footer"; }
+    }
+
+
+------------------------------------------------------------------------------
+Q47. [Intermediate] Explain alignment in Grid: justify-items, align-items, place-items, justify-content, align-content, place-content, justify-self.
+ANSWER:
+Two sets:
+- Items inside their cell: justify-items (horizontal), align-items (vertical), shorthand place-items. Per item: justify-self, align-self, place-self.
+- The whole grid inside the container (when tracks are smaller than the container): justify-content, align-content, place-content.
+Values: start, end, center, stretch (default), space-between, space-around, space-evenly.
+EXAMPLE:
+    .center-all { display: grid; place-items: center; }
+
+
+------------------------------------------------------------------------------
+Q48. [Advanced] What is subgrid? What are masonry and dense packing in grid?
+ANSWER:
+- subgrid: a nested grid can reuse the rows/columns of its PARENT grid so inner items (e.g. card title, body, footer) align across sibling cards. Supported in modern browsers.
+- grid-auto-flow: dense fills holes with later smaller items (changes visual order: accessibility caution).
+- Masonry (Pinterest layout): native masonry is being standardised (grid-template-rows: masonry / display: grid-lanes), so check support; today people use CSS columns or a JS library.
+EXAMPLE:
+    .card { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
+
+
+------------------------------------------------------------------------------
+Q49. [Intermediate] Grid vs Flexbox quick comparison table? Common interview follow-ups.
+ANSWER:
+- Dimensions: Flex = 1D; Grid = 2D.
+- Sizing: Flex = content drives layout; Grid = container tracks drive layout.
+- Overlap: Grid items can overlap by placing in the same cell; flex cannot (without position).
+- Gap: both support gap.
+- Alignment: both share align-items/justify-content, but Grid also has justify-items.
+- Use cases: Flex = nav, buttons, centering, rows of tags; Grid = dashboard, gallery, page skeleton, forms.
+- Follow-up: "Can you use both together?" Yes: grid for page, flex inside components, even grid items can be flex containers.
+
+
+==============================================================================
+SECTION 5: RESPONSIVE DESIGN
+==============================================================================
+
+------------------------------------------------------------------------------
+Q50. [Basic] What is responsive web design? What are its core ingredients?
+ANSWER:
+Making a site work well on every screen size and device. Ingredients: (1) viewport meta tag, (2) fluid layouts (%, fr, flex, grid) instead of fixed pixels, (3) flexible media (max-width: 100%; height: auto), (4) media queries / container queries, (5) responsive images (srcset, picture), (6) fluid typography (rem, clamp), (7) touch-friendly UI, (8) testing on real devices.
+EXAMPLE:
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    img { max-width: 100%; height: auto; }
+
+
+------------------------------------------------------------------------------
+Q51. [Basic] What are media queries? What is mobile-first vs desktop-first?
+ANSWER:
+Media queries apply CSS conditionally by screen features: width, height, orientation, resolution, hover, pointer, prefers-color-scheme, prefers-reduced-motion, print.
+- Mobile-first: write base CSS for small screens, then ADD complexity with min-width queries as the screen grows (less CSS overriding, better performance on phones).
+- Desktop-first: base for large screens and use max-width queries to reduce.
+Common breakpoints (content-driven is better than device-driven): 640px, 768px, 1024px, 1280px.
+EXAMPLE:
+    .grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+    @media (min-width: 768px)  { .grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1024px) { .grid { grid-template-columns: repeat(4, 1fr); } }
+    /* Range syntax (modern) */
+    @media (width >= 768px) { }
+    /* Feature queries */
+    @media (hover: hover) and (pointer: fine) { .btn:hover { background: #eee; } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+    @media print { nav, footer { display: none; } }
+
+
+------------------------------------------------------------------------------
+Q52. [Advanced] What are container queries? How do they differ from media queries?
+ANSWER:
+Media queries respond to the VIEWPORT. Container queries respond to the size of a PARENT CONTAINER, so a component adapts to where it is placed (sidebar vs main) - truly reusable components. Define a container with container-type (inline-size) and optionally container-name, then use @container. Units: cqw, cqh, cqi, cqb, cqmin, cqmax. Also style queries (@container style(--theme: dark)) are emerging.
+EXAMPLE:
+    .card-wrapper { container-type: inline-size; container-name: card; }
+    .card { display: grid; gap: 1rem; }
+    @container card (min-width: 500px) { .card { grid-template-columns: 200px 1fr; } }
+    .title { font-size: clamp(1rem, 4cqw, 2rem); }
+
+
+------------------------------------------------------------------------------
+Q53. [Intermediate] How do you implement fluid typography and spacing?
+ANSWER:
+Use clamp() with rem + vw so text scales smoothly between a min and max, avoiding many breakpoints. Using only vw breaks zoom accessibility, so always add a rem part.
+EXAMPLE:
+    :root {
+      --step-0: clamp(1rem, 0.9rem + 0.5vw, 1.25rem);
+      --step-3: clamp(1.75rem, 1.2rem + 2.5vw, 3rem);
+      --space-m: clamp(1rem, 0.8rem + 1vw, 2rem);
+    }
+    h1 { font-size: var(--step-3); }
+
+
+------------------------------------------------------------------------------
+Q54. [Intermediate] How do you handle responsive images and background images in CSS?
+ANSWER:
+- HTML: <img srcset sizes>, <picture> for art direction.
+- CSS: image-set() for resolution/format switching in backgrounds; media queries for different backgrounds; object-fit for <img>; background-size: cover/contain; aspect-ratio to prevent layout shift.
+EXAMPLE:
+    .hero { background-image: image-set(url(hero.avif) type("image/avif"), url(hero.jpg) type("image/jpeg")); background-size: cover; background-position: center; }
+    @media (max-width: 600px) { .hero { background-image: url(hero-small.jpg); } }
+    In Next.js use next/image (fill + sizes + object-fit: cover).
+
+
+------------------------------------------------------------------------------
+Q55. [Basic] What is the viewport meta tag and why do mobile layouts break without it?
+ANSWER:
+Without <meta name="viewport" content="width=device-width, initial-scale=1"> mobile browsers render at a virtual 980px width and shrink the page, so your max-width media queries never fire. It tells the browser to use the real device width. Do not disable zoom (user-scalable=no) because it hurts accessibility.
+
+
+------------------------------------------------------------------------------
+Q56. [Intermediate] How do you support dark mode in CSS?
+ANSWER:
+Approaches:
+1. Follow the OS: @media (prefers-color-scheme: dark).
+2. User toggle: put a data-theme="dark" (or class="dark") on <html> and override CSS variables; store the choice in localStorage.
+3. Tell the browser: color-scheme: light dark (styles native form controls, scrollbars, default colours) and light-dark() function.
+Best practice: define semantic colour variables once and switch their values.
+EXAMPLE:
+    :root { color-scheme: light dark; --bg: #fff; --text: #111; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0b0b0f; --text: #eee; } }
+    [data-theme="dark"] { --bg: #0b0b0f; --text: #eee; }
+    body { background: var(--bg); color: var(--text); }
+    .card { background: light-dark(#fff, #1c1c22); }
+Next.js: next-themes library; add an inline script/cookie so the theme is set BEFORE first paint to avoid a flash (FOUC); use suppressHydrationWarning on <html>. Tailwind: darkMode class/variant (dark:bg-black).
+
+
+==============================================================================
+SECTION 6: VISUAL EFFECTS, TRANSFORMS, TRANSITIONS AND ANIMATIONS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q57. [Basic] How do backgrounds, gradients, shadows and borders work (common properties)?
+ANSWER:
+- Backgrounds: background-color, -image (url() or gradients), -repeat, -position, -size (cover | contain), -attachment (fixed | scroll), -clip, -origin; multiple backgrounds separated by commas; background-blend-mode.
+- Gradients: linear-gradient(to right, red, blue), radial-gradient(), conic-gradient(), repeating-*.
+- box-shadow: x y blur spread color [inset], multiple shadows allowed; text-shadow for text; filter: drop-shadow() follows transparent shapes.
+- Borders: border, border-radius (50% = circle), outline (does not take space; outline-offset), border-image.
+EXAMPLE:
+    .card { background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 12px;
+            box-shadow: 0 10px 25px rgb(0 0 0 / .15), 0 2px 6px rgb(0 0 0 / .1); }
+    .glass { background: rgb(255 255 255 / .2); backdrop-filter: blur(10px); }
+
+
+------------------------------------------------------------------------------
+Q58. [Intermediate] Explain CSS transitions. How are they different from animations?
+ANSWER:
+- Transition: smoothly changes a property from one state to another when a trigger happens (hover, class toggle). Needs a start and end state, no loops. Syntax: transition: property duration timing-function delay.
+- Animation (@keyframes): runs automatically with multiple steps, can loop, alternate, delay, pause, and does not need a trigger.
+EXAMPLE:
+    .btn { background: #06c; transition: background-color .3s ease, transform .2s ease; }
+    .btn:hover { background: #049; transform: translateY(-2px); }
+
+    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+    .heart { animation: pulse 1.2s ease-in-out infinite; }
+Timing functions: linear, ease, ease-in, ease-out, ease-in-out, cubic-bezier(), steps(), linear() (spring-like easing).
+Animation properties: animation-name, -duration, -timing-function, -delay, -iteration-count, -direction (alternate), -fill-mode (forwards keeps end state), -play-state (paused).
+
+
+------------------------------------------------------------------------------
+Q59. [Advanced] Which CSS properties are cheap to animate and why? (reflow, repaint, composite; will-change)
+ANSWER:
+Rendering pipeline: Style -> Layout (reflow) -> Paint -> Composite.
+- Animating width, height, top, left, margin, padding triggers LAYOUT every frame (expensive).
+- Animating color, background, box-shadow triggers PAINT (medium).
+- Animating transform and opacity (and filter in many browsers) only needs COMPOSITING on the GPU (cheap, runs on the compositor thread, smooth even if the main thread is busy).
+So: move with transform: translate(), not left/top; resize with scale; fade with opacity.
+will-change: transform hints the browser to promote the element to its own layer. Use sparingly, only right before animation (too many layers waste memory); remove after.
+EXAMPLE:
+    .drawer { transform: translateX(-100%); transition: transform .3s; }
+    .drawer.open { transform: translateX(0); }
+
+
+------------------------------------------------------------------------------
+Q60. [Intermediate] Explain the transform property (translate, scale, rotate, skew), transform-origin, 3D transforms and the individual transform properties.
+ANSWER:
+transform changes the visual shape/position without affecting layout (other elements do not move). Order matters: transforms apply right to left in a chain (translate then rotate differs from rotate then translate). transform-origin sets the pivot (default centre). 3D: perspective (on parent), rotateX/Y, translateZ, transform-style: preserve-3d, backface-visibility: hidden (card flip).
+Modern individual properties: translate, rotate, scale (animate separately, no need to rewrite the whole transform).
+EXAMPLE:
+    .flip-scene { perspective: 800px; }
+    .flip-card { transform-style: preserve-3d; transition: transform .6s; }
+    .flip-scene:hover .flip-card { transform: rotateY(180deg); }
+    .face { backface-visibility: hidden; }
+    .icon { rotate: 45deg; scale: 1.2; translate: 10px 0; }
+Transforms create a stacking context and a containing block for fixed-position children.
+
+
+------------------------------------------------------------------------------
+Q61. [Advanced] How can you animate to/from display:none or height:auto? What are @starting-style and interpolate-size?
+ANSWER:
+Classic problem: display and height:auto were not animatable. Workarounds: animate max-height, opacity+visibility, grid-template-rows: 0fr -> 1fr trick.
+Modern:
+- transition-behavior: allow-discrete lets display/content-visibility be included in a transition.
+- @starting-style defines the style an element has when first rendered (for enter animations, popovers, dialogs).
+- interpolate-size: allow-keywords (or calc-size()) lets you animate to auto/min-content sizes.
+EXAMPLE:
+    .accordion-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s; }
+    .accordion.open .accordion-body { grid-template-rows: 1fr; }
+    .accordion-body > div { overflow: hidden; }
+
+    dialog { opacity: 0; transition: opacity .3s, display .3s allow-discrete; }
+    dialog[open] { opacity: 1; }
+    @starting-style { dialog[open] { opacity: 0; } }
+
+
+------------------------------------------------------------------------------
+Q62. [Advanced] What are scroll-driven animations and the View Transitions API?
+ANSWER:
+- Scroll-driven animations link animation progress to scrolling instead of time: animation-timeline: scroll() (progress of a scroll container, e.g. reading progress bar) or view() (progress as an element enters/leaves the viewport, e.g. reveal on scroll). Runs off the main thread; replaces many IntersectionObserver/JS scroll hacks. Check browser support (Chromium first, others catching up).
+- View Transitions API: animated transitions between DOM states or between pages (document.startViewTransition(), CSS @view-transition and view-transition-name). Next.js has experimental support.
+EXAMPLE:
+    .progress { transform-origin: 0 50%; animation: grow linear both; animation-timeline: scroll(root); }
+    @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    .reveal { animation: fade-in linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
+
+
+------------------------------------------------------------------------------
+Q63. [Intermediate] What are filters, blend modes, clip-path and mask?
+ANSWER:
+- filter: blur(), brightness(), contrast(), grayscale(), drop-shadow(), hue-rotate()... applies to the element itself. backdrop-filter applies to what is BEHIND it (glass effect).
+- mix-blend-mode / background-blend-mode: how colours blend (multiply, screen, overlay...).
+- clip-path: cut the element to a shape (circle(), polygon(), inset()) - not clickable outside the shape.
+- mask-image: hide parts using an image/gradient alpha.
+EXAMPLE:
+    .avatar { clip-path: circle(50%); }
+    .tri { clip-path: polygon(50% 0, 0 100%, 100% 100%); }
+    .fade-bottom { mask-image: linear-gradient(black 60%, transparent); }
+    img:hover { filter: grayscale(0) brightness(1.1); }
+
+
+------------------------------------------------------------------------------
+Q64. [Intermediate] What are CSS scroll features: scroll-snap, scroll-behavior, overscroll-behavior, scrollbar styling, sticky?
+ANSWER:
+- scroll-behavior: smooth (animated anchor jumps; respect prefers-reduced-motion).
+- scroll-snap-type (container) + scroll-snap-align (children): carousels that snap to items.
+- scroll-margin-top / scroll-padding-top: offset for fixed headers on anchor links.
+- overscroll-behavior: contain: stops scroll chaining/pull-to-refresh to the page (modals).
+- scrollbar-gutter: stable: avoids layout shift when a scrollbar appears; scrollbar-width / scrollbar-color style the scrollbar (standard), ::-webkit-scrollbar is non-standard.
+EXAMPLE:
+    .carousel { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; }
+    .carousel > * { flex: 0 0 80%; scroll-snap-align: center; }
+    html { scroll-padding-top: 80px; }
+
+
+==============================================================================
+SECTION 7: TYPOGRAPHY AND FONTS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q65. [Basic] Which CSS properties control text and fonts?
+ANSWER:
+Font: font-family (with fallbacks and a generic family), font-size, font-weight, font-style, font-variant, font-display (in @font-face), shorthand font.
+Text: color, text-align, text-decoration, text-transform, text-indent, text-shadow, letter-spacing, word-spacing, line-height, white-space, word-break, overflow-wrap (word-wrap), hyphens, text-overflow, text-wrap (balance, pretty), vertical-align.
+EXAMPLE:
+    body { font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.6; }
+    h1 { text-wrap: balance; }          /* even line lengths on headings */
+    p { text-wrap: pretty; overflow-wrap: anywhere; hyphens: auto; }
+TIP: line-height unitless (1.5) is best; a unit value is inherited as a fixed number and can break children.
+
+
+------------------------------------------------------------------------------
+Q66. [Intermediate] How do you load custom fonts? Explain @font-face and font-display.
+ANSWER:
+@font-face declares a font file (WOFF2 is the best format); then use the family name. font-display controls what shows while the font loads:
+- swap: show fallback immediately, swap when loaded (may shift layout, FOUT).
+- block: invisible text up to ~3s then swap (FOIT).
+- fallback: short block, short swap period. optional: use the font only if it loads very fast (best for CLS).
+Optimisations: preload the key font, self-host, subset (unicode-range), limit weights, use variable fonts, size-adjust/ascent-override for the fallback to avoid layout shift.
+EXAMPLE:
+    @font-face {
+      font-family: "Inter";
+      src: url("/fonts/Inter-var.woff2") format("woff2");
+      font-weight: 100 900;           /* variable font range */
+      font-display: swap;
+      unicode-range: U+0000-00FF;
+    }
+    Next.js: next/font/google or next/font/local does this automatically with zero layout shift.
+
+
+------------------------------------------------------------------------------
+Q67. [Intermediate] What are variable fonts?
+ANSWER:
+One font file that contains a continuous range of styles along axes such as weight (wght), width (wdth), slant (slnt), italic (ital), optical size (opsz). Benefits: fewer files and requests, smooth animation between weights, fine-tuned design. Use font-weight: 100 900 in @font-face and font-variation-settings for custom axes.
+EXAMPLE:
+    h1 { font-variation-settings: "wght" 650, "wdth" 90; }
+
+
+------------------------------------------------------------------------------
+Q68. [Intermediate] What is the difference between word-break, overflow-wrap and white-space? How do you handle long words/URLs?
+ANSWER:
+- white-space: normal | nowrap | pre | pre-wrap | pre-line | break-spaces: how whitespace and wrapping are handled.
+- overflow-wrap: break-word / anywhere: break a long word ONLY if it would overflow. (anywhere also affects min-content size, helps in flex/grid.)
+- word-break: break-all (break anywhere, ugly for normal text), keep-all (CJK).
+- hyphens: auto (needs lang attribute).
+EXAMPLE:
+    .comment { overflow-wrap: anywhere; }
+
+
+==============================================================================
+SECTION 8: MODERN CSS FEATURES
+==============================================================================
+
+------------------------------------------------------------------------------
+Q69. [Intermediate] What are CSS custom properties (variables)? How are they different from Sass variables?
+ANSWER:
+Declared with --name and read with var(--name, fallback). They are part of the cascade, inherit, can be scoped to any selector, changed at runtime with JavaScript or media queries, and updated live in DevTools. Sass variables are compile-time only: replaced during build and cannot change in the browser.
+EXAMPLE:
+    :root { --brand: #0a74da; --space: 1rem; }
+    .card { padding: var(--space); border: 2px solid var(--brand); }
+    .card.danger { --brand: crimson; }           /* scoped override */
+    document.documentElement.style.setProperty("--brand", "teal");   // JS
+Notes: custom properties are case-sensitive; invalid values fail at computed time (use @property to give types). You cannot use var() in media query conditions.
+
+
+------------------------------------------------------------------------------
+Q70. [Advanced] What is @property (registered custom properties)?
+ANSWER:
+It gives a custom property a TYPE (syntax), an initial value and inheritance setting. Benefit: the browser knows how to interpolate it, so you can animate gradients, angles and numbers via variables, and invalid values fall back to the initial value.
+EXAMPLE:
+    @property --angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+    .spin { background: conic-gradient(from var(--angle), red, blue, red); animation: rot 4s linear infinite; }
+    @keyframes rot { to { --angle: 360deg; } }
+
+
+------------------------------------------------------------------------------
+Q71. [Intermediate] What is native CSS nesting?
+ANSWER:
+You can nest rules inside rules like Sass, directly in the browser (all modern browsers). Use & to refer to the parent selector (needed for pseudo-classes and compound selectors; optional/relaxed for plain elements in newer versions). Nested @media and @container are also allowed. Keep nesting shallow (2-3 levels) to avoid high specificity.
+EXAMPLE:
+    .card {
+      padding: 1rem;
+      & h2 { font-size: 1.25rem; }
+      &:hover { box-shadow: 0 4px 12px rgb(0 0 0 / .15); }
+      &.featured { border: 2px solid gold; }
+      @media (width >= 768px) { padding: 2rem; }
+    }
+Specificity note: nested selectors behave like :is(parent) child, so the parent's most specific selector counts.
+
+
+------------------------------------------------------------------------------
+Q72. [Intermediate] What are the newest CSS features worth mentioning in a 2027 interview?
+ANSWER:
+- Layout: container queries, subgrid, :has(), native nesting, @layer, @scope (scoped styles without BEM), anchor positioning (position-anchor, anchor() to place tooltips/popovers next to a trigger), logical properties, aspect-ratio, gap, dvh/svh units.
+- Colour: oklch(), color-mix(), relative colours, light-dark(), color-scheme, accent-color.
+- Typography: text-wrap balance/pretty, variable fonts, font-size-adjust, initial-letter.
+- Animation: scroll-driven animations, View Transitions, @starting-style, transition-behavior, linear() easing, @property, interpolate-size.
+- UI/Forms: field-sizing: content (auto-growing textarea), customizable <select> (appearance: base-select), :user-valid/:user-invalid, :focus-visible, :popover-open, ::details-content.
+- Others: text-box-trim, if() and function() style functions are emerging, corner-shape/ superellipse emerging.
+TIP: Always mention "check Baseline / Can I use and use @supports as progressive enhancement".
+
+
+------------------------------------------------------------------------------
+Q73. [Advanced] What is @scope? What is anchor positioning?
+ANSWER:
+- @scope (.card) to (.content): styles apply only inside .card but stop at .content (donut scope), giving component-level encapsulation and lower specificity needs without BEM or CSS-in-JS.
+- Anchor positioning: place an element relative to another element (the anchor) in CSS with anchor-name, position-anchor, position-area, anchor(), and position-try fallbacks (flip when it hits the viewport edge). Ideal for tooltips, dropdowns, popovers without JavaScript libraries (Floating UI/Popper).
+EXAMPLE:
+    .trigger { anchor-name: --menu; }
+    .menu { position: fixed; position-anchor: --menu; top: anchor(bottom); left: anchor(left); }
+
+
+==============================================================================
+SECTION 9: CSS ARCHITECTURE, TOOLING AND NEXT.JS STYLING
+==============================================================================
+
+------------------------------------------------------------------------------
+Q74. [Intermediate] What is BEM? What other CSS naming/organisation methodologies exist?
+ANSWER:
+BEM = Block__Element--Modifier. A naming convention that keeps specificity flat (only single classes) and avoids collisions.
+EXAMPLE:
+    .card { }  .card__title { }  .card__image { }  .card--featured { }  .card__title--large { }
+Others: OOCSS (separate structure from skin), SMACSS (base/layout/module/state/theme), ITCSS (layers by specificity), Atomic/utility CSS (Tailwind), CSS Modules/CSS-in-JS (scoped by tooling), Cascade layers + @scope (native).
+
+
+------------------------------------------------------------------------------
+Q75. [Intermediate] What are CSS Modules? How do they work in Next.js?
+ANSWER:
+Files named *.module.css export an object of class names; the build tool rewrites each class to a unique hashed name, so styles are LOCAL to the component and cannot clash. Zero runtime cost, SSR friendly, works in both Server and Client Components.
+Features: :global(.x) to opt out, composes: base from another class, CSS variables, nesting. Cannot select by tag alone at top level (use a class). Dynamic styles via className toggling or inline CSS variables.
+EXAMPLE:
+    /* Button.module.css */
+    .btn { padding: .5rem 1rem; } .primary { background: royalblue; color: white; }
+
+    import styles from "./Button.module.css";
+    export default function Button({ primary }) {
+      return <button className={`${styles.btn} ${primary ? styles.primary : ""}`}>Click</button>;
+    }
+    // output: <button class="Button_btn__x7Fq2 Button_primary__a91Zk">
+
+
+------------------------------------------------------------------------------
+Q76. [Intermediate] What are the styling options in Next.js (App Router) and which would you choose?
+ANSWER:
+1. Global CSS (import "./globals.css" in the root layout): resets, variables, base styles.
+2. CSS Modules: component-scoped, zero-runtime.
+3. Tailwind CSS (utility classes; v4 uses CSS-first config with @import "tailwindcss" and @theme).
+4. Sass (npm i sass) with .scss/.module.scss.
+5. CSS-in-JS: styled-components/Emotion need client-side runtime and an SSR style registry; they do NOT work in React Server Components (need "use client") and add runtime cost, so many teams moved away. Zero-runtime options: vanilla-extract, Panda CSS, StyleX, Linaria.
+6. Inline style prop for truly dynamic values (or CSS variables set inline).
+Typical modern choice: Tailwind (or CSS Modules) + CSS variables for theming + a headless component library (Radix/shadcn).
+Order caveat: CSS import order in the App Router can differ between dev and prod; keep global styles in one place and avoid relying on source order across modules (use layers).
+
+
+------------------------------------------------------------------------------
+Q77. [Intermediate] Tailwind CSS: advantages, disadvantages, and how does it work?
+ANSWER:
+Utility-first: you compose small single-purpose classes in markup (flex, p-4, text-lg, md:grid-cols-3, dark:bg-black, hover:underline). Build-time scanner generates ONLY the used classes, so the CSS stays tiny (JIT engine).
+Pros: no naming, no dead CSS, consistent design tokens (spacing, colours), fast prototyping, responsive/state variants built in, works with Server Components, small bundle.
+Cons: long class lists (mitigate with components, cva/clsx/tailwind-merge), learning curve, dynamic class names must be full strings (bg-${color}-500 is NOT detected), harder for non-Tailwind devs to read.
+EXAMPLE:
+    <button className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 focus-visible:outline-2 md:px-6">Save</button>
+    /* v4: custom tokens */
+    @import "tailwindcss";
+    @theme { --color-brand: #0a74da; --breakpoint-3xl: 120rem; }
+
+
+------------------------------------------------------------------------------
+Q78. [Intermediate] CSS-in-JS vs CSS Modules vs Tailwind: compare.
+ANSWER:
+- CSS-in-JS (runtime: styled-components/Emotion): dynamic props-based styles, colocated, auto scoped; cons: runtime cost (serialising styles), larger JS, SSR/streaming complexity, not usable in Server Components.
+- CSS Modules: plain CSS, scoped, zero runtime, great DX with Next.js; cons: no easy dynamic values (use CSS variables), separate files.
+- Tailwind: utility classes, smallest CSS, consistent design system; cons: verbose markup.
+- Zero-runtime CSS-in-JS (vanilla-extract, Panda, StyleX): type-safe, extracted to static CSS at build time.
+Interview tip: justify your choice with performance (INP/TTFB), RSC compatibility and team scale.
+
+
+------------------------------------------------------------------------------
+Q79. [Intermediate] How do you structure a scalable theme/design-token system in CSS?
+ANSWER:
+Use CSS custom properties in layers: (1) primitive tokens (--blue-500), (2) semantic tokens (--color-primary, --surface, --text-muted), (3) component tokens (--button-bg). Components use only semantic/component tokens, so changing a theme (dark mode, brand) only re-maps semantic tokens.
+EXAMPLE:
+    :root { --blue-500: #3b82f6; --gray-900: #111; --color-primary: var(--blue-500); --text: var(--gray-900); }
+    [data-theme="dark"] { --text: #f5f5f5; }
+    .btn { --btn-bg: var(--color-primary); background: var(--btn-bg); }
+    Tools: Style Dictionary, Tailwind @theme, Figma Variables.
+
+
+------------------------------------------------------------------------------
+Q80. [Intermediate] How do you deal with FOUC (Flash Of Unstyled Content) and render-blocking CSS?
+ANSWER:
+FOUC: HTML shows before CSS is applied. Causes: CSS loaded late/asynchronously, CSS-in-JS not extracted on the server, theme applied after hydration, fonts swapping. Fixes: load CSS in <head> with <link>, SSR the styles (style registry for styled-components/Emotion), inline critical CSS, set the theme in a blocking inline script/cookie before paint, use font-display and size-adjust.
+Render-blocking: CSS blocks first paint. Reduce size (purge unused, minify, brotli), split by route (Next.js does this per page/layout), inline critical CSS, use media attributes to avoid blocking non-matching sheets, avoid @import chains.
+
+
+------------------------------------------------------------------------------
+Q81. [Intermediate] How do you organise and scale CSS in large teams? How do you avoid specificity wars and dead code?
+ANSWER:
+- Keep specificity low and flat (single class selectors, avoid ids, avoid deep descendant chains, avoid !important).
+- Use scoping (CSS Modules, @scope, Tailwind, BEM) and cascade layers for order control.
+- Design tokens via variables; shared primitives/components (design system, Storybook).
+- Linting: Stylelint (rules for order, no duplicates, max specificity), Prettier.
+- Remove dead CSS: PurgeCSS / Tailwind's scanner, Chrome DevTools Coverage tab, tree-shaken CSS Modules.
+- Avoid styling by DOM structure (div > div > span); style by class/data attributes.
+- Review CSS in PRs and use visual regression tests (Chromatic, Percy, Playwright snapshots).
+
+
+==============================================================================
+SECTION 10: CSS PERFORMANCE AND RENDERING
+==============================================================================
+
+------------------------------------------------------------------------------
+Q82. [Intermediate] How does the browser render CSS? What triggers reflow and repaint?
+ANSWER:
+Pipeline: parse HTML -> DOM; parse CSS -> CSSOM; combine -> render tree; layout (reflow) computes geometry; paint draws pixels; composite assembles layers on the GPU.
+- Reflow (layout) triggers: changing width/height/margin/padding/border/font-size/display/position, adding/removing elements, window resize, reading layout values (offsetWidth, getBoundingClientRect) after a write (forced synchronous layout).
+- Repaint triggers: color, background, visibility, box-shadow, outline.
+- Composite only: transform, opacity.
+Reduce: batch DOM reads then writes, animate transform/opacity, avoid layout thrashing, use contain, avoid giant DOMs.
+
+
+------------------------------------------------------------------------------
+Q83. [Advanced] What are CSS containment and content-visibility? When do they help?
+ANSWER:
+- contain: layout | paint | size | style | content | strict: tells the browser that an element's internals do not affect the outside, so changes inside only re-layout/re-paint that subtree.
+- content-visibility: auto: skip rendering (layout/paint) of off-screen sections until near the viewport. Huge win for long pages/feeds. Pair with contain-intrinsic-size to reserve space and avoid scrollbar jumps.
+EXAMPLE:
+    .feed-item { content-visibility: auto; contain-intrinsic-size: auto 400px; }
+
+
+------------------------------------------------------------------------------
+Q84. [Intermediate] How do you reduce CSS file size and improve CSS performance?
+ANSWER:
+Minify, compress (gzip/brotli), purge unused CSS, split critical vs non-critical CSS, avoid @import, use shorthand/variables to reduce repetition, keep selectors simple (browsers read selectors right to left; avoid heavy universal/deep selectors but today the impact is small), limit expensive properties (large box-shadows, blur filters, backdrop-filter on big areas), avoid animating layout properties, use font optimisation, use content-visibility/containment, and measure with Lighthouse and the DevTools Performance panel (Rendering tab: Paint flashing, Layout shift regions).
+
+
+------------------------------------------------------------------------------
+Q85. [Intermediate] How do you prevent layout shift (CLS) using CSS?
+ANSWER:
+- Give media a size: width/height attributes or aspect-ratio.
+- Reserve space (min-height) for ads, embeds, banners, skeletons that load later.
+- Use font-display + size-adjust matched fallback fonts (next/font).
+- Do not insert content above existing content; use transform for animations rather than top/margin.
+- scrollbar-gutter: stable to avoid shifts when a scrollbar appears.
+EXAMPLE:
+    .ad-slot { min-height: 250px; }
+    img { max-width: 100%; height: auto; }   /* with width/height attributes on the img, the browser keeps the aspect ratio */
+
+
+------------------------------------------------------------------------------
+Q86. [Advanced] How do you debug CSS issues? (DevTools workflow)
+ANSWER:
+1. Inspect the element: Styles pane shows applied rules, crossed-out overridden ones and specificity order; Computed tab shows final values and which rule won.
+2. Toggle properties/classes (:hov, .cls) to force states like :hover/:focus.
+3. Layout debug: Flexbox/Grid badges and overlays, box model diagram, outline everything (* { outline: 1px solid red }).
+4. Check the stacking context and z-index (Layers panel / 3D view).
+5. Rendering panel: paint flashing, layout shift regions, emulate prefers-color-scheme / reduced motion / print / vision deficiencies.
+6. Coverage tab for unused CSS. Performance panel for layout thrash.
+7. Common causes: typos/invalid values (shown with warning), specificity, missing parent height, display type wrong (width on inline), box-sizing, margin collapse, overflow hidden clipping, missing position context.
+
+
+==============================================================================
+SECTION 11: ACCESSIBILITY IN CSS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q87. [Intermediate] What are the CSS accessibility best practices?
+ANSWER:
+- Keep a visible focus style; use :focus-visible (keyboard only) instead of removing outlines. Never outline: none without replacement.
+- Colour contrast: 4.5:1 for normal text, 3:1 for large text and UI components (WCAG AA); do not use colour alone to convey info.
+- Respect user settings: use rem so text scales; prefers-reduced-motion for animations; prefers-contrast; forced-colors (Windows High Contrast); prefers-color-scheme.
+- Do not hide content with display:none if screen readers need it; use a visually-hidden class.
+- Support zoom to 200-400% and text spacing (do not use fixed heights on text containers).
+- Touch targets at least 24x24 (WCAG 2.2) / 44x44 recommended.
+- Do not rely on hover only; use @media (hover: hover) for hover effects and provide focus/tap alternatives.
+- Do not use CSS content for important text (not reliably read or selectable).
+EXAMPLE:
+    :focus-visible { outline: 3px solid #1a73e8; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+
+------------------------------------------------------------------------------
+Q88. [Basic] :focus vs :focus-visible vs :focus-within?
+ANSWER:
+- :focus: element has focus (including mouse clicks on buttons).
+- :focus-visible: focus that the browser decides should show an indicator (keyboard navigation, text inputs). Best for outlines.
+- :focus-within: matches a PARENT when any descendant has focus (highlight a whole form group or open a dropdown).
+EXAMPLE:
+    .field:focus-within { border-color: dodgerblue; }
+    button:focus:not(:focus-visible) { outline: none; }    /* legacy pattern */
+
+
+==============================================================================
+SECTION 12: SCENARIO AND CODING QUESTIONS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q89. [Basic] Create a sticky footer layout (footer at bottom even with little content).
+ANSWER:
+Make the page at least viewport height and let the main area absorb the extra space.
+EXAMPLE:
+    /* Flexbox */
+    body { min-height: 100dvh; display: flex; flex-direction: column; margin: 0; }
+    main { flex: 1; }
+    /* Grid */
+    body { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; }
+
+
+------------------------------------------------------------------------------
+Q90. [Intermediate] Build a responsive card grid (1 column on mobile, 2 on tablet, 4 on desktop) in two ways.
+ANSWER:
+EXAMPLE:
+    /* A: media queries */
+    .cards { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+    @media (min-width: 640px)  { .cards { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1024px) { .cards { grid-template-columns: repeat(4, 1fr); } }
+
+    /* B: no media queries (intrinsic) */
+    .cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+
+    /* Tailwind */
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+
+
+------------------------------------------------------------------------------
+Q91. [Intermediate] Build the "holy grail" layout (header, footer, left nav, main, right sidebar).
+ANSWER:
+EXAMPLE:
+    .page {
+      min-height: 100dvh; display: grid; gap: 1rem;
+      grid-template: "header header header" auto
+                     "nav    main   aside " 1fr
+                     "footer footer footer" auto / 200px minmax(0, 1fr) 220px;
+    }
+    header { grid-area: header; } nav { grid-area: nav; } main { grid-area: main; }
+    aside { grid-area: aside; } footer { grid-area: footer; }
+    @media (max-width: 800px) {
+      .page { grid-template: "header" "main" "nav" "aside" "footer" / 1fr; }
+    }
+
+
+------------------------------------------------------------------------------
+Q92. [Intermediate] Build a responsive navbar with a hamburger menu (CSS focus).
+ANSWER:
+Use flex for desktop, hide the links on mobile and toggle with a class (state in JS/React) or the checkbox hack. Keep it accessible: a real <button aria-expanded aria-controls>.
+EXAMPLE:
+    .nav { display: flex; align-items: center; justify-content: space-between; padding: 1rem; }
+    .menu { display: flex; gap: 1.5rem; list-style: none; margin: 0; padding: 0; }
+    .toggle { display: none; }
+    @media (max-width: 768px) {
+      .toggle { display: block; }
+      .menu { position: absolute; inset: 60px 0 auto 0; flex-direction: column; background: #fff;
+              transform: translateY(-120%); transition: transform .3s; }
+      .menu.open { transform: translateY(0); }
+    }
+
+
+------------------------------------------------------------------------------
+Q93. [Basic] Create a CSS-only tooltip, a triangle, and a circle avatar.
+ANSWER:
+EXAMPLE:
+    /* tooltip */
+    .tip { position: relative; }
+    .tip::after { content: attr(data-tip); position: absolute; bottom: 125%; left: 50%; translate: -50% 0;
+                  background: #222; color: #fff; padding: .25rem .5rem; border-radius: 4px; white-space: nowrap;
+                  opacity: 0; pointer-events: none; transition: opacity .2s; }
+    .tip:hover::after, .tip:focus-visible::after { opacity: 1; }
+
+    /* triangle using borders (classic) */
+    .triangle { width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; border-bottom: 15px solid black; }
+    /* modern */
+    .triangle2 { width: 20px; aspect-ratio: 1; background: black; clip-path: polygon(50% 0, 0 100%, 100% 100%); }
+
+    /* circle avatar */
+    .avatar { width: 64px; aspect-ratio: 1; border-radius: 50%; object-fit: cover; }
+
+
+------------------------------------------------------------------------------
+Q94. [Intermediate] Make a pure CSS accordion / toggle and a skeleton loader.
+ANSWER:
+EXAMPLE:
+    /* accordion with native details */
+    details > summary { cursor: pointer; }
+    details[open] > summary { font-weight: 700; }
+
+    /* skeleton shimmer */
+    .skeleton { background: linear-gradient(90deg, #eee 25%, #f5f5f5 37%, #eee 63%); background-size: 400% 100%;
+                animation: shimmer 1.4s ease infinite; border-radius: 4px; min-height: 1rem; }
+    @keyframes shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+    @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
+
+------------------------------------------------------------------------------
+Q95. [Intermediate] How would you build a full-bleed section inside a centered container?
+ANSWER:
+EXAMPLE:
+    .container { width: min(100% - 2rem, 1100px); margin-inline: auto; }
+    .full-bleed { margin-inline: calc(50% - 50vw); width: 100vw; }     /* classic */
+    /* grid approach (cleaner) */
+    .content { display: grid; grid-template-columns: 1fr min(65ch, 100% - 2rem) 1fr; }
+    .content > * { grid-column: 2; }
+    .content > .full-bleed { grid-column: 1 / -1; }
+
+
+------------------------------------------------------------------------------
+Q96. [Intermediate] Build a sticky header and a sticky sidebar; why might sticky not work?
+ANSWER:
+EXAMPLE:
+    header { position: sticky; top: 0; z-index: 50; background: #fff; }
+    aside { position: sticky; top: 80px; align-self: start; height: fit-content; }   /* align-self:start in flex/grid is essential */
+Sticky fails when: no top/bottom value, an ancestor has overflow hidden/auto/scroll, the parent has no extra height to scroll within, in flex/grid the item is stretched (use align-self: start), or an ancestor has transform in some cases.
+
+
+------------------------------------------------------------------------------
+Q97. [Intermediate] Implement a modal overlay and prevent background scrolling.
+ANSWER:
+EXAMPLE:
+    .overlay { position: fixed; inset: 0; background: rgb(0 0 0 / .5); display: grid; place-items: center; z-index: 1000; }
+    .modal { width: min(90vw, 500px); max-height: 85dvh; overflow: auto; background: #fff; border-radius: 12px; padding: 1.5rem; }
+    body.modal-open { overflow: hidden; }          /* or: html:has(dialog[open]) { overflow: hidden; } */
+    dialog::backdrop { background: rgb(0 0 0 / .5); backdrop-filter: blur(2px); }
+Prefer the native <dialog> element (top layer: no z-index problems).
+
+
+------------------------------------------------------------------------------
+Q98. [Intermediate] How do you create equal-height cards with the button at the bottom of each card?
+ANSWER:
+EXAMPLE:
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }  /* equal row height automatically */
+    .card { display: flex; flex-direction: column; }
+    .card .actions { margin-top: auto; }          /* pushes the button to the bottom */
+
+
+------------------------------------------------------------------------------
+Q99. [Intermediate] Implement a dark/light theme toggle with CSS variables (and no flash in Next.js).
+ANSWER:
+EXAMPLE:
+    :root { color-scheme: light; --bg:#fff; --fg:#111; }
+    :root[data-theme="dark"] { color-scheme: dark; --bg:#0b0b0f; --fg:#eee; }
+    body { background: var(--bg); color: var(--fg); transition: background-color .2s, color .2s; }
+
+    // layout.tsx: run BEFORE paint to avoid the flash
+    <html lang="en" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html:
+        `try{var t=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch(e){}` }} /></head>
+Libraries: next-themes handles this (class or data attribute, system preference, SSR-safe).
+
+
+------------------------------------------------------------------------------
+Q100. [Basic] How do you style a form: inputs, checkboxes, focus states, placeholder, disabled, invalid?
+ANSWER:
+EXAMPLE:
+    input, select, textarea, button { font: inherit; }                  /* inherit fonts from the page */
+    input { padding: .6rem .8rem; border: 1px solid #ccc; border-radius: 8px; }
+    input:focus-visible { outline: 3px solid rgb(26 115 232 / .4); border-color: #1a73e8; }
+    input::placeholder { color: #888; }
+    input:disabled { background: #f2f2f2; cursor: not-allowed; }
+    input:user-invalid { border-color: crimson; }                       /* after the user interacts */
+    input[type="checkbox"] { accent-color: #1a73e8; width: 1.1rem; height: 1.1rem; }
+    textarea { field-sizing: content; min-height: 4lh; }                /* auto-growing (supported in Chromium) */
+    Custom checkbox: appearance: none + ::before drawn on :checked.
+
+
+==============================================================================
+SECTION 13: TRICKY AND RAPID-FIRE QUESTIONS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q101. [Basic] What is the difference between em and rem? Which one do you prefer and why?
+ANSWER:
+em is relative to the nearest font-size context (parent for font-size; the element's own font-size for other properties) and compounds in nested elements; rem is relative to the root and never compounds. Prefer rem for font sizes and global spacing (predictable + accessible); use em for spacing that should scale with a component's own text size (button padding: .5em 1em).
+
+
+------------------------------------------------------------------------------
+Q102. [Basic] What is the difference between inline, inline-block and block for margins/width?
+ANSWER:
+inline: width/height ignored, top/bottom margins have no effect on layout (left/right do). inline-block: width/height/margins all work, sits in a line (whitespace gap). block: full width, new line. Replaced elements (img, video, input) behave like inline-block even when display:inline (they accept width/height). Extra gap under images comes from baseline alignment: set img { display:block } or vertical-align: middle.
+
+
+------------------------------------------------------------------------------
+Q103. [Basic] How can you hide an element in CSS? Compare.
+ANSWER:
+display:none (no space, not accessible), visibility:hidden (keeps space), opacity:0 (keeps space and interaction), position:absolute; left:-9999px or the sr-only pattern (hidden visually, available to screen readers), clip-path: inset(100%), height:0 + overflow:hidden, transform: scale(0), content-visibility:hidden, the HTML hidden attribute, and aria-hidden (not CSS; hides from AT only).
+
+
+------------------------------------------------------------------------------
+Q104. [Intermediate] How do CSS selectors get matched? Is a long selector slow?
+ANSWER:
+Browsers match selectors RIGHT TO LEFT (for ".nav ul li a" it finds all a elements, then checks ancestors). So the rightmost (key) selector matters most; avoid a universal/very generic key selector with long descendant chains. In practice the cost is small on modern engines; maintainability and specificity matter more. Prefer a single class selector.
+
+
+------------------------------------------------------------------------------
+Q105. [Basic] What are CSS counters and how do you style lists (list-style, ::marker)?
+ANSWER:
+counter-reset / counter-increment / counter() produce automatic numbering of any element (headings, steps). list-style (type, position, image) and ::marker style bullets/numbers.
+EXAMPLE:
+    body { counter-reset: step; }
+    .step::before { counter-increment: step; content: "Step " counter(step) ": "; font-weight: 700; }
+    li::marker { color: tomato; font-size: 1.2em; }
+    ul { list-style: none; padding: 0; }  /* reset when using custom icons; keep role="list" for Safari VoiceOver */
+
+
+------------------------------------------------------------------------------
+Q106. [Basic] What are pointer-events, cursor, user-select, resize and appearance?
+ANSWER:
+- pointer-events: none: element ignores mouse/touch (clicks pass through to elements below; still focusable via keyboard!).
+- cursor: pointer | not-allowed | grab | text | wait | zoom-in.
+- user-select: none: prevent text selection (do not overuse).
+- resize: none | both | vertical for textarea.
+- appearance: none: remove native styling of form controls so you can restyle.
+- touch-action: manipulation: removes 300ms delay/double-tap zoom; pan-y for horizontal swipe components.
+
+
+------------------------------------------------------------------------------
+Q107. [Intermediate] What is the difference between a CSS pixel, device pixel and device pixel ratio? How do you serve crisp images?
+ANSWER:
+A CSS pixel is a logical unit; a device pixel is a physical screen dot. Device Pixel Ratio (DPR) = device px / CSS px (retina = 2 or 3). So a 100px-wide image needs 200-300px of real pixels to look sharp. Use srcset with x or w descriptors, SVG for icons, image-set() in CSS, and resolution media query (min-resolution: 2dppx).
+
+
+------------------------------------------------------------------------------
+Q108. [Intermediate] How do you style an element based on its children or siblings (parent selector)?
+ANSWER:
+Use :has() (e.g. .card:has(img), label:has(input:checked)), the adjacent/general sibling combinators (+ ~) with :checked for toggles (checkbox hack), and :focus-within for focus on a descendant. Before :has() this required JavaScript.
+EXAMPLE:
+    .tab input:checked + label { border-bottom: 2px solid blue; }
+    .menu:has(.item:hover) .item:not(:hover) { opacity: .6; }
+
+
+------------------------------------------------------------------------------
+Q109. [Intermediate] How do you style Shadow DOM / Web Components from CSS?
+ANSWER:
+Shadow DOM encapsulates styles. Ways in: CSS custom properties (inherit through the boundary), inherited properties (color, font), ::part(name) to style elements exposing part attributes, :host and :host-context() inside the component, ::slotted() for slotted children, and constructable stylesheets / adoptedStyleSheets for sharing.
+EXAMPLE:
+    my-card::part(title) { color: tomato; }
+    /* inside shadow */ :host { display: block; } :host([compact]) { padding: 0; } ::slotted(img) { width: 100%; }
+
+
+------------------------------------------------------------------------------
+Q110. [Intermediate] What is the difference between @import and <link>? What about the CSS @import with layers?
+ANSWER:
+<link> files download in parallel and are found early by the preload scanner. @import inside CSS is discovered only after the parent stylesheet downloads, creating a waterfall. Use <link>, or import in JS/CSS through the bundler (Next.js/Vite merge them). @import url(x.css) layer(reset); can assign an imported file to a cascade layer.
+
+
+------------------------------------------------------------------------------
+Q111. [Intermediate] How do you override third-party library styles (e.g. MUI, Bootstrap, Swiper) safely?
+ANSWER:
+1. Use the library's theming/props/CSS variables first.
+2. Put your CSS in a later cascade layer or put the library in an earlier @layer so you win without !important.
+3. Increase specificity minimally (a wrapper class, doubled class .btn.btn) or use :where for base styles.
+4. Use the library's className/slotProps/sx props; in Tailwind use the important modifier or layers.
+5. Avoid editing node_modules. Load order: ensure your stylesheet comes after (CSS Modules in Next.js may load in a different order).
+
+
+------------------------------------------------------------------------------
+Q112. [Basic] What are CSS Houdini, ::selection, caret-color, accent-color and other small but common properties?
+ANSWER:
+- CSS Houdini: low-level APIs (Properties and Values/@property, Paint Worklet, Layout API) giving access to the CSS engine; @property is the most widely used part.
+- ::selection { background; color } styles highlighted text. caret-color: colour of the text cursor. accent-color: colours native checkbox/radio/range/progress with one line.
+- currentColor: uses the element's color for borders/svg fill. all: unset/revert. object-fit. isolation: isolate. mix-blend-mode. text-decoration-thickness/underline-offset. inset. gap. aspect-ratio.
+- print: @page { size: A4; margin: 1cm } and break-inside: avoid.
+
+
+------------------------------------------------------------------------------
+Q113. [Basic] How do you handle CSS in React/Next.js for conditional/dynamic classes?
+ANSWER:
+Use template strings or the clsx/classnames helper; for Tailwind also tailwind-merge (to resolve conflicting utilities) or cva (class-variance-authority) for component variants. For truly dynamic values (e.g. a progress width) pass CSS variables through the style prop instead of generating classes.
+EXAMPLE:
+    import clsx from "clsx";
+    <div className={clsx(styles.card, isActive && styles.active, { [styles.big]: big })} />
+    <div className={styles.bar} style={{ "--progress": `${percent}%` }} />    /* .bar { width: var(--progress) } */
+
+
+------------------------------------------------------------------------------
+Q114. [Intermediate] A page looks different on Safari/iOS. What are the common cross-browser CSS problems?
+ANSWER:
+- 100vh issue: use 100dvh/svh with fallback.
+- Missing prefixes for older Safari (-webkit-backdrop-filter, -webkit-line-clamp, -webkit-appearance).
+- gap in flexbox (old Safari < 14.1), aspect-ratio, :has, subgrid, container queries need version checks.
+- Form controls: iOS zooms into inputs with font-size < 16px: keep inputs at 16px.
+- position: sticky/fixed with transforms; overflow: hidden + border-radius clipping bugs; -webkit-overflow-scrolling no longer needed.
+- date inputs styling, scroll-snap quirks, bounce scrolling (overscroll-behavior), safe areas for notches: padding: env(safe-area-inset-bottom) with viewport-fit=cover.
+- Always check Can I Use, use Autoprefixer/browserslist, add @supports fallbacks, and test on real devices or BrowserStack.
+
+
+------------------------------------------------------------------------------
+Q115. [Intermediate] What interview "what will be the output" CSS puzzles come up often? (specificity & cascade)
+ANSWER:
+EXAMPLE 1:
+    <p class="a b" id="x">Text</p>
+    .a { color: red; }  .b { color: blue; }  p { color: green; }
+    Result: BLUE (both classes equal specificity, .b is later). Order in the class attribute does not matter; order in the CSS file does.
+EXAMPLE 2:
+    #x { color: red; }  .a.b.c.d.e.f.g.h.i.j.k { color: blue; }
+    Result: RED (an id outranks any number of classes).
+EXAMPLE 3:
+    .box { width: 100px; padding: 10px; border: 1px solid; }   /* content-box */
+    Rendered width: 122px. With border-box: 100px.
+EXAMPLE 4:
+    div { margin-bottom: 20px; } p { margin-top: 30px; }  (adjacent)
+    Gap = 30px (collapse).
+EXAMPLE 5:
+    .parent { display:flex } .child { float:left; width:100px }
+    Float is ignored on flex items.
+EXAMPLE 6:
+    .child { position:absolute; top:0 }  and the parent has no position set
+    The child positions relative to the page (initial containing block), not the parent.
+EXAMPLE 7:
+    li:nth-child(2n+1) -> 1st, 3rd, 5th...   li:nth-child(-n+3) -> 1st-3rd
+
+
+==============================================================================
+APPENDIX 1: QUICK REVISION: "DIFFERENCE BETWEEN" CHEAT SHEET
+==============================================================================
+
+- id vs class selector ........... specificity 100 vs 10; unique vs reusable
+- pseudo-class vs pseudo-element .. state/position (:hover) vs part/virtual element (::before)
+- em vs rem ...................... nearest font-size (compounds) vs root font-size
+- px vs % vs vw .................. fixed vs parent-relative vs viewport-relative
+- vh vs dvh vs svh ............... classic viewport vs dynamic (toolbars) vs small viewport
+- content-box vs border-box ...... width excludes padding/border vs includes them
+- margin vs padding .............. outside space (collapses) vs inside space
+- margin collapse ................ vertical margins of blocks merge to the larger one
+- display none vs visibility hidden vs opacity 0 ... no space / space kept, not interactive / space kept, interactive
+- relative vs absolute vs fixed vs sticky ... offset in flow / vs positioned ancestor / vs viewport / hybrid on scroll
+- z-index ........................ works only on positioned or flex/grid items, inside one stacking context
+- float vs flex vs grid .......... text wrap / 1D layout / 2D layout
+- flex: 1 vs flex: auto vs flex: none ... 1 1 0% / 1 1 auto / 0 0 auto
+- justify-content vs align-items . main axis vs cross axis
+- align-items vs align-content ... items in a line vs lines in container (needs wrap)
+- auto-fit vs auto-fill .......... collapse empty tracks (stretch) vs keep empty tracks
+- fr vs minmax(0,1fr) ............ 1fr has content minimum; minmax(0,1fr) can shrink fully
+- grid-template-areas vs lines ... named regions vs numbered lines
+- media query vs container query . viewport size vs parent container size
+- transition vs animation ........ needs a trigger, 2 states vs keyframes, auto, loops
+- transform vs top/left .......... composited (cheap, no layout) vs layout trigger (expensive)
+- reflow vs repaint vs composite . geometry / pixels / layers
+- CSS variables vs Sass variables  runtime, cascade-aware vs compile-time
+- :is vs :where .................. specificity of strongest arg vs always 0
+- :focus vs :focus-visible vs :focus-within ... any focus / keyboard-style focus / descendant has focus
+- inline vs inline-block vs block  flows, no size / flows, sized / own line
+- relative units for text ........ rem for size, unitless line-height, ch for measure
+- CSS Modules vs Tailwind vs CSS-in-JS ... scoped files / utility classes / JS runtime styles
+- Global CSS vs component CSS .... one shared scope vs scoped (hashed) classes
+- opacity vs rgba alpha .......... affects whole element and children vs only that colour
+- outline vs border .............. no layout space, follows focus vs takes space
+- object-fit vs background-size .. for img/video vs for backgrounds
+- min-width/max-width vs width ... limits override width; min wins over max
+- @layer unlayered vs layered .... unlayered normal styles beat layered ones
+- visibility vs content-visibility ... hide but occupy vs skip rendering work
+
+
+==============================================================================
+APPENDIX 2: LAST-DAY REVISION CHECKLIST
+==============================================================================
+
+1. Cascade: origin -> layers -> specificity (inline, id, class, element) -> source order; !important; inheritance; :where/:is/:has.
+2. Box model: border-box, margin collapse, BFC, display types, overflow, ellipsis, aspect-ratio, object-fit.
+3. Positioning: relative/absolute/fixed/sticky, stacking context, z-index, centering methods.
+4. Flexbox: axes, grow/shrink/basis, flex:1, wrap, gap, min-width:0, margin:auto, order accessibility.
+5. Grid: fr, repeat, minmax, auto-fit vs auto-fill, areas, subgrid, place-items.
+6. Responsive: mobile-first, media queries, container queries, clamp(), dvh, viewport meta, responsive images.
+7. Animation: transition vs keyframes, transform/opacity only, will-change, prefers-reduced-motion, scroll-driven, @starting-style.
+8. Modern CSS: variables, @property, nesting, @layer, @scope, color-mix/oklch, light-dark, anchor positioning, view transitions.
+9. Architecture: BEM, CSS Modules, Tailwind (v4 CSS-first), CSS-in-JS and Server Components, design tokens, dark mode without flash.
+10. Performance: critical CSS, purge, contain/content-visibility, CLS prevention, font-display, avoid layout thrash.
+11. Accessibility: focus-visible, contrast, reduced motion, rem units, sr-only, hover vs touch, forced-colors.
+12. Be ready to WRITE LIVE: centering, sticky footer, responsive grid, navbar, card, modal, dark mode toggle, truncation, tooltip.
+
+==============================================================================
+ END OF CSS_2027  -  Good luck with your interviews!
+==============================================================================
