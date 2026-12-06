@@ -1,0 +1,2063 @@
+==============================================================================
+ HTML_2027  -  HTML INTERVIEW QUESTIONS AND ANSWERS (BASIC TO ADVANCED)
+ For: Frontend / Next.js developers with 4+ years of experience
+ Total questions: 146
+==============================================================================
+
+HOW TO USE THIS FILE
+  - Each item is: the QUESTION (with level tag), then the ANSWER, then an EXAMPLE,
+    then an optional TIP. Read the question, answer it aloud, then check the answer.
+  - Level tags: [Basic] must know, [Intermediate] asked in most 3-6 year rounds,
+    [Advanced] asked for senior/mid-senior roles and deep-dive follow-ups.
+  - Search by keyword (Ctrl+F), e.g. "async", "aria", "srcset", "hydration".
+  - Tip for answering in interviews: Definition -> Why it matters -> Small example
+    -> Pitfall / real project experience.
+
+TABLE OF CONTENTS
+  Section  1: HTML FUNDAMENTALS  (Q1 - Q24)
+  Section  2: SEMANTIC HTML  (Q25 - Q33)
+  Section  3: LINKS, IMAGES, MEDIA AND EMBEDS  (Q34 - Q46)
+  Section  4: LISTS AND TABLES  (Q47 - Q49)
+  Section  5: FORMS  (Q50 - Q67)
+  Section  6: HOW THE BROWSER WORKS, SCRIPTS AND PERFORMANCE  (Q68 - Q80)
+  Section  7: ACCESSIBILITY (A11Y)  (Q81 - Q92)
+  Section  8: SEO AND META TAGS  (Q93 - Q98)
+  Section  9: HTML5 APIS AND BROWSER STORAGE  (Q99 - Q110)
+  Section 10: MODERN HTML (RECENT FEATURES)  (Q111 - Q115)
+  Section 11: HTML SECURITY  (Q116 - Q121)
+  Section 12: HTML IN REACT AND NEXT.JS  (Q122 - Q130)
+  Section 13: SCENARIO AND CODING QUESTIONS  (Q131 - Q137)
+  Section 14: TRICKY AND RAPID-FIRE QUESTIONS  (Q138 - Q146)
+  Appendix 1: QUICK REVISION: "DIFFERENCE BETWEEN" CHEAT SHEET
+  Appendix 2: LAST-DAY REVISION CHECKLIST
+
+==============================================================================
+SECTION 1: HTML FUNDAMENTALS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q1. [Basic] What is HTML? Is it a programming language?
+ANSWER:
+HTML (HyperText Markup Language) is a MARKUP language that describes the structure and meaning of content on a web page. It is not a programming language because it has no logic (no variables, loops, conditions).
+Analogy: HTML is the skeleton of a human body, CSS is the skin/clothes, JavaScript is the muscles/brain.
+EXAMPLE:
+    <h1>Hello</h1>      <!-- "this is the main heading" -->
+    <p>Welcome</p>      <!-- "this is a paragraph" -->
+TIP: Say "HTML defines structure + meaning, CSS defines presentation, JS defines behaviour".
+
+
+------------------------------------------------------------------------------
+Q2. [Basic] What is the basic structure of an HTML5 document?
+ANSWER:
+Every page has a doctype, an <html> root, a <head> (metadata, not shown) and a <body> (visible content).
+EXAMPLE:
+    <!DOCTYPE html>
+    <html lang="en">
+      <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>My Page</title>
+        <link rel="stylesheet" href="style.css" />
+      </head>
+      <body>
+        <h1>Hello</h1>
+        <script src="app.js" defer></script>
+      </body>
+    </html>
+
+
+------------------------------------------------------------------------------
+Q3. [Basic] What is <!DOCTYPE html>? What happens if you omit it?
+ANSWER:
+It is not an HTML tag; it is an instruction that tells the browser "render this page in standards mode using the HTML5 rules". Without it the browser falls into QUIRKS MODE, which imitates very old browser behaviour (for example a different box model, different table/font inheritance, different line-height rules), so layouts can look different and inconsistent across browsers.
+There is also "almost standards mode" (old transitional doctypes) which differs from standards mode only in how images inside table cells are laid out.
+EXAMPLE:
+    <!DOCTYPE html>      <!-- HTML5: short, case-insensitive -->
+    Check in console:  document.compatMode   // "CSS1Compat" = standards, "BackCompat" = quirks
+TIP: Always put it as the very first line of the file.
+
+
+------------------------------------------------------------------------------
+Q4. [Basic] What is the difference between a tag, an element and an attribute?
+ANSWER:
+- Tag: the markup in angle brackets: <p> (opening) and </p> (closing).
+- Element: the whole thing = opening tag + content + closing tag.
+- Attribute: extra information inside the opening tag, written as name="value".
+EXAMPLE:
+    <a href="/home" target="_blank">Home</a>
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^   whole thing = ELEMENT
+    <a ...> and </a> = TAGS      href, target = ATTRIBUTES
+
+
+------------------------------------------------------------------------------
+Q5. [Basic] What are void (empty / self-closing) elements? Name them.
+ANSWER:
+Void elements cannot have children or a closing tag.
+List: area, base, br, col, embed, hr, img, input, link, meta, source, track, wbr.
+In HTML the trailing slash (<br />) is optional and ignored. In JSX (React/Next.js) the slash is REQUIRED (<br />, <img />, <input />).
+EXAMPLE:
+    <img src="logo.png" alt="Logo">
+    <input type="text" name="q">
+    <br>
+TIP: <div /> is NOT a valid self-closing tag in HTML; the browser ignores the slash and treats it as an opening tag.
+
+
+------------------------------------------------------------------------------
+Q6. [Basic] What is the difference between block, inline and inline-block elements?
+ANSWER:
+- Block: starts on a new line and takes full available width. You can set width/height/margin/padding on all sides. Examples: div, p, h1-h6, ul, section, form.
+- Inline: flows inside a line of text, only as wide as its content. Width/height are ignored, vertical margin is ignored. Examples: span, a, strong, em, img(replaced), code.
+- Inline-block: flows like inline but you can set width/height/margins like a block. Example: button, input, or anything with display:inline-block.
+Analogy: block = a paragraph in a book (own line); inline = a word inside the paragraph; inline-block = a small picture placed inside the paragraph that still has its own size.
+EXAMPLE:
+    <div>I take the full row</div>
+    <span>I sit</span> <span>in a line</span>
+TIP: HTML5 replaced the strict "block/inline" categories with "content categories" (flow, phrasing, etc.), but interviewers still ask this classic question.
+
+
+------------------------------------------------------------------------------
+Q7. [Basic] What is the difference between <div> and <span>?
+ANSWER:
+Both have no meaning by themselves (generic containers). <div> is block-level and groups sections/layout. <span> is inline and wraps small pieces of text inside a line. Use a semantic element first (section, article, nav...) and fall back to div/span only when no semantic element fits.
+EXAMPLE:
+    <div class="card"><p>Price: <span class="price">$10</span></p></div>
+
+
+------------------------------------------------------------------------------
+Q8. [Basic] What is the difference between id and class?
+ANSWER:
+- id: must be UNIQUE in the page, one id per element; used for anchors (#section), label linking (for="id"), JS lookups (getElementById), ARIA references.
+- class: reusable; many elements can share a class and one element can have many classes (space separated); used mainly for styling.
+Id has higher CSS specificity than class. IDs are case-sensitive and cannot contain spaces.
+EXAMPLE:
+    <p id="intro" class="text bold">Hello</p>
+    <p class="text">World</p>
+TIP: Avoid ids for styling (hard to reuse, high specificity). In React, duplicate ids happen when a component is rendered twice; use the useId() hook.
+
+
+------------------------------------------------------------------------------
+Q9. [Basic] What are data-* attributes? How do you read them?
+ANSWER:
+Custom attributes that store extra information on an element without affecting rendering. The name must start with "data-". In JS they are available in element.dataset (kebab-case becomes camelCase). In CSS they can be selected with [data-x="y"].
+EXAMPLE:
+    <button data-product-id="42" data-in-stock="true">Add</button>
+    <script>
+      const btn = document.querySelector("button");
+      console.log(btn.dataset.productId);   // "42"  (always a string)
+      btn.dataset.inStock = "false";
+    </script>
+    CSS:  button[data-in-stock="false"] { opacity: .5; }
+TIP: Do not store sensitive data in data-* because it is visible to everyone.
+
+
+------------------------------------------------------------------------------
+Q10. [Basic] What are boolean attributes?
+ANSWER:
+Attributes whose PRESENCE means true and ABSENCE means false. The value is irrelevant: disabled="false" is still disabled! Examples: disabled, checked, selected, required, readonly, hidden, autofocus, multiple, open, controls, autoplay, loop, muted, defer, async.
+EXAMPLE:
+    <input type="checkbox" checked>
+    <button disabled>Save</button>
+    <button disabled="false">Still disabled!</button>
+TIP: In JSX you write disabled={false} (a JS boolean), and React handles it correctly.
+
+
+------------------------------------------------------------------------------
+Q11. [Basic] What are HTML entities? Why do we need &nbsp; ?
+ANSWER:
+Entities are codes for reserved or special characters. Characters like < and > would be read as tags, so you write them as entities. They start with & and end with ;.
+Common: &lt; (<)  &gt; (>)  &amp; (&)  &quot; (")  &apos; (')  &nbsp; (non-breaking space)  &copy; (c)  &euro;  &#169; (numeric form).
+&nbsp; creates a space that does not collapse and does not allow a line break (e.g. "10&nbsp;km").
+EXAMPLE:
+    <p>Use &lt;div&gt; to group content &amp; layout.</p>
+TIP: Do not use many &nbsp; for layout spacing; use CSS margin/padding.
+
+
+------------------------------------------------------------------------------
+Q12. [Basic] How does the browser treat whitespace in HTML?
+ANSWER:
+Multiple spaces, tabs and new lines are collapsed into ONE single space when rendered. To keep whitespace use <pre>, CSS white-space: pre / pre-wrap, or &nbsp;. Use <br> for a forced line break inside text.
+Interesting bug: whitespace between inline-block elements creates a small gap (~4px).
+EXAMPLE:
+    <p>Hello         World
+         again</p>          <!-- shows: Hello World again -->
+    <pre>Hello         World</pre>   <!-- keeps the spaces -->
+
+
+------------------------------------------------------------------------------
+Q13. [Basic] What are global attributes? Name some.
+ANSWER:
+Attributes that can be used on ANY HTML element: id, class, style, title, lang, dir, hidden, tabindex, data-*, contenteditable, draggable, spellcheck, translate, accesskey, role and aria-* (accessibility), inert, popover, autofocus, inputmode, enterkeyhint, is, slot, part.
+EXAMPLE:
+    <p lang="fr" title="French text" contenteditable="true" spellcheck="false">Bonjour</p>
+
+
+------------------------------------------------------------------------------
+Q14. [Intermediate] What is the difference between HTML, HTML5 and XHTML?
+ANSWER:
+- HTML (up to 4.01): older standard with no native audio/video/canvas/semantic tags and needed plugins like Flash.
+- XHTML: HTML rewritten as strict XML: every tag must be closed, lowercase, attributes quoted; any error stops rendering ("yellow screen of death").
+- HTML5 (now the "HTML Living Standard" maintained by WHATWG): forgiving parsing, semantic elements, audio/video, canvas, SVG, form controls, and JS APIs (storage, geolocation, workers...). There are no more version numbers; the spec is continuously updated.
+TIP: HTML5 is forgiving: it fixes your errors for you (auto-closes tags, adds missing tbody, etc.).
+
+
+------------------------------------------------------------------------------
+Q15. [Basic] What are the new features of HTML5?
+ANSWER:
+1. Semantic elements: header, nav, main, section, article, aside, footer, figure, figcaption, time, mark.
+2. Multimedia: audio, video, source, track (no Flash).
+3. Graphics: canvas and inline SVG.
+4. Forms: new input types (email, url, tel, number, date, range, color, search...), attributes (placeholder, required, pattern, min, max, autofocus, autocomplete), elements (datalist, output, progress, meter).
+5. APIs: localStorage/sessionStorage, Geolocation, Web Workers, WebSocket, Drag and Drop, History API, Offline/Service Worker, Fetch, IntersectionObserver, etc.
+6. Simplified doctype and charset meta.
+7. Global attributes: data-*, hidden, contenteditable, draggable.
+8. Newer additions: dialog, details/summary, template, picture, loading="lazy", popover, inert.
+
+
+------------------------------------------------------------------------------
+Q16. [Basic] Which HTML elements and attributes are deprecated/obsolete?
+ANSWER:
+Presentation tags that CSS replaced: font, center, big, strike, tt, marquee, blink, basefont. Frames: frame, frameset, noframes. Others: acronym (use abbr), applet (use object/embed), dir (use ul), isindex. Obsolete attributes: align, bgcolor, border (on img/table), cellpadding, cellspacing, valign, width/height on table/td (use CSS), name on a (use id).
+Reason: HTML should hold structure; CSS should hold style.
+TIP: The question is often "why is <center> deprecated?" Answer: mixing presentation with structure; use text-align:center or flex.
+
+
+------------------------------------------------------------------------------
+Q17. [Basic] What goes inside <head>? Which of it is visible?
+ANSWER:
+Nothing in <head> is rendered on the page (except <title> which shows in the tab). It holds metadata: <title>, <meta> (charset, viewport, description, robots, og tags), <link> (CSS, icons, canonical, preload), <style>, <script>, <base>, <noscript>.
+EXAMPLE:
+    <head>
+      <meta charset="UTF-8">
+      <title>Shop | Home</title>
+      <meta name="description" content="Best deals online">
+      <link rel="icon" href="/favicon.ico">
+      <link rel="stylesheet" href="/app.css">
+    </head>
+
+
+------------------------------------------------------------------------------
+Q18. [Basic] What is the meta viewport tag? Why is it needed? What about meta charset?
+ANSWER:
+Without the viewport meta, mobile browsers pretend the screen is about 980px wide and zoom out the page, so responsive CSS media queries do not work as expected.
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+means "use the real device width and start at 100% zoom". Do NOT add user-scalable=no / maximum-scale=1 because it blocks pinch-zoom and fails accessibility.
+meta charset="UTF-8" tells the browser how to decode bytes into characters (so emojis, Hindi, Arabic etc. show properly). It must be inside the first 1024 bytes of the document, so put it first in <head>.
+
+
+------------------------------------------------------------------------------
+Q19. [Intermediate] What is the difference between <b> and <strong>, <i> and <em>?
+ANSWER:
+Visually same (bold / italic), but meaning differs.
+- <strong>: strong IMPORTANCE (screen readers may stress it). <b>: just draw attention (keyword, product name) without extra importance.
+- <em>: EMPHASIS that changes the meaning of a sentence (stress). <i>: alternate voice/mood (technical term, foreign word, thought, ship name).
+EXAMPLE:
+    <p><strong>Warning:</strong> do not touch.</p>
+    <p>I did <em>not</em> say that.</p>      <!-- stress on "not" changes meaning -->
+    <p>The word <i lang="la">carpe diem</i> is Latin.</p>
+TIP: Use CSS font-weight / font-style for pure styling.
+
+
+------------------------------------------------------------------------------
+Q20. [Intermediate] How does the browser handle invalid or badly nested HTML?
+ANSWER:
+The HTML parser never throws errors. It follows the spec's error-recovery rules, so it silently repairs the markup. Example: a <p> cannot contain a block element, so the parser closes the <p> early and the DOM ends up different from what you wrote. Missing <html>, <head>, <body>, <tbody> are auto-inserted.
+EXAMPLE:
+    <p>Hello <div>Box</div> </p>
+    DOM becomes:  <p>Hello </p> <div>Box</div> <p></p>
+    <table><tr><td>A</td></tr></table>   -> browser adds <tbody> automatically
+IMPORTANT FOR REACT/NEXT.JS: React renders on the server and the browser repairs invalid nesting differently, which causes "Hydration failed" errors. Typical bad nesting: <p> containing <div>, <a> inside <a>, <button> inside <button>, <li> outside ul/ol, <tr> directly inside <table>.
+
+
+------------------------------------------------------------------------------
+Q21. [Basic] What is the <base> tag?
+ANSWER:
+It sets the base URL (and default target) for ALL relative links in the page. There can be only one and it must be in <head>. Be careful: it also changes how "#anchor" links resolve.
+EXAMPLE:
+    <base href="https://example.com/docs/" target="_blank">
+    <a href="intro.html">Intro</a>   <!-- opens https://example.com/docs/intro.html -->
+
+
+------------------------------------------------------------------------------
+Q22. [Basic] What is the <noscript> tag?
+ANSWER:
+Content inside <noscript> is shown only when JavaScript is disabled or unsupported. Used for fallback messages and tracking pixels (e.g. analytics).
+EXAMPLE:
+    <noscript>Please enable JavaScript to use this app.</noscript>
+
+
+------------------------------------------------------------------------------
+Q23. [Basic] Is HTML case-sensitive? Are quotes on attributes required?
+ANSWER:
+Tag names and attribute names are NOT case-sensitive (<DIV> = <div>), but lowercase is the convention. Attribute VALUES like id, class and file paths can be case-sensitive. Quotes are optional when the value has no spaces or special characters, but always use double quotes to be safe. Closing tags for p, li, td etc. are technically optional but you should always write them.
+
+
+------------------------------------------------------------------------------
+Q24. [Intermediate] What are the different ways to add CSS and JavaScript to an HTML page?
+ANSWER:
+CSS: (1) inline style="..." attribute, (2) internal <style> block in head, (3) external file via <link rel="stylesheet">. External is best (cached, reusable). @import inside CSS works but is slower because it is discovered late (blocks parallel download).
+JS: (1) inline event handler attributes onclick="..." (avoid, hurts CSP and separation), (2) internal <script> block, (3) external <script src="...">.
+EXAMPLE:
+    <link rel="stylesheet" href="app.css">
+    <style> h1 { color: red; } </style>
+    <h1 style="color:blue">Inline wins over both</h1>
+    <script src="app.js" defer></script>
+
+
+==============================================================================
+SECTION 2: SEMANTIC HTML
+==============================================================================
+
+------------------------------------------------------------------------------
+Q25. [Basic] What is semantic HTML? Why is it important?
+ANSWER:
+Semantic HTML means using elements that describe the MEANING of the content (nav, article, button, h1) rather than generic div/span with classes.
+Benefits:
+1. Accessibility: screen readers announce "navigation", "button", "heading level 2" and let users jump between landmarks.
+2. SEO: search engines understand page structure and importance.
+3. Maintainability: code is readable (<nav> instead of <div class="nav">).
+4. Built-in behaviour for free: button is focusable, works with Enter/Space; form elements submit; details toggles without JS.
+5. Better support for reader mode, translation tools, and voice assistants.
+EXAMPLE:
+    BAD:   <div class="btn" onclick="save()">Save</div>
+    GOOD:  <button type="button" onclick="save()">Save</button>
+
+
+------------------------------------------------------------------------------
+Q26. [Basic] List the main semantic elements and what each is for.
+ANSWER:
+- <header>: intro of page or of a section (logo, title, nav).
+- <nav>: block of major navigation links.
+- <main>: the dominant unique content of the page (only ONE visible main per page).
+- <section>: thematic group of content, normally with a heading.
+- <article>: self-contained piece that makes sense on its own (blog post, news, comment, product card).
+- <aside>: side content related indirectly (sidebar, ads, related links).
+- <footer>: footer of page or section (copyright, links, author).
+- <figure> + <figcaption>: self-contained media (image, chart, code) with a caption.
+- <time datetime="">: date/time. <mark>: highlighted text. <address>: contact info of the author/owner.
+- <search> (new): wraps search UI/landmark.
+EXAMPLE:
+    <body>
+      <header><nav>...</nav></header>
+      <main>
+        <article><h1>Post title</h1><p>...</p></article>
+        <aside>Related posts</aside>
+      </main>
+      <footer>&copy; 2027</footer>
+    </body>
+
+
+------------------------------------------------------------------------------
+Q27. [Intermediate] What is the difference between <section>, <article> and <div>?
+ANSWER:
+- <article>: independent, reusable and distributable content. Test: "would it make sense in an RSS feed or if copied alone?" Yes = article.
+- <section>: a thematic chunk of a larger whole that is NOT independent, and should have a heading. Test: "can I give it a heading?" Yes = section.
+- <div>: no meaning; use only for styling/layout hooks when nothing semantic fits.
+EXAMPLE:
+    <article>
+      <h2>How to learn React</h2>
+      <section><h3>Step 1: JSX</h3>...</section>
+      <section><h3>Step 2: Hooks</h3>...</section>
+    </article>
+TIP: A <section> without a heading is usually a sign you should use a div.
+
+
+------------------------------------------------------------------------------
+Q28. [Intermediate] Can there be multiple <header> and <footer> elements? What are the rules for <main>?
+ANSWER:
+Yes. <header>/<footer> can be used for the page AND inside article/section/aside (e.g. an article has its own header with title and author, and footer with tags). Only the page-level ones become "banner" and "contentinfo" landmarks.
+<main>: only ONE visible <main> per page; it must not be a descendant of article, aside, header, footer or nav; it should not include repeated stuff (site header/nav/footer). It is a landmark for the "Skip to content" link.
+EXAMPLE:
+    <article>
+      <header><h2>Title</h2><p>By Sam</p></header>
+      <p>...</p>
+      <footer>Tags: html, css</footer>
+    </article>
+
+
+------------------------------------------------------------------------------
+Q29. [Basic] What are <nav> and <aside> used for? Should every list of links be in <nav>?
+ANSWER:
+<nav> is for MAJOR navigation blocks (main menu, breadcrumbs, table of contents, pagination). Not every group of links needs it (for example a few links in a footer are fine without nav). If you have more than one nav, give each an aria-label so users can tell them apart ("Main", "Breadcrumb").
+<aside> is for tangential content: sidebar, pull quote, related articles, ads, glossary box.
+EXAMPLE:
+    <nav aria-label="Breadcrumb">
+      <ol><li><a href="/">Home</a></li><li aria-current="page">Shoes</li></ol>
+    </nav>
+
+
+------------------------------------------------------------------------------
+Q30. [Basic] What are <figure> and <figcaption>?
+ANSWER:
+<figure> wraps self-contained content (image, diagram, code, quote) referenced from the main text; <figcaption> is its caption (first or last child). It links the caption and the media semantically.
+EXAMPLE:
+    <figure>
+      <img src="chart.png" alt="Sales grew 20% in 2026">
+      <figcaption>Fig 1. Yearly sales</figcaption>
+    </figure>
+
+
+------------------------------------------------------------------------------
+Q31. [Intermediate] How should heading elements (h1-h6) be used? Can a page have more than one <h1>?
+ANSWER:
+Headings create the document outline used by screen readers (users jump heading by heading) and by search engines. Rules:
+- Do not choose a heading for its size; choose it for its level, then size it with CSS.
+- Do not skip levels (h1 -> h3).
+- Best practice: ONE h1 describing the page. (The HTML spec technically allows more, and the "document outline" algorithm that supported nested h1 was never implemented by browsers, so it is not reliable.)
+EXAMPLE:
+    <h1>Online Store</h1>
+      <h2>Men</h2>
+        <h3>Shoes</h3>
+      <h2>Women</h2>
+
+
+------------------------------------------------------------------------------
+Q32. [Basic] What are the useful inline semantic/text elements? (time, mark, abbr, code, kbd, q, cite, sub, sup, del, ins, small, dfn, var, samp, wbr)
+ANSWER:
+- <time datetime="2027-01-15">15 Jan</time>: machine-readable date.
+- <mark>: highlighted/relevant text (search result match).
+- <abbr title="HyperText Markup Language">HTML</abbr>: abbreviation with expansion.
+- <code>: inline code; <pre><code>: code block; <kbd>: keyboard input (Ctrl+C); <samp>: program output; <var>: variable.
+- <q>: short inline quote (browser adds quotes); <blockquote cite="url">: long quote; <cite>: title of a work.
+- <sub>/<sup>: subscript/superscript (H<sub>2</sub>O, x<sup>2</sup>).
+- <del>/<ins>: removed/inserted text (price changes). <s>: no longer accurate.
+- <small>: side comments, legal text. <dfn>: term being defined. <wbr>: where a long word may break.
+EXAMPLE:
+    <p>Press <kbd>Ctrl</kbd>+<kbd>S</kbd> on <time datetime="2027-01-15">15 Jan</time>.</p>
+    <p>Price: <del>$20</del> <ins>$15</ins></p>
+
+
+------------------------------------------------------------------------------
+Q33. [Intermediate] Show how you would structure a typical blog page semantically.
+ANSWER:
+Use landmarks so a screen reader user can jump to header, nav, main, aside and footer; one h1; article for the post; time for dates; figure for images.
+EXAMPLE:
+    <body>
+      <a href="#main" class="skip-link">Skip to content</a>
+      <header>
+        <a href="/" aria-label="Home"><img src="logo.svg" alt="Dev Blog"></a>
+        <nav aria-label="Main">
+          <ul><li><a href="/blog">Blog</a></li><li><a href="/about">About</a></li></ul>
+        </nav>
+      </header>
+      <main id="main">
+        <article>
+          <header>
+            <h1>Understanding HTML</h1>
+            <p>By <a href="/me">Sam</a> on <time datetime="2027-01-15">Jan 15, 2027</time></p>
+          </header>
+          <p>Intro...</p>
+          <section><h2>Basics</h2><p>...</p></section>
+          <figure><img src="a.png" alt="DOM tree diagram"><figcaption>DOM tree</figcaption></figure>
+        </article>
+        <aside aria-label="Related posts">...</aside>
+      </main>
+      <footer><p>&copy; 2027 Dev Blog</p></footer>
+    </body>
+
+
+==============================================================================
+SECTION 3: LINKS, IMAGES, MEDIA AND EMBEDS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q34. [Basic] What is the difference between <br>, <hr> and <p>? Should you use <br> for spacing?
+ANSWER:
+<p> = paragraph (semantic block of text). <br> = line break INSIDE text (addresses, poems). <hr> = thematic break (a topic change; drawn as a line by default).
+Do not stack <br><br> to create gaps; use <p> and CSS margin. Screen readers read paragraphs as separate blocks, while multiple <br> tags are just noise.
+EXAMPLE:
+    <address>221B Baker Street<br>London</address>
+
+
+------------------------------------------------------------------------------
+Q35. [Basic] Explain the <a> tag attributes (href, target, rel, download) and the types of links.
+ANSWER:
+- href: destination. Types: absolute URL (https://x.com/a), relative (/about, ../a.html), fragment/anchor (#contact), mailto:, tel:, sms:, javascript: (avoid).
+- target: _self (default, same tab), _blank (new tab), _parent, _top, or a frame name.
+- rel: relationship: noopener, noreferrer, nofollow, sponsored, ugc, external, prev/next, canonical (on link).
+- download: browser downloads the file instead of navigating (same-origin only).
+- hreflang, type, ping: language/MIME type hints and tracking pings.
+EXAMPLE:
+    <a href="https://example.com" target="_blank" rel="noopener noreferrer">Visit</a>
+    <a href="#pricing">Jump to pricing</a>
+    <a href="mailto:hi@x.com?subject=Hello">Email us</a>
+    <a href="tel:+911234567890">Call</a>
+    <a href="/files/report.pdf" download="report-2027.pdf">Download</a>
+TIP: Use <a> for NAVIGATION and <button> for ACTIONS.
+
+
+------------------------------------------------------------------------------
+Q36. [Intermediate] Why use rel="noopener noreferrer" with target="_blank"? What does nofollow do?
+ANSWER:
+Old browsers gave the new tab access to your page via window.opener, so a malicious site could redirect your original tab to a phishing page ("reverse tabnabbing"). rel="noopener" cuts that link. Modern browsers now apply noopener by default for target="_blank", but adding it is still good practice and harmless.
+- noreferrer: also does not send the Referer header to the destination (privacy) (implies noopener).
+- nofollow: tells search engines not to pass ranking credit; sponsored for paid links, ugc for user-generated links.
+EXAMPLE:
+    <a href="https://untrusted.com" target="_blank" rel="noopener noreferrer nofollow">Link</a>
+
+
+------------------------------------------------------------------------------
+Q37. [Basic] How do anchor (fragment) links work? How do you scroll smoothly?
+ANSWER:
+A link with href="#id" scrolls to the element having that id (and updates the URL hash, and moves focus for keyboard users in most browsers). Smooth scrolling is done in CSS with html { scroll-behavior: smooth; }, and offset below a fixed header with scroll-margin-top.
+EXAMPLE:
+    <a href="#faq">FAQ</a> ... <h2 id="faq">FAQ</h2>
+    CSS: h2[id] { scroll-margin-top: 80px; }
+
+
+------------------------------------------------------------------------------
+Q38. [Basic] How do you make images accessible? When do you use an empty alt?
+ANSWER:
+Every <img> needs an alt attribute.
+- Informative image: describe the purpose/meaning, not "image of...". alt="Bar chart: sales up 20% in 2026".
+- Decorative image (no information): alt="" (empty, but present) so screen readers skip it. Missing alt makes some readers read the file name.
+- Image inside a link/button: alt describes the destination/action ("Go to home page").
+- Complex images (charts): short alt plus a longer description nearby or in figcaption.
+EXAMPLE:
+    <img src="team.jpg" alt="Our team of five at the 2026 hackathon">
+    <img src="divider.svg" alt="">
+    <a href="/"><img src="logo.svg" alt="Acme home"></a>
+
+
+------------------------------------------------------------------------------
+Q39. [Intermediate] Why should you set width and height on <img>? (CLS)
+ANSWER:
+Without dimensions the browser does not know the image size until it downloads, so text jumps down when the image appears. This layout shift hurts the Core Web Vital CLS (Cumulative Layout Shift). Setting width/height attributes lets the browser reserve space using the aspect ratio, even when CSS later makes it responsive (img { max-width:100%; height:auto; }).
+EXAMPLE:
+    <img src="hero.jpg" width="1200" height="600" alt="Hero" style="max-width:100%;height:auto">
+TIP: next/image forces you to give width/height (or fill) for the same reason.
+
+
+------------------------------------------------------------------------------
+Q40. [Intermediate] Explain responsive images: srcset and sizes.
+ANSWER:
+They let the browser pick the best file for the user's screen width and pixel density, saving bandwidth on phones.
+- srcset with "w" descriptors lists candidates with their real width.
+- sizes tells the browser how wide the image will be displayed (in CSS terms) BEFORE CSS loads.
+- The browser calculates needed pixels = display width x device pixel ratio and picks the closest file.
+- srcset with "x" descriptors (1x, 2x) is for fixed-size images (logos).
+EXAMPLE:
+    <img
+      src="photo-800.jpg"
+      srcset="photo-400.jpg 400w, photo-800.jpg 800w, photo-1600.jpg 1600w"
+      sizes="(max-width: 600px) 100vw, 50vw"
+      width="800" height="600" alt="Mountain">
+
+    <img src="logo.png" srcset="logo.png 1x, logo@2x.png 2x" alt="Logo">
+
+
+------------------------------------------------------------------------------
+Q41. [Intermediate] What is the <picture> element? Difference between resolution switching and art direction?
+ANSWER:
+<picture> contains several <source> elements and one fallback <img>. The browser picks the first matching source.
+- Format switching: serve AVIF/WebP to browsers that support them, JPEG as fallback (using type).
+- Art direction: show a DIFFERENT crop at different screen sizes (using media), e.g. a wide banner on desktop and a tight portrait crop on mobile.
+- srcset/sizes alone = same picture, different resolution (browser decides). <picture media> = different picture (you decide).
+EXAMPLE:
+    <picture>
+      <source media="(max-width: 600px)" srcset="hero-mobile.avif" type="image/avif">
+      <source srcset="hero.avif" type="image/avif">
+      <source srcset="hero.webp" type="image/webp">
+      <img src="hero.jpg" alt="Sale banner" width="1200" height="500">
+    </picture>
+TIP: The <img> is mandatory; it carries alt, width, height, loading.
+
+
+------------------------------------------------------------------------------
+Q42. [Intermediate] How do loading="lazy", decoding and fetchpriority work on images/iframes?
+ANSWER:
+- loading="lazy": do not download until near the viewport (saves data and speeds up first load). Works on img and iframe. Default is eager.
+- Never lazy-load the LCP/hero image (above the fold) because it delays the largest paint.
+- fetchpriority="high": hint to download the important (LCP) image earlier. "low" for unimportant ones.
+- decoding="async": decode image off the main thread so it does not block rendering.
+EXAMPLE:
+    <img src="hero.jpg" fetchpriority="high" alt="Hero" width="1200" height="600">
+    <img src="gallery-1.jpg" loading="lazy" decoding="async" alt="Photo 1" width="400" height="300">
+    <iframe src="https://www.youtube.com/embed/xyz" loading="lazy" title="Product video"></iframe>
+
+
+------------------------------------------------------------------------------
+Q43. [Basic] When do you use <img> versus a CSS background-image?
+ANSWER:
+- <img>: CONTENT images (product photos, article images, logos) because they need alt text, can be indexed by search engines, support srcset/lazy loading, and appear when printing.
+- CSS background-image: DECORATIVE images (patterns, gradients, textures) where no meaning is lost if it is missing.
+
+
+------------------------------------------------------------------------------
+Q44. [Intermediate] What is the difference between inline SVG, <img src="x.svg"> and <canvas>? SVG vs Canvas?
+ANSWER:
+SVG = vector shapes described in XML; each shape is a DOM node. Scales without blur, can be styled with CSS and handled with JS events, can be accessible (title/desc). Good for icons, logos, charts with few elements.
+Canvas = a pixel bitmap you draw on with JS; no DOM nodes inside, you must redraw everything yourself. Fast for thousands of objects: games, image processing, heatmaps, real-time charts.
+Ways to use SVG:
+- <img src="icon.svg">: simple, cacheable, but you cannot style internal parts with page CSS.
+- Inline <svg>: full CSS/JS control (change fill on hover), saves a request, increases HTML size.
+- CSS background: decorative only.
+EXAMPLE:
+    <svg width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="Close">
+      <path d="M4 4l16 16M20 4L4 20" stroke="currentColor" stroke-width="2"/>
+    </svg>
+    <canvas id="c" width="300" height="150"></canvas>
+    <script>
+      const ctx = document.getElementById("c").getContext("2d");
+      ctx.fillStyle = "tomato"; ctx.fillRect(10, 10, 100, 50);
+    </script>
+
+
+------------------------------------------------------------------------------
+Q45. [Intermediate] How do <audio> and <video> work? Important attributes? Why does autoplay sometimes fail?
+ANSWER:
+They play media natively without plugins. Provide multiple <source> formats (mp4/H.264, webm, ogg) as fallback and an inner fallback text.
+Attributes: controls, autoplay, loop, muted, preload (none | metadata | auto), poster (preview image), playsinline (iOS inline), width/height, crossorigin.
+Captions/subtitles: <track kind="subtitles" src="en.vtt" srclang="en" label="English" default>.
+Autoplay: browsers block autoplay of sound. Video autoplays only when it is muted (muted autoplay loop playsinline = typical background video), or after the user interacted with the page.
+EXAMPLE:
+    <video controls width="640" poster="thumb.jpg" preload="metadata">
+      <source src="movie.webm" type="video/webm">
+      <source src="movie.mp4" type="video/mp4">
+      <track kind="subtitles" src="en.vtt" srclang="en" label="English" default>
+      Your browser does not support video.
+    </video>
+TIP: Captions are an accessibility requirement (WCAG) for prerecorded video.
+
+
+------------------------------------------------------------------------------
+Q46. [Intermediate] What is an <iframe>? What are its security considerations?
+ANSWER:
+<iframe> embeds another HTML page inside your page (YouTube, maps, payment widgets, ads). Always add a title (accessibility).
+Security/performance:
+- sandbox attribute: restricts the embedded page (no scripts, forms, popups, same-origin) unless you whitelist with tokens like allow-scripts, allow-same-origin, allow-forms. Never combine allow-scripts and allow-same-origin for untrusted content (it can remove its own sandbox).
+- allow: permissions policy (camera, fullscreen, autoplay...). referrerpolicy controls what referrer is sent. loading="lazy" for below-the-fold frames. srcdoc to embed inline HTML.
+- Clickjacking (someone embeds YOUR site invisibly and tricks clicks) is prevented by sending the response header X-Frame-Options: DENY/SAMEORIGIN or CSP frame-ancestors 'self'.
+- Iframes are heavy (each has its own document) and bad for SEO, so use only when necessary.
+EXAMPLE:
+    <iframe src="https://widget.com/pay" title="Payment widget"
+            sandbox="allow-scripts allow-forms" loading="lazy" referrerpolicy="no-referrer"></iframe>
+TIP: <embed> and <object> are older ways to embed PDF/Flash; an iframe or <object> is used for PDFs today.
+
+
+==============================================================================
+SECTION 4: LISTS AND TABLES
+==============================================================================
+
+------------------------------------------------------------------------------
+Q47. [Basic] What is the difference between <ul>, <ol> and <dl>? Useful attributes?
+ANSWER:
+- <ul>: unordered list (order does not matter), bullets.
+- <ol>: ordered list (order matters, e.g. steps). Attributes: start="5", reversed, type="a|A|i|I|1".
+- <dl>: description list of term/definition pairs using <dt> (term) and <dd> (description); good for glossary, metadata, FAQ.
+Only <li> may be a direct child of ul/ol (plus script/template). Lists can be nested inside an li.
+Navigation menus are semantically lists of links, so use ul inside nav.
+EXAMPLE:
+    <ol start="3" reversed><li>C</li><li>B</li></ol>
+    <dl><dt>HTML</dt><dd>Markup language</dd><dt>CSS</dt><dd>Style language</dd></dl>
+
+
+------------------------------------------------------------------------------
+Q48. [Intermediate] Explain the structure of an accessible HTML table.
+ANSWER:
+Use tables ONLY for tabular data. Parts: <caption> (title), <thead> (header rows), <tbody> (data), <tfoot> (totals), <tr> row, <th> header cell, <td> data cell, <colgroup>/<col> for column styling.
+Use scope="col" or scope="row" on <th> so screen readers connect each data cell to its headers. For complex tables with multi-level headers use id + headers attributes.
+EXAMPLE:
+    <table>
+      <caption>Monthly sales</caption>
+      <thead><tr><th scope="col">Month</th><th scope="col">Sales</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Jan</th><td>$100</td></tr>
+        <tr><th scope="row">Feb</th><td>$150</td></tr>
+      </tbody>
+      <tfoot><tr><th scope="row">Total</th><td>$250</td></tr></tfoot>
+    </table>
+
+
+------------------------------------------------------------------------------
+Q49. [Basic] What are colspan and rowspan? Why should tables not be used for layout?
+ANSWER:
+colspan="2" makes a cell stretch over 2 columns; rowspan="2" stretches over 2 rows.
+EXAMPLE:
+    <tr><th colspan="2">Contact</th></tr>
+    <tr><td rowspan="2">Phone</td><td>111</td></tr>
+Tables for layout (old technique) are bad because: screen readers announce them as data tables, they are not responsive, mix structure with presentation, produce heavy markup and are hard to maintain. Use CSS Flexbox / Grid. (Exception: HTML emails still rely on tables.)
+Responsive tables: wrap in a div with overflow-x:auto, or restyle rows as cards on small screens.
+
+
+==============================================================================
+SECTION 5: FORMS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q50. [Basic] Explain the <form> element and its main attributes.
+ANSWER:
+<form> groups controls and submits their data.
+- action: URL that receives the data (default: current URL).
+- method: get or post (or dialog).
+- enctype: how data is encoded (only for post): application/x-www-form-urlencoded (default), multipart/form-data (REQUIRED for file uploads), text/plain.
+- target: where to show the response (_self, _blank).
+- autocomplete: on/off for the whole form.
+- novalidate: skip built-in browser validation.
+- accept-charset, name, rel.
+Only controls WITH a name attribute are submitted. A <button> or input type=submit inside the form (or Enter key in a text field) triggers submit; the submit event fires first and can be cancelled with event.preventDefault().
+EXAMPLE:
+    <form action="/signup" method="post" enctype="multipart/form-data">
+      <label for="n">Name</label>
+      <input id="n" name="name" required>
+      <button type="submit">Join</button>
+    </form>
+
+
+------------------------------------------------------------------------------
+Q51. [Basic] What is the difference between GET and POST in forms?
+ANSWER:
+GET: data is appended to the URL as a query string (/search?q=html&page=2); visible, bookmarkable, cached, limited length (~2000 chars in practice), should be SAFE and idempotent (read only). Use for search/filter.
+POST: data goes in the request body; not shown in URL, no practical size limit, not cached or bookmarked, used to create/change data (login, payments, file upload).
+Neither is secure by itself; use HTTPS. Never send passwords with GET (they land in history, logs and referrers).
+EXAMPLE:
+    <form method="get" action="/search"><input name="q"><button>Search</button></form>
+    -> /search?q=html
+
+
+------------------------------------------------------------------------------
+Q52. [Basic] What are the new HTML5 input types?
+ANSWER:
+email, url, tel, number, range, date, time, datetime-local, month, week, color, search.
+Old ones: text, password, checkbox, radio, file, hidden, submit, reset, button, image.
+Benefits: right mobile keyboard, native pickers, free validation (email/url format), better UX.
+EXAMPLE:
+    <input type="email" placeholder="you@x.com">
+    <input type="number" min="1" max="10" step="1">
+    <input type="range" min="0" max="100">
+    <input type="date" min="2027-01-01">
+    <input type="color" value="#ff0000">
+    <input type="tel" inputmode="tel">
+TIP: type="number" is bad for things like OTP, phone or card numbers (spinner, scroll changes value, drops leading zeros). Use type="text" with inputmode="numeric" and autocomplete="one-time-code".
+
+
+------------------------------------------------------------------------------
+Q53. [Basic] Why is <label> important? How do you connect a label to an input?
+ANSWER:
+A label gives the input an accessible name (screen readers read it), and clicking the label focuses/toggles the input (bigger click area, great for checkboxes/radios on mobile). Connect in two ways:
+1. Explicit: <label for="email"> matching input id="email".
+2. Implicit: wrap the input inside the label.
+Placeholder is NOT a replacement for label (it disappears when typing, has low contrast, not reliably read).
+EXAMPLE:
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email">
+
+    <label><input type="checkbox" name="terms"> I agree to the terms</label>
+TIP: In React, the attribute is htmlFor.
+
+
+------------------------------------------------------------------------------
+Q54. [Basic] What is the difference between name and id in form fields?
+ANSWER:
+- name: the KEY used when the form is submitted (name=value) and for grouping radio buttons. Server receives it. Not required to be unique (checkbox groups, radios share a name).
+- id: unique identifier for the element used by label for=, CSS, JS and anchors. Not sent to the server.
+EXAMPLE:
+    <input id="user-email" name="email">      -> submits email=...
+    <input type="radio" name="plan" value="free"> <input type="radio" name="plan" value="pro">
+    Radios with the same name form a group: only one can be selected.
+
+
+------------------------------------------------------------------------------
+Q55. [Intermediate] Explain built-in HTML form validation attributes.
+ANSWER:
+required, minlength, maxlength, min, max, step, pattern (regex), type (email, url, number...), multiple, accept (file types).
+When the user submits, the browser blocks the submit, shows a message and focuses the first invalid field. CSS pseudo-classes :valid, :invalid, :required, :user-invalid (better; only after user interaction), :in-range, :out-of-range help styling. Use novalidate on the form (or formnovalidate on button) to disable and do custom validation.
+EXAMPLE:
+    <input name="zip" pattern="[0-9]{6}" title="6 digit PIN code" required>
+    <input type="number" name="age" min="18" max="99">
+TIP: Client validation is for UX only. ALWAYS validate again on the server.
+
+
+------------------------------------------------------------------------------
+Q56. [Advanced] What is the Constraint Validation API?
+ANSWER:
+JS API to work with built-in validation:
+- input.validity: object of flags (valueMissing, typeMismatch, patternMismatch, tooShort, tooLong, rangeUnderflow, rangeOverflow, stepMismatch, customError, valid).
+- input.checkValidity(): returns true/false (fires "invalid" event).
+- input.reportValidity(): same but also shows the browser bubble.
+- input.setCustomValidity("message"): set custom error ("" clears it; the field stays invalid until cleared).
+- input.validationMessage: the message text.
+EXAMPLE:
+    const pwd = document.getElementById("pwd");
+    const confirm = document.getElementById("confirm");
+    confirm.addEventListener("input", () => {
+      confirm.setCustomValidity(confirm.value !== pwd.value ? "Passwords must match" : "");
+    });
+
+
+------------------------------------------------------------------------------
+Q57. [Basic] What is the difference between readonly and disabled?
+ANSWER:
+- readonly: user cannot edit, but field is focusable, selectable/copyable, and its value IS submitted. Only for text-like inputs/textarea.
+- disabled: user cannot interact or focus, greyed out, and its value is NOT submitted. Works on most form controls, buttons, fieldset (disables all children).
+EXAMPLE:
+    <input name="coupon" value="SAVE10" readonly>   <!-- submitted -->
+    <input name="id" value="55" disabled>            <!-- NOT submitted -->
+
+
+------------------------------------------------------------------------------
+Q58. [Basic] Explain button types. <button> vs <input type="button"> vs <a>.
+ANSWER:
+<button> default type is SUBMIT (inside a form), so a plain <button> will submit the form! Types: submit, reset, button (does nothing by itself).
+- <button> can contain HTML (icon + text), is easier to style, preferred. <input type="button|submit"> is a void element with only a text value.
+- <a href> = navigation to a URL; <button> = an action on the current page. Do not use <a href="#"> or div as a button.
+EXAMPLE:
+    <form>
+      <button type="button" onclick="preview()">Preview</button>  <!-- does not submit -->
+      <button type="submit">Save</button>
+    </form>
+TIP: This is a classic bug: a "Cancel"/toggle button inside a form without type="button" accidentally submits the form. Also, button[disabled] stops clicks natively.
+
+
+------------------------------------------------------------------------------
+Q59. [Intermediate] How do <select>, <optgroup>, <option> and <datalist> work? What is the difference between select and datalist?
+ANSWER:
+<select> is a dropdown where the user must pick from the list; <option value> sets the submitted value (displayed text can differ). multiple allows multi-select, size shows a list box, <optgroup label> groups options, selected sets default. Placeholder-like first option: <option value="" disabled selected>Choose</option> .
+<datalist> gives SUGGESTIONS for a text input (autocomplete), but the user can still type any free value.
+EXAMPLE:
+    <select name="country">
+      <option value="">Select</option>
+      <optgroup label="Asia"><option value="in">India</option><option value="jp">Japan</option></optgroup>
+    </select>
+
+    <input list="browsers" name="browser">
+    <datalist id="browsers"><option value="Chrome"><option value="Firefox"></datalist>
+
+
+------------------------------------------------------------------------------
+Q60. [Basic] How do checkboxes and radio buttons differ? How do you group them?
+ANSWER:
+Radio: choose ONE from a set; all radios in a set share the same name; value of the selected one is submitted. Checkbox: each is independent (on/off); multiple checkboxes may share a name to send an array of values; an UNchecked checkbox sends NOTHING (a classic gotcha; use a hidden input with the same name before it if the server needs "false").
+Group related controls with <fieldset> and <legend> (screen readers announce the legend before each option).
+EXAMPLE:
+    <fieldset>
+      <legend>Choose a plan</legend>
+      <label><input type="radio" name="plan" value="free" checked> Free</label>
+      <label><input type="radio" name="plan" value="pro"> Pro</label>
+    </fieldset>
+
+
+------------------------------------------------------------------------------
+Q61. [Basic] What is <textarea>? How is it different from <input type="text">?
+ANSWER:
+<textarea> is multi-line text input with a closing tag (initial value goes between the tags), uses rows/cols (or CSS width/height), maxlength, wrap, placeholder, and is resizable by default (resize: none/vertical in CSS). <input type="text"> is single line and void (value attribute).
+EXAMPLE:
+    <textarea name="msg" rows="4" maxlength="200">Default text</textarea>
+
+
+------------------------------------------------------------------------------
+Q62. [Intermediate] What are autocomplete, inputmode and enterkeyhint?
+ANSWER:
+- autocomplete: helps browsers/password managers autofill with standard tokens: name, email, username, current-password, new-password, one-time-code, tel, street-address, postal-code, cc-number, etc. Required by WCAG ("identify input purpose"). autocomplete="off" does not reliably disable on login fields.
+- inputmode: which virtual keyboard to show without changing validation: numeric, decimal, tel, email, url, search, none.
+- enterkeyhint: label of the Enter key on mobile (go, search, send, next, done).
+EXAMPLE:
+    <input name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+    <input type="password" name="password" autocomplete="current-password">
+
+
+------------------------------------------------------------------------------
+Q63. [Intermediate] How do you do file uploads in HTML? Important attributes?
+ANSWER:
+Use <input type="file"> inside a form with method="post" and enctype="multipart/form-data" (otherwise only the file NAME is sent).
+Attributes: accept (".pdf,image/*" hint, NOT security), multiple, capture (open camera on mobile), required.
+In JS read input.files (FileList of File objects: name, size, type) and preview with URL.createObjectURL(file) or FileReader. Always validate size/type on the SERVER.
+EXAMPLE:
+    <form method="post" enctype="multipart/form-data">
+      <input type="file" name="docs" accept="image/*,.pdf" multiple>
+      <button>Upload</button>
+    </form>
+
+
+------------------------------------------------------------------------------
+Q64. [Basic] What are <progress>, <meter> and <output>?
+ANSWER:
+- <progress value="70" max="100">: progress of a TASK (upload, loading). Without value it is indeterminate.
+- <meter value="6" min="0" max="10" low="3" high="8" optimum="9">: a scalar value within a KNOWN range (disk usage, score, rating); changes colour by thresholds.
+- <output for="a b">: displays the result of a calculation (accessible live region).
+EXAMPLE:
+    <progress value="40" max="100">40%</progress>
+    <meter value="0.7">70%</meter>
+    <form oninput="sum.value = Number(a.value) + Number(b.value)">
+      <input id="a" type="number"> + <input id="b" type="number"> = <output name="sum" for="a b"></output>
+    </form>
+
+
+------------------------------------------------------------------------------
+Q65. [Intermediate] How do you handle a form with JavaScript? (FormData, preventDefault)
+ANSWER:
+Listen to the form "submit" event (not the button click: this also catches Enter key), call preventDefault(), build data with FormData (it reads all named controls including files), then send with fetch. Use form.reset() to clear.
+EXAMPLE:
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const data = new FormData(form);
+      const obj = Object.fromEntries(data.entries());   // plain object (for JSON)
+      await fetch("/api/signup", { method: "POST", body: data });   // multipart automatically
+    });
+In React/Next.js: use onSubmit, controlled/uncontrolled inputs, or Server Actions (<form action={serverAction}>).
+
+
+------------------------------------------------------------------------------
+Q66. [Basic] Placeholder vs label vs title? What other form attributes should you know?
+ANSWER:
+- placeholder: short hint inside empty field (example format). Not a label.
+- title: tooltip text; often used to explain pattern; not reliable for accessibility.
+- autofocus (focus on load; use carefully), form="formId" (associate an input located OUTSIDE the form), formaction/formmethod/formtarget/formnovalidate on buttons (override form values), list (datalist), size, spellcheck, dirname.
+EXAMPLE:
+    <button type="submit" form="signup" formaction="/draft" formnovalidate>Save draft</button>
+
+
+------------------------------------------------------------------------------
+Q67. [Basic] What is <input type="hidden"> and is it secure?
+ANSWER:
+It stores data that is submitted with the form but not displayed (CSRF token, record id). It is NOT secure: users can edit it in dev tools. Never trust hidden fields for prices, roles or permissions; verify on the server.
+EXAMPLE:
+    <input type="hidden" name="csrf_token" value="a1b2c3">
+
+
+==============================================================================
+SECTION 6: HOW THE BROWSER WORKS, SCRIPTS AND PERFORMANCE
+==============================================================================
+
+------------------------------------------------------------------------------
+Q68. [Intermediate] What happens when you type a URL and press Enter? (HTML/rendering focus)
+ANSWER:
+1. Browser checks cache, then DNS lookup turns the domain into an IP.
+2. TCP connection + TLS handshake (HTTPS) (HTTP/3 uses QUIC).
+3. Browser sends an HTTP GET request; server responds with HTML (status 200 + headers).
+4. Browser starts PARSING the HTML while it is still streaming: builds the DOM. When it finds CSS, JS, images, fonts it requests them (a preload scanner looks ahead to start downloads early).
+5. CSS is parsed into the CSSOM. DOM + CSSOM = Render Tree (only visible nodes).
+6. Layout (reflow): calculate size and position of every box.
+7. Paint: fill pixels (colours, text, borders, images).
+8. Composite: GPU combines layers to the screen.
+9. JS runs and may change the DOM, triggering steps again. Events DOMContentLoaded and load fire.
+Analogy: building a house: DOM = floor plan, CSSOM = paint/materials list, render tree = what will really be built, layout = measuring, paint = painting, composite = final assembly.
+
+
+------------------------------------------------------------------------------
+Q69. [Intermediate] What are the DOM, CSSOM and render tree?
+ANSWER:
+- DOM (Document Object Model): tree of objects created from HTML. JS can read/change it (document.querySelector). It includes hidden elements (display:none) too.
+- CSSOM: tree of all styles (rules, computed styles).
+- Render tree: DOM + CSSOM combined, containing only elements that are actually displayed (excludes display:none, head, script). visibility:hidden elements ARE in the render tree (they take space).
+Note: "View Source" shows the original HTML text; DevTools "Elements" shows the live DOM after JS and after the parser's repairs.
+
+
+------------------------------------------------------------------------------
+Q70. [Advanced] What is the Critical Rendering Path? What are render-blocking and parser-blocking resources?
+ANSWER:
+CRP is the sequence of steps from receiving HTML to painting pixels. Goal: minimise the time to the first paint.
+- CSS is RENDER-blocking: the browser will not paint until the CSSOM for the stylesheets in <head> is ready (otherwise it would flash unstyled content).
+- A normal <script> (without async/defer) is PARSER-blocking: HTML parsing stops while it downloads and executes. A script also waits for pending CSS before running.
+Optimisations: inline critical CSS, load the rest async/with media trick, use defer for JS, minify and compress (gzip/brotli), preload key assets, reduce critical resource count and bytes.
+EXAMPLE:
+    <link rel="stylesheet" href="print.css" media="print">   <!-- not render-blocking for screen -->
+    <script src="analytics.js" async></script>
+
+
+------------------------------------------------------------------------------
+Q71. [Intermediate] Difference between normal script, async and defer? Where do you place <script>? What about type="module"?
+ANSWER:
+- Normal <script src>: parser stops, downloads, executes, then continues. (Old advice: put at end of body.)
+- async: downloads in PARALLEL, executes AS SOON AS it is ready (pauses the parser at that moment). Order is NOT guaranteed. Use for independent scripts (analytics, ads).
+- defer: downloads in PARALLEL, executes AFTER the HTML is parsed, in ORDER, just before DOMContentLoaded. Best for app scripts that need the DOM.
+- type="module": deferred by default, strict mode, own scope (no globals), supports import/export, runs once even if included twice; async can be added to run it earlier. nomodule is for old browsers.
+- Inline scripts ignore async/defer (except inline modules, which are deferred).
+Modern answer: put <script defer> in <head>, so download starts early without blocking.
+EXAMPLE:
+    <script src="vendor.js" defer></script>
+    <script src="app.js" defer></script>        <!-- runs after vendor.js, after parsing -->
+    <script src="ads.js" async></script>        <!-- runs whenever ready -->
+    <script type="module" src="main.js"></script>
+TIP: Draw the timeline: normal = download + execute both block; async = download parallel, execute blocks; defer = nothing blocks.
+
+
+------------------------------------------------------------------------------
+Q72. [Intermediate] What is the difference between DOMContentLoaded and load events? (and beforeunload, readyState)
+ANSWER:
+- DOMContentLoaded: HTML fully parsed and deferred scripts executed; DOM is ready. Does not wait for images, stylesheets (it does wait for stylesheets that precede a script), or iframes.
+- window load: everything finished, including images, CSS, iframes, fonts.
+- document.readyState: loading -> interactive (DOM ready) -> complete.
+EXAMPLE:
+    document.addEventListener("DOMContentLoaded", () => console.log("DOM ready"));
+    window.addEventListener("load", () => console.log("All assets loaded"));
+TIP: With defer or module scripts you usually do not need the DOMContentLoaded listener.
+
+
+------------------------------------------------------------------------------
+Q73. [Basic] <link rel="stylesheet"> versus @import? What is the media attribute on link?
+ANSWER:
+<link> tags in HTML are discovered by the preload scanner and downloaded in PARALLEL. @import inside a CSS file is discovered only after that CSS file is downloaded, creating a sequential chain (slow). Prefer <link> (or bundling).
+media on link makes the stylesheet apply only when the query matches and the browser treats non-matching ones as non-render-blocking (but still downloads at low priority).
+EXAMPLE:
+    <link rel="stylesheet" href="base.css">
+    <link rel="stylesheet" href="wide.css" media="(min-width: 1024px)">
+    <link rel="stylesheet" href="print.css" media="print">
+
+
+------------------------------------------------------------------------------
+Q74. [Advanced] Explain resource hints: preload, prefetch, preconnect, dns-prefetch, modulepreload.
+ANSWER:
+- preload: "I NEED this resource on THIS page very soon", fetch now at high priority (fonts, hero image, critical CSS/JS). Needs as= type; fonts need crossorigin. Unused preloads waste bandwidth and log a console warning.
+- prefetch: "I MIGHT need this on the NEXT page", fetch at low priority when idle (next route's JS). Next.js does this automatically for <Link> in viewport.
+- preconnect: open DNS + TCP + TLS to a 3rd-party origin early (CDN, API, fonts). Use for a few critical origins only.
+- dns-prefetch: only the DNS lookup; cheaper, fallback for older browsers.
+- modulepreload: preload + parse an ES module and its dependencies.
+- (prerender / Speculation Rules API): load a whole next page in the background.
+EXAMPLE:
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" as="image" href="/hero.avif" fetchpriority="high">
+    <link rel="prefetch" href="/next-page.js">
+    <link rel="dns-prefetch" href="//analytics.example.com">
+
+
+------------------------------------------------------------------------------
+Q75. [Intermediate] What are Core Web Vitals and how does HTML affect them?
+ANSWER:
+- LCP (Largest Contentful Paint): time to render the biggest element (hero image/heading). Good: <= 2.5 s. HTML tips: do not lazy-load the hero, use fetchpriority="high", preload it, serve responsive modern formats (AVIF/WebP), fast server response (TTFB), avoid render-blocking CSS/JS.
+- INP (Interaction to Next Paint, replaced FID in March 2024): responsiveness of clicks/taps/keys. Good: <= 200 ms. Tips: defer/split heavy JS, avoid long tasks, keep the DOM small.
+- CLS (Cumulative Layout Shift): visual stability. Good: <= 0.1. Tips: width/height on images/video/iframes, reserve space for ads/embeds, font-display and size-adjust for fonts, do not inject content above existing content.
+Other metrics: TTFB, FCP (first contentful paint), TBT (lab proxy for INP).
+
+
+------------------------------------------------------------------------------
+Q76. [Intermediate] What is the difference between reflow (layout) and repaint? How do you avoid layout thrashing?
+ANSWER:
+- Reflow/layout: geometry changes (width, height, margin, font-size, adding/removing DOM nodes) so the browser recalculates positions of the element and possibly many others. EXPENSIVE.
+- Repaint: only visual changes without geometry (color, background, visibility, box-shadow). Cheaper.
+- Composite only: transform and opacity (GPU layers) are cheapest and used for animation.
+Layout thrashing = repeatedly reading layout (offsetHeight) and writing styles in a loop, forcing a reflow every time.
+EXAMPLE:
+    // BAD: read-write-read-write
+    items.forEach(el => { el.style.width = box.offsetWidth + "px"; });
+    // GOOD: read once, then write
+    const w = box.offsetWidth; items.forEach(el => { el.style.width = w + "px"; });
+Other tips: batch DOM updates, use DocumentFragment, use requestAnimationFrame, animate transform/opacity instead of left/top.
+
+
+------------------------------------------------------------------------------
+Q77. [Intermediate] Which lazy loading techniques exist for HTML pages?
+ANSWER:
+1. Native: loading="lazy" on img and iframe.
+2. IntersectionObserver for custom lazy loading (load data/components when scrolled into view, infinite scroll).
+3. Code splitting / dynamic import() (Next.js: next/dynamic, React.lazy) to lazy-load JS.
+4. Lazy video: preload="none" + poster, or load the player on click ("facade" for YouTube).
+5. content-visibility: auto (CSS) to skip rendering of off-screen sections.
+6. Do not lazy-load content above the fold (LCP).
+
+
+------------------------------------------------------------------------------
+Q78. [Intermediate] How do you reduce the size/complexity of HTML and the DOM?
+ANSWER:
+- Fewer wrapper divs ("div soup"); Lighthouse warns above ~800 DOM nodes and fails above ~1400 total, depth above 32 nesting, or >60 children for one parent.
+- Virtualise long lists (react-window/ tanstack virtual), paginate.
+- Minify HTML, gzip/brotli compression, avoid giant inline JSON/SVG repeated many times (use <use href="#id"> sprites).
+- Stream HTML (React Server Components / Suspense streaming in Next.js) so the browser can start rendering early.
+- Avoid inline base64 images for large files.
+Why: bigger DOM = more memory, slower style calculation, slower layout and slower INP.
+
+
+------------------------------------------------------------------------------
+Q79. [Intermediate] What are progressive enhancement, graceful degradation and feature detection?
+ANSWER:
+- Progressive enhancement: start with a baseline that works everywhere (plain HTML form that posts to server), then ADD richer features (JS validation, fetch) for capable browsers. Content never depends on JS.
+- Graceful degradation: build the full modern experience first, then make sure it still works (reduced) on old browsers.
+- Feature detection: test if the feature exists instead of sniffing the browser name. Libraries like Modernizr or the CSS @supports rule.
+EXAMPLE:
+    if ("IntersectionObserver" in window) { /* lazy load */ } else { /* load all */ }
+    if ("loading" in HTMLImageElement.prototype) { /* native lazy loading supported */ }
+Next.js Server Actions with <form action> are progressive enhancement: forms work before hydration.
+
+
+------------------------------------------------------------------------------
+Q80. [Intermediate] How do you build responsive pages using HTML?
+ANSWER:
+1. Viewport meta tag (width=device-width, initial-scale=1).
+2. Responsive images: srcset, sizes, <picture>.
+3. Fluid media: img, video { max-width:100%; height:auto }.
+4. Media attributes on <link> / <source>.
+5. Mobile-first CSS with media queries, Flexbox, Grid, relative units (rem, %, vw), clamp().
+6. Touch-friendly controls (min ~44x44 px targets), correct input types, inputmode.
+7. Responsive tables (scrollable wrapper) and avoid fixed pixel widths.
+
+
+==============================================================================
+SECTION 7: ACCESSIBILITY (A11Y)
+==============================================================================
+
+------------------------------------------------------------------------------
+Q81. [Basic] What is web accessibility? What are WCAG, POUR and the A / AA / AAA levels?
+ANSWER:
+Accessibility (a11y: 11 letters between a and y) means people with disabilities (blind, low vision, colour-blind, deaf, motor, cognitive) and also people on slow networks, small screens or with a broken mouse can use your site. It is also a legal requirement in many countries (ADA, EN 301 549/EAA in the EU, Section 508, India's RPwD Act/GIGW).
+WCAG (Web Content Accessibility Guidelines) is organised by 4 principles POUR:
+- Perceivable (alt text, captions, contrast),
+- Operable (keyboard accessible, enough time, no seizures, navigation),
+- Understandable (readable, predictable, input assistance),
+- Robust (works with assistive tech, valid markup, correct name/role/value).
+Levels: A (minimum), AA (target for most laws, e.g. contrast 4.5:1 for normal text, 3:1 for large text), AAA (highest). Current versions: WCAG 2.1/2.2 (2.2 adds focus appearance, target size min 24px, dragging alternatives, accessible auth).
+
+
+------------------------------------------------------------------------------
+Q82. [Intermediate] What is ARIA? What is the "first rule of ARIA"?
+ANSWER:
+ARIA (Accessible Rich Internet Applications) is a set of attributes (role, aria-*) that add accessibility info for assistive technology when native HTML cannot express it (custom widgets like tabs, combobox, tree).
+First rule: "If you can use a native HTML element with the built-in semantics and behaviour, DO THAT instead of adding ARIA."
+Why: ARIA only changes what is ANNOUNCED. It does not add keyboard behaviour, focus or click handling. A <div role="button"> still needs tabindex="0", Enter/Space key handlers and styles. "No ARIA is better than bad ARIA."
+Three parts of ARIA: roles (what it is), properties (aria-label, aria-required...), states (aria-expanded, aria-checked, aria-selected...).
+EXAMPLE:
+    BAD:  <div role="button" onclick="go()">Go</div>
+    GOOD: <button onclick="go()">Go</button>
+
+
+------------------------------------------------------------------------------
+Q83. [Intermediate] Explain aria-label, aria-labelledby and aria-describedby.
+ANSWER:
+- aria-label: gives an accessible NAME as a string (when there is no visible text, e.g. an icon button).
+- aria-labelledby: name taken from other element(s) by id (visible text, preferred over aria-label because it is also translated and visible). Overrides aria-label.
+- aria-describedby: extra DESCRIPTION (hint, error message) from other element(s) by id; announced after the name.
+Name = "what is it"; description = "extra help about it".
+EXAMPLE:
+    <button aria-label="Close dialog"><svg aria-hidden="true">...</svg></button>
+    <h2 id="t">Delete account</h2>
+    <section aria-labelledby="t">...</section>
+    <input id="pw" type="password" aria-describedby="pw-help">
+    <p id="pw-help">At least 8 characters.</p>
+
+
+------------------------------------------------------------------------------
+Q84. [Intermediate] What is the difference between hidden, display:none, visibility:hidden, aria-hidden and a visually-hidden class?
+ANSWER:
+- hidden attribute / display:none: removed from layout AND from the accessibility tree (nobody sees or hears it, and not focusable).
+- visibility:hidden: invisible but still takes space; removed from accessibility tree; not focusable.
+- opacity:0: invisible but still clickable, focusable and read by screen readers!
+- aria-hidden="true": still visible and focusable for sighted users but HIDDEN from screen readers. Never put it on focusable elements (focus goes to "nothing"). Use for decorative icons.
+- Visually-hidden / sr-only CSS class: hidden visually but READ by screen readers (e.g. extra label text).
+EXAMPLE:
+    .sr-only { position:absolute; width:1px; height:1px; margin:-1px; padding:0;
+               overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    <button><svg aria-hidden="true"></svg><span class="sr-only">Search</span></button>
+
+
+------------------------------------------------------------------------------
+Q85. [Intermediate] How does tabindex work? What are focus management best practices?
+ANSWER:
+- tabindex="0": element joins the natural tab order (use for custom interactive widgets).
+- tabindex="-1": not in tab order, but focusable by JS (element.focus()) or link target. Used for moving focus to headings/dialogs after navigation.
+- tabindex="1+" (positive): forces custom order. AVOID: it breaks natural order and is hard to maintain.
+Native interactive elements (a[href], button, input, select, textarea, summary) are already focusable.
+Best practices: always show a visible focus indicator (do not use outline:none without replacement; use :focus-visible), keep DOM order = visual order, move focus into a modal when it opens and return it to the trigger when it closes, trap focus within a modal (dialog does this natively), and after SPA route change move focus to the h1/main.
+EXAMPLE:
+    <div role="button" tabindex="0">Custom</div>   <!-- focusable, but still needs key handlers -->
+    <h1 tabindex="-1" id="title">New page</h1> ... document.getElementById("title").focus();
+
+
+------------------------------------------------------------------------------
+Q86. [Basic] What are landmarks and skip links?
+ANSWER:
+Landmarks are regions of the page that screen reader users can list and jump to. Native elements map to roles: header -> banner, nav -> navigation, main -> main, aside -> complementary, footer -> contentinfo, section (with accessible name) -> region, form (with name) -> form, search -> search.
+A skip link is the first focusable link: "Skip to main content", letting keyboard users bypass repeated navigation (WCAG "Bypass Blocks").
+EXAMPLE:
+    <a class="skip-link" href="#main">Skip to main content</a>
+    ...
+    <main id="main" tabindex="-1">...</main>
+    CSS: .skip-link { position:absolute; left:-999px; } .skip-link:focus { left:8px; top:8px; }
+
+
+------------------------------------------------------------------------------
+Q87. [Intermediate] What are aria-live regions and role="alert"? How do you announce dynamic content?
+ANSWER:
+Screen readers do not automatically read content that changes in the page. A live region announces updates.
+- aria-live="polite": announce when the user is idle (toasts, "3 results found", cart updated).
+- aria-live="assertive": interrupt immediately (critical errors). role="alert" is assertive; role="status" is polite.
+- aria-atomic="true": read the whole region, not just the change.
+The live region element must exist in the DOM BEFORE you change its text.
+EXAMPLE:
+    <div id="msg" role="status" aria-live="polite"></div>
+    <script> document.getElementById("msg").textContent = "Item added to cart"; </script>
+
+
+------------------------------------------------------------------------------
+Q88. [Intermediate] How do you build an accessible form with error messages?
+ANSWER:
+1. Every control has a visible <label>.
+2. Group related fields with fieldset/legend.
+3. Mark required fields (required attribute + visible indicator, not by colour only).
+4. On error: put aria-invalid="true" on the field, link the error text with aria-describedby, show text (not only red colour/icon), and move focus to the first invalid field or an error summary at the top (role="alert").
+5. Use autocomplete tokens and correct input types.
+6. Keep error messages specific: "Enter a valid email like name@site.com".
+EXAMPLE:
+    <label for="email">Email *</label>
+    <input id="email" name="email" type="email" required
+           aria-invalid="true" aria-describedby="email-err">
+    <p id="email-err" role="alert">Enter a valid email, like name@site.com</p>
+
+
+------------------------------------------------------------------------------
+Q89. [Advanced] How do you make a modal dialog accessible? Why is <dialog> preferred?
+ANSWER:
+Requirements: role="dialog" (or native dialog) with aria-modal / accessible name (aria-labelledby), move focus inside on open, trap focus (Tab loops), Esc closes, background becomes inert (cannot be clicked/read), return focus to the trigger on close, prevent background scrolling.
+Native <dialog> + showModal() gives most of that FREE: top layer rendering, ::backdrop, Esc to close, focus trapping/moving, and makes the rest of the page inert.
+EXAMPLE:
+    <button id="open">Delete</button>
+    <dialog id="dlg" aria-labelledby="dlg-title">
+      <h2 id="dlg-title">Delete item?</h2>
+      <form method="dialog">          <!-- closes dialog, sets dialog.returnValue -->
+        <button value="cancel">Cancel</button>
+        <button value="ok">Delete</button>
+      </form>
+    </dialog>
+    <script>
+      open.onclick = () => dlg.showModal();     // dlg.show() = non-modal; dlg.close() to close
+      dlg.addEventListener("close", () => console.log(dlg.returnValue));
+    </script>
+
+
+------------------------------------------------------------------------------
+Q90. [Advanced] How do you build accessible custom widgets: tabs, accordion, dropdown menu?
+ANSWER:
+Prefer native: details/summary for accordions, button + list for disclosure menus, select for dropdowns.
+Disclosure (accordion/menu) pattern: a <button aria-expanded="false" aria-controls="panel-id"> toggles the panel; update aria-expanded true/false.
+Tabs pattern: container role="tablist"; each tab role="tab" with aria-selected and aria-controls; panels role="tabpanel" with aria-labelledby; roving tabindex (selected tab tabindex=0, others -1) and Arrow keys move between tabs, Home/End jump.
+Menus: avoid role="menu" for site navigation (it is for app-like menus); use a button + nav list.
+EXAMPLE:
+    <button aria-expanded="false" aria-controls="faq1">What is HTML?</button>
+    <div id="faq1" hidden>HTML is a markup language.</div>
+    <script>
+      btn.addEventListener("click", () => {
+        const open = btn.getAttribute("aria-expanded") === "true";
+        btn.setAttribute("aria-expanded", String(!open));
+        panel.hidden = open;
+      });
+    </script>
+
+
+------------------------------------------------------------------------------
+Q91. [Intermediate] How do you test accessibility?
+ANSWER:
+- Automated: Lighthouse, axe DevTools/axe-core (jest-axe, cypress-axe, Playwright + axe), WAVE, eslint-plugin-jsx-a11y (React/Next.js lint rules). Automated tools catch only ~30-40% of issues.
+- Manual: unplug the mouse and tab through the page (focus visible? logical order? traps?), zoom to 200-400%, check colour contrast (4.5:1), turn off CSS/images, test reduced motion (prefers-reduced-motion).
+- Screen readers: NVDA / JAWS (Windows), VoiceOver (macOS/iOS), TalkBack (Android).
+- Check the accessibility tree in Chrome DevTools (Accessibility tab).
+- Include real users with disabilities when possible.
+
+
+------------------------------------------------------------------------------
+Q92. [Basic] Why is the lang attribute important? What other basics support accessibility?
+ANSWER:
+<html lang="en"> tells screen readers which pronunciation rules to use, helps translation tools, hyphenation, spell-check and SEO. For parts in another language use lang on that element: <span lang="hi">नमस्ते</span>.
+Other basics: meaningful link text (not "click here"), page <title> that is unique and descriptive, correct heading order, sufficient colour contrast, do not rely on colour alone, text resizable, captions/transcripts, motion control (prefers-reduced-motion), touch targets of enough size, no content that flashes more than 3 times/second.
+EXAMPLE:
+    BAD:  <a href="/report.pdf">Click here</a>
+    GOOD: <a href="/report.pdf">Download the 2026 annual report (PDF, 2 MB)</a>
+
+
+==============================================================================
+SECTION 8: SEO AND META TAGS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q93. [Basic] Which meta tags and head elements matter for SEO?
+ANSWER:
+- <title>: most important on-page element; unique per page, about 50-60 characters.
+- meta name="description": summary shown in search snippets (about 150-160 chars). Not a ranking factor but affects click-through.
+- meta name="robots" content="index,follow | noindex,nofollow" (control crawling/indexing per page); X-Robots-Tag header for non-HTML files.
+- link rel="canonical": the preferred URL when the same content exists at several URLs (avoid duplicate content).
+- meta viewport (mobile-friendly; Google uses mobile-first indexing), html lang, hreflang alternates for multi-language.
+- Open Graph / Twitter cards for social sharing.
+- Structured data (JSON-LD), semantic headings, descriptive alt text, clean URLs, sitemap.xml and robots.txt (files, not tags), fast Core Web Vitals, HTTPS.
+- meta keywords is IGNORED by Google (obsolete).
+EXAMPLE:
+    <title>Buy Running Shoes Online | ShoeStore</title>
+    <meta name="description" content="Shop 200+ running shoes with free delivery.">
+    <link rel="canonical" href="https://shoestore.com/running-shoes">
+    <meta name="robots" content="index, follow">
+
+
+------------------------------------------------------------------------------
+Q94. [Intermediate] What are Open Graph and Twitter Card tags?
+ANSWER:
+Meta tags that control how a link looks when shared on Facebook, LinkedIn, WhatsApp, Slack, X (Twitter). Without them the platform guesses title/image. Key ones: og:title, og:description, og:image (recommended 1200x630, absolute URL), og:url, og:type, og:site_name, twitter:card (summary_large_image), twitter:title, twitter:image.
+EXAMPLE:
+    <meta property="og:title" content="Learn HTML in 2027">
+    <meta property="og:description" content="Complete interview guide">
+    <meta property="og:image" content="https://site.com/og.png">
+    <meta property="og:url" content="https://site.com/html">
+    <meta name="twitter:card" content="summary_large_image">
+TIP: Social crawlers do not run JavaScript, so these tags must be in the server-rendered HTML (SSR/SSG), not injected on the client. In Next.js use the Metadata API / generateMetadata.
+
+
+------------------------------------------------------------------------------
+Q95. [Intermediate] What are canonical, hreflang and robots meta? When do you use each?
+ANSWER:
+- canonical: tell search engines which URL is the "master" when duplicates exist (tracking params ?utm=, http vs https, www vs non-www, sorted/filter pages).
+- hreflang: tell search engines about language/region versions of a page (en-in, hi-in, x-default) to serve the right one.
+- robots meta: noindex (do not show in search), nofollow (do not follow links), noarchive, nosnippet, max-image-preview. Use noindex for thank-you pages, internal search, admin pages. (Blocking in robots.txt prevents crawling, but the URL can still be indexed; noindex needs the page to be crawlable.)
+EXAMPLE:
+    <link rel="alternate" hreflang="en-in" href="https://site.com/en-in/">
+    <link rel="alternate" hreflang="hi-in" href="https://site.com/hi-in/">
+    <link rel="alternate" hreflang="x-default" href="https://site.com/">
+
+
+------------------------------------------------------------------------------
+Q96. [Intermediate] What is structured data / JSON-LD? Why use it?
+ANSWER:
+Structured data (schema.org vocabulary) gives search engines explicit facts about the page (Product, Article, FAQ, Breadcrumb, Event, Organization, Recipe, Review) so the page can get rich results (stars, price, FAQs, breadcrumbs). Formats: JSON-LD (recommended by Google; a script block, separate from visible HTML), Microdata and RDFa (attributes inside HTML).
+EXAMPLE:
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "name": "Running Shoe X",
+      "image": "https://site.com/x.jpg",
+      "offers": { "@type": "Offer", "price": "59.99", "priceCurrency": "USD", "availability": "https://schema.org/InStock" }
+    }
+    </script>
+TIP: Validate with Google's Rich Results Test.
+
+
+------------------------------------------------------------------------------
+Q97. [Intermediate] How do you make a Next.js/React SPA SEO friendly? CSR vs SSR vs SSG vs ISR for SEO?
+ANSWER:
+Search engines can run JS, but it is slower, delayed and less reliable; other crawlers (social, many bots) do not run JS. So send meaningful HTML from the server.
+- CSR: initial HTML is an empty shell; weakest for SEO and first paint.
+- SSR (server-side rendering per request): full HTML each request; good for dynamic, personalised data; costs server time.
+- SSG (static generation at build): fastest, best for content that rarely changes.
+- ISR / revalidate: static pages refreshed in the background after a time or on demand.
+- Next.js App Router: Server Components by default, Metadata API (export const metadata / generateMetadata) for title/description/OG/canonical, sitemap.ts, robots.ts, next/image, next/font, JSON-LD script in the page.
+Also: proper status codes (404 for not found, 301 redirects), clean URLs, internal linking with real <a href> (next/link renders an <a>), semantic headings, fast Core Web Vitals.
+
+
+------------------------------------------------------------------------------
+Q98. [Basic] What are favicons, the web app manifest and theme-color?
+ANSWER:
+- <link rel="icon" href="/favicon.ico" sizes="any"> plus <link rel="icon" href="/icon.svg" type="image/svg+xml"> and <link rel="apple-touch-icon" href="/apple-touch-icon.png"> (iOS home screen).
+- <link rel="manifest" href="/manifest.webmanifest">: JSON describing a Progressive Web App (name, icons, start_url, display, theme_color) for "Add to home screen".
+- <meta name="theme-color" content="#0a74da">: colours the browser UI on mobile. <meta name="color-scheme" content="light dark"> lets the browser style form controls/scrollbars for dark mode.
+
+
+==============================================================================
+SECTION 9: HTML5 APIS AND BROWSER STORAGE
+==============================================================================
+
+------------------------------------------------------------------------------
+Q99. [Basic] localStorage vs sessionStorage vs cookies. When do you use each?
+ANSWER:
+- localStorage: key-value strings, about 5 MB per origin, stays until cleared (survives browser restart), shared by all tabs of the same origin, synchronous (can block the main thread), NOT sent to the server.
+- sessionStorage: same API but lasts only for that TAB session (closed tab = gone); each tab has its own copy.
+- Cookies: about 4 KB each, automatically sent with EVERY HTTP request to that domain (adds overhead), have expiry, can be HttpOnly (JS cannot read), Secure (HTTPS only) and SameSite (CSRF protection); readable on the server. Best for auth/session ids.
+- IndexedDB: large async structured/binary data (offline apps, files). Cache API: store request/response pairs (service workers).
+Storage never works for secrets: any JS (including XSS) can read localStorage, so do not store auth tokens there if you can use HttpOnly cookies.
+EXAMPLE:
+    localStorage.setItem("theme", "dark");
+    localStorage.getItem("theme");             // "dark"
+    localStorage.setItem("user", JSON.stringify({ id: 1 }));   // only strings, so stringify objects
+    JSON.parse(localStorage.getItem("user"));
+    sessionStorage.setItem("step", "2");
+    document.cookie = "lang=en; max-age=31536000; path=/; SameSite=Lax; Secure";
+    window.addEventListener("storage", e => console.log(e.key, e.newValue));  // fires in OTHER tabs
+TIP (Next.js): localStorage does not exist on the server; access it only inside useEffect or event handlers, otherwise "window is not defined"/hydration mismatch.
+
+
+------------------------------------------------------------------------------
+Q100. [Intermediate] What are the important cookie attributes?
+ANSWER:
+- Expires / Max-Age: lifetime (without them it is a session cookie).
+- Domain / Path: where the cookie is sent.
+- Secure: only over HTTPS.
+- HttpOnly: JS cannot access via document.cookie (protects against XSS theft).
+- SameSite: Strict (never sent on cross-site requests), Lax (default in modern browsers; sent on top-level GET navigations), None (sent cross-site, requires Secure). Protects against CSRF.
+- Partitioned (CHIPS) for third-party cookies, and the __Host- / __Secure- prefixes for stronger guarantees.
+EXAMPLE (response header):
+    Set-Cookie: sid=abc123; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=3600
+
+
+------------------------------------------------------------------------------
+Q101. [Advanced] What is the difference between Web Workers and Service Workers?
+ANSWER:
+- Web Worker: runs JS on a BACKGROUND THREAD so heavy computation does not freeze the UI. No DOM access. Talks with the page via postMessage. Dedicated (one page) or Shared (many tabs).
+- Service Worker: a special worker acting as a programmable NETWORK PROXY between page and network, living independently of any page. Enables offline support, caching strategies, background sync, push notifications, and PWAs. Needs HTTPS (localhost allowed), has a lifecycle (install -> activate -> fetch), cannot access DOM or localStorage (use IndexedDB/Cache API).
+EXAMPLE:
+    // main.js
+    const w = new Worker("worker.js");
+    w.postMessage(bigArray);
+    w.onmessage = (e) => console.log("Result", e.data);
+    // worker.js
+    onmessage = (e) => postMessage(e.data.reduce((a, b) => a + b, 0));
+
+    // register a service worker
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
+
+
+------------------------------------------------------------------------------
+Q102. [Intermediate] WebSocket vs Server-Sent Events vs long polling?
+ANSWER:
+- Polling: client asks again and again (simple, wasteful).
+- Long polling: server holds the request until data is available, then client re-requests.
+- SSE (EventSource): ONE-WAY (server to client) over plain HTTP, text only, automatic reconnect and event ids. Good for notifications, live scores, progress.
+- WebSocket: persistent TWO-WAY full-duplex connection (ws:// or wss://), text and binary, low latency. Good for chat, multiplayer games, live trading, collaborative editing. Needs its own handling for reconnection, scaling and proxies.
+EXAMPLE:
+    const ws = new WebSocket("wss://example.com/chat");
+    ws.onopen = () => ws.send("hello");
+    ws.onmessage = (e) => console.log(e.data);
+
+    const es = new EventSource("/events");
+    es.onmessage = (e) => console.log(e.data);
+
+
+------------------------------------------------------------------------------
+Q103. [Basic] How does the Geolocation API work?
+ANSWER:
+navigator.geolocation provides latitude/longitude after the user grants permission. Works only in a secure context (HTTPS). Methods: getCurrentPosition(success, error, options) and watchPosition (continuous) + clearWatch. Handle denied permission and timeouts gracefully.
+EXAMPLE:
+    navigator.geolocation.getCurrentPosition(
+      (pos) => console.log(pos.coords.latitude, pos.coords.longitude),
+      (err) => console.warn(err.code, err.message),    // 1 denied, 2 unavailable, 3 timeout
+      { enableHighAccuracy: true, timeout: 5000 }
+    );
+
+
+------------------------------------------------------------------------------
+Q104. [Intermediate] How does HTML5 Drag and Drop work?
+ANSWER:
+Set draggable="true" on the item. Events on the dragged item: dragstart, drag, dragend. Events on the drop target: dragenter, dragover, dragleave, drop. You MUST call event.preventDefault() in dragover (and drop) to allow dropping. Data is carried by event.dataTransfer (setData/getData, files). For complex sortable lists many teams use libraries (dnd-kit, SortableJS) because they handle touch and accessibility (native DnD has no keyboard support by default).
+EXAMPLE:
+    <div id="box" draggable="true">Drag me</div>
+    <div id="zone">Drop here</div>
+    <script>
+      box.addEventListener("dragstart", e => e.dataTransfer.setData("text/plain", "box"));
+      zone.addEventListener("dragover", e => e.preventDefault());
+      zone.addEventListener("drop", e => { e.preventDefault(); zone.append(box); });
+    </script>
+
+
+------------------------------------------------------------------------------
+Q105. [Intermediate] What is the History API? How does a SPA change URLs without reloading?
+ANSWER:
+window.history lets JS change the URL and navigation stack without a page reload:
+- history.pushState(state, "", "/new-url"): adds an entry.
+- history.replaceState(state, "", url): replaces the current entry.
+- window "popstate" event: fires on back/forward buttons.
+- history.back(), forward(), go(n).
+Routers (React Router, Next.js) use it. pushState does NOT trigger popstate and does not load the page. The server must still return the app for deep links (refresh on /about must not 404). The newer Navigation API is a modern alternative.
+EXAMPLE:
+    history.pushState({ id: 5 }, "", "/product/5");
+    window.addEventListener("popstate", (e) => render(e.state));
+
+
+------------------------------------------------------------------------------
+Q106. [Intermediate] What is IntersectionObserver and other observers (Mutation, Resize)?
+ANSWER:
+Observers are efficient, asynchronous alternatives to scroll/resize polling.
+- IntersectionObserver: tells you when an element enters/leaves the viewport (or another element) - lazy loading, infinite scroll, animations on scroll, ad viewability, analytics.
+- MutationObserver: reacts to DOM changes (added/removed nodes, attribute changes).
+- ResizeObserver: reacts to element size changes (responsive components, charts).
+- PerformanceObserver: collects performance entries (LCP, CLS).
+EXAMPLE:
+    const io = new IntersectionObserver((entries, obs) => {
+      entries.forEach(en => {
+        if (en.isIntersecting) { en.target.src = en.target.dataset.src; obs.unobserve(en.target); }
+      });
+    }, { rootMargin: "200px" });
+    document.querySelectorAll("img[data-src]").forEach(img => io.observe(img));
+
+
+------------------------------------------------------------------------------
+Q107. [Intermediate] What are Web Components? Explain custom elements, shadow DOM, template and slot.
+ANSWER:
+Web Components are native browser standards for reusable, framework-independent components.
+1. Custom Elements: define your own tag (name MUST contain a hyphen) with a class extending HTMLElement and lifecycle callbacks: connectedCallback, disconnectedCallback, attributeChangedCallback (with static observedAttributes), adoptedCallback.
+2. Shadow DOM: encapsulated DOM + CSS inside the element; outside styles do not leak in and inner styles do not leak out (mode: "open" or "closed"). CSS variables, ::part() and inherited properties can cross the boundary.
+3. <template>: inert HTML that is parsed but not rendered until cloned with template.content.cloneNode(true).
+4. <slot>: placeholder where the user's children are projected into the shadow tree.
+EXAMPLE:
+    class UserCard extends HTMLElement {
+      connectedCallback() {
+        const root = this.attachShadow({ mode: "open" });
+        root.innerHTML = `<style>p{color:teal}</style><p>Hello, <slot></slot></p>`;
+      }
+    }
+    customElements.define("user-card", UserCard);
+    <user-card>Sam</user-card>
+Comparison: React components re-render with a virtual DOM; Web Components use the real DOM. They work together (React 19 supports custom elements well).
+
+
+------------------------------------------------------------------------------
+Q108. [Intermediate] What is the Canvas API? When should you choose it?
+ANSWER:
+<canvas> is a pixel drawing surface. Get a context (2d, webgl/webgl2, or webgpu) and draw with JS: shapes, text, images, gradients. After drawing, the browser forgets the shapes (it is only pixels), so animation = clear and redraw each frame using requestAnimationFrame. Choose for games, big data visualisations, image editing, video filters. Not accessible by default: add fallback content inside the tag, aria-label, or keep an accessible text alternative.
+EXAMPLE:
+    const ctx = canvas.getContext("2d");
+    function loop() { ctx.clearRect(0,0,300,150); /* draw */ requestAnimationFrame(loop); }
+    loop();
+
+
+------------------------------------------------------------------------------
+Q109. [Intermediate] What is postMessage and how does cross-origin communication work (iframes, CORS)?
+ANSWER:
+window.postMessage lets pages/iframes/popups from DIFFERENT origins exchange messages safely. Sender: targetWindow.postMessage(data, "https://trusted.com"). Receiver: listen to "message", ALWAYS check event.origin before trusting event.data.
+Same-Origin Policy blocks reading responses from other origins; CORS (Cross-Origin Resource Sharing) is the server opting in through headers (Access-Control-Allow-Origin, ...). Origin = protocol + domain + port. A preflight OPTIONS request happens for non-simple requests (custom headers, JSON content-type, PUT/DELETE).
+EXAMPLE:
+    iframe.contentWindow.postMessage({ type: "theme", value: "dark" }, "https://widget.com");
+    window.addEventListener("message", (e) => {
+      if (e.origin !== "https://widget.com") return;
+      console.log(e.data);
+    });
+
+
+------------------------------------------------------------------------------
+Q110. [Basic] What other HTML5 / browser APIs should a frontend dev know?
+ANSWER:
+- Fetch API and AbortController (cancel requests), URL/URLSearchParams, FormData, Blob/File/FileReader.
+- Clipboard API: navigator.clipboard.writeText(text) (needs HTTPS and user gesture).
+- Notifications and Push API, Page Visibility API (document.hidden), Fullscreen API, Web Share API (navigator.share), Battery/Network Information (limited), Screen Wake Lock.
+- Intl (formatting dates/currency), matchMedia (media queries in JS), requestAnimationFrame / requestIdleCallback.
+- BroadcastChannel (messaging between tabs), structuredClone, crypto.randomUUID, Web Crypto API.
+- Web Speech, WebRTC (video calls), WebAuthn (passkeys), View Transitions API, Speculation Rules (prerender).
+EXAMPLE:
+    await navigator.clipboard.writeText("Copied!");
+    if (navigator.share) navigator.share({ title: "Page", url: location.href });
+
+
+==============================================================================
+SECTION 10: MODERN HTML (RECENT FEATURES)
+==============================================================================
+
+------------------------------------------------------------------------------
+Q111. [Intermediate] What is <details> and <summary>? How can you make an exclusive accordion?
+ANSWER:
+A native, accessible disclosure widget with NO JavaScript: <summary> is the clickable heading; the rest is hidden until open. The boolean attribute open shows it expanded. Events: "toggle". Giving several details the same name attribute makes them behave like an exclusive accordion (opening one closes the others) in modern browsers. The inner content can be styled/animated using ::details-content and interpolate-size in newer CSS.
+EXAMPLE:
+    <details name="faq" open>
+      <summary>What is HTML?</summary>
+      <p>A markup language.</p>
+    </details>
+    <details name="faq"><summary>What is CSS?</summary><p>A style language.</p></details>
+
+
+------------------------------------------------------------------------------
+Q112. [Intermediate] What is the Popover API?
+ANSWER:
+Native way to show tooltips/menus/popups in the TOP LAYER without z-index fights or custom JS. Add popover to the element and connect a button with popovertarget. Features: light dismiss (click outside / Esc closes, for popover="auto"), only one auto popover open at a time, popover="manual" for you to control, JS methods showPopover(), hidePopover(), togglePopover(), events beforetoggle/toggle, CSS :popover-open, and anchor positioning in CSS (anchor-name / position-anchor) for placing near the trigger. Still add suitable ARIA for the pattern (menu, tooltip) as popover itself is not a role.
+EXAMPLE:
+    <button popovertarget="info">Info</button>
+    <div id="info" popover>I appear on top and close on Esc or outside click.</div>
+Difference from dialog: dialog showModal() is MODAL (blocks the rest of the page, inert background); popover is NON-modal.
+
+
+------------------------------------------------------------------------------
+Q113. [Intermediate] What is the inert attribute?
+ANSWER:
+Marking an element with inert makes it and all its descendants non-interactive: cannot be focused, clicked, selected, found with find-in-page, and they are hidden from assistive tech. Use it to disable the background while a drawer/modal is open (when not using dialog) or to disable off-screen carousel slides.
+EXAMPLE:
+    <main inert>...page content while a custom drawer is open...</main>
+
+
+------------------------------------------------------------------------------
+Q114. [Basic] What is the <template> element?
+ANSWER:
+Holds HTML that is NOT rendered and not loaded (images do not download) until JS clones it. Great for repeated markup, client-side rendering of rows, and a base for Web Components. Access content through template.content (a DocumentFragment).
+EXAMPLE:
+    <template id="row"><li class="item"></li></template>
+    <ul id="list"></ul>
+    <script>
+      const t = document.getElementById("row");
+      const li = t.content.cloneNode(true);
+      li.querySelector(".item").textContent = "Hello";
+      document.getElementById("list").append(li);
+    </script>
+
+
+------------------------------------------------------------------------------
+Q115. [Intermediate] What other modern HTML additions should you mention in 2027 interviews?
+ANSWER:
+- <dialog>, popover, details name, inert (covered above).
+- <search> element: landmark for search forms.
+- loading="lazy", fetchpriority, decoding, blocking="render" (control render blocking), Speculation Rules (prefetch/prerender next pages), and the View Transitions API.
+- <picture> with AVIF/WebP, srcset/sizes.
+- Constructable/declarative Shadow DOM (<template shadowrootmode="open">) for SSR of web components.
+- hidden="until-found" (content hidden but findable with Ctrl+F; expands on find), contenteditable="plaintext-only", inputmode, enterkeyhint, autocapitalize.
+- Customizable <select> (appearance: base-select) and invoker commands (command / commandfor attributes on buttons to open dialogs/popovers declaratively) are rolling out across browsers: mention as "emerging, check support".
+- <input type="..."> improvements and the :user-valid / :user-invalid pseudo-classes.
+TIP: When asked, always add "check Can I Use / MDN baseline status before using".
+
+
+==============================================================================
+SECTION 11: HTML SECURITY
+==============================================================================
+
+------------------------------------------------------------------------------
+Q116. [Intermediate] What is XSS and how do you prevent it in HTML/JS?
+ANSWER:
+Cross-Site Scripting: an attacker gets their JavaScript to run in your page (through unsanitised user input, comments, URL params), then steals cookies/tokens, performs actions as the user, or defaces the page. Types: Stored (saved in DB), Reflected (from URL), DOM-based (client JS writes untrusted data into DOM).
+Prevention:
+1. ESCAPE output (encode < > & " ') - React/Vue/Angular escape automatically.
+2. Use textContent / innerText instead of innerHTML for untrusted text.
+3. If HTML must be allowed, SANITISE with DOMPurify or the Sanitizer API.
+4. Avoid eval, new Function, document.write, inline event handlers and javascript: URLs.
+5. Content-Security-Policy header.
+6. HttpOnly cookies, validate/encode on server.
+EXAMPLE:
+    BAD:  el.innerHTML = userComment;                 // <img src=x onerror=stealCookies()>
+    GOOD: el.textContent = userComment;
+    GOOD: el.innerHTML = DOMPurify.sanitize(userHtml);
+
+
+------------------------------------------------------------------------------
+Q117. [Advanced] What is Content-Security-Policy (CSP)?
+ANSWER:
+An HTTP response header (or meta http-equiv) that tells the browser which sources of scripts, styles, images, frames, connections are allowed. It limits the damage of XSS even if injection happens (inline scripts are blocked unless nonce/hash is provided).
+Key directives: default-src, script-src, style-src, img-src, connect-src, font-src, frame-src, frame-ancestors (who may embed me, replaces X-Frame-Options), base-uri, form-action, object-src, upgrade-insecure-requests. Use nonces ('nonce-abc') or hashes for needed inline scripts; avoid 'unsafe-inline' and 'unsafe-eval'. Use Content-Security-Policy-Report-Only first to test.
+EXAMPLE:
+    Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-r4nd0m'; img-src 'self' data: https:; frame-ancestors 'none'
+Next.js supports nonce-based CSP through middleware/proxy and the headers config.
+
+
+------------------------------------------------------------------------------
+Q118. [Intermediate] What is Subresource Integrity (SRI) and the crossorigin attribute?
+ANSWER:
+SRI lets the browser verify that a file loaded from a CDN has not been tampered with: you give a hash in the integrity attribute; if the downloaded file hash differs, the browser refuses to run it. It needs crossorigin="anonymous" so the CORS check can happen.
+crossorigin attribute values: anonymous (CORS request without cookies), use-credentials (with cookies). Fonts always need crossorigin when preloaded.
+EXAMPLE:
+    <script src="https://cdn.example.com/lib.min.js"
+            integrity="sha384-ABC123..." crossorigin="anonymous"></script>
+
+
+------------------------------------------------------------------------------
+Q119. [Intermediate] What is CSRF? How do HTML forms relate to it, and how do you protect against it?
+ANSWER:
+Cross-Site Request Forgery: a malicious site makes the victim's browser send a request (e.g. an auto-submitting hidden form) to your site; the browser attaches the victim's cookies, so the server thinks it is a legit action.
+Protection: SameSite=Lax/Strict cookies, anti-CSRF tokens (hidden field or header validated on the server), checking Origin/Referer headers, requiring custom headers or JSON content type, re-authentication for sensitive actions, using POST/PUT/DELETE for changes (never GET).
+EXAMPLE:
+    <form method="post" action="/transfer">
+      <input type="hidden" name="csrf" value="{{server-generated-token}}">
+      ...
+    </form>
+Next.js Server Actions compare the Origin header with the Host header by default.
+
+
+------------------------------------------------------------------------------
+Q120. [Intermediate] What is clickjacking and how do you stop it?
+ANSWER:
+An attacker loads your site in a transparent iframe on their page and tricks the user into clicking your buttons (like/transfer/delete) while thinking they click something else. Stop it by forbidding framing: header X-Frame-Options: DENY (or SAMEORIGIN) or CSP frame-ancestors 'none' | 'self'. JS "frame-busting" is not reliable.
+
+
+------------------------------------------------------------------------------
+Q121. [Basic] What other HTML-level security practices matter?
+ANSWER:
+- Use HTTPS everywhere, HSTS header, avoid mixed content (http resources on https pages).
+- rel="noopener noreferrer" on external target=_blank links.
+- Autocomplete tokens for password managers; do not block paste in password fields.
+- Do not put secrets in HTML, data-* attributes, comments or client JS bundles (everything is public). In Next.js only NEXT_PUBLIC_ variables are exposed to the browser.
+- Validate files and inputs on the server; never trust hidden inputs or client validation.
+- Sandbox third-party iframes; limit third-party scripts (they run with full power).
+- Set Referrer-Policy and Permissions-Policy headers.
+
+
+==============================================================================
+SECTION 12: HTML IN REACT AND NEXT.JS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q122. [Basic] What are the differences between HTML and JSX?
+ANSWER:
+JSX looks like HTML but is JavaScript syntax compiled to function calls.
+- class -> className; for -> htmlFor; tabindex -> tabIndex; readonly -> readOnly; maxlength -> maxLength; colspan -> colSpan; autocomplete -> autoComplete; contenteditable -> contentEditable. (aria-* and data-* stay as they are.)
+- Every tag must be closed: <img />, <br />, <input />.
+- Return a single root: wrap with a Fragment <>...</> to avoid extra divs.
+- style takes an object with camelCase: style={{ backgroundColor: "red" }}.
+- Events are camelCase and receive functions: onClick={handle}, onChange.
+- Expressions go in { }. Comments: {/* comment */}.
+- Boolean attributes: disabled={true} / just disabled.
+- Raw HTML only via dangerouslySetInnerHTML={{ __html: html }} (XSS risk).
+EXAMPLE:
+    <label htmlFor="email" className="label">Email</label>
+    <input id="email" type="email" required autoComplete="email" />
+
+
+------------------------------------------------------------------------------
+Q123. [Advanced] Why do hydration errors happen because of HTML? How do you fix them?
+ANSWER:
+Next.js renders HTML on the server; React then "hydrates" it in the browser and expects the DOM to match what the client render produces. A mismatch gives "Hydration failed because the server rendered HTML didn't match the client".
+HTML-related causes:
+1. INVALID NESTING: <p> containing <div> or <ul>, <a> inside <a>, <button> inside <button> or inside <a>, <form> inside <form>, <li> outside list, <tr> directly in <table> (needs tbody), heading inside <p>. The browser repairs it so the DOM differs from React's tree.
+2. Browser-only values during render: Date.now(), Math.random(), new Date().toLocaleString(), window/localStorage checks, different timezone/locale on server vs client.
+3. Browser extensions modifying HTML (Grammarly, dark mode extensions) - suppressHydrationWarning on html/body can help.
+4. Conditional rendering depending on typeof window.
+Fixes: use valid nesting (div or span instead of p; span inside a), do browser-only work in useEffect, use useId() for ids, render time-dependent values on the client only (useEffect + state), or use suppressHydrationWarning for unavoidable single text nodes.
+EXAMPLE:
+    BAD:  <p><div>Hi</div></p>
+    GOOD: <div><div>Hi</div></div>
+    BAD:  <p>{new Date().toLocaleTimeString()}</p>        // server and client differ
+    GOOD: const [t, setT] = useState(""); useEffect(() => setT(new Date().toLocaleTimeString()), []);
+
+
+------------------------------------------------------------------------------
+Q124. [Intermediate] next/image vs <img>. What does it give you?
+ANSWER:
+<Image> from next/image is an optimised <img>:
+- Automatic responsive srcset/sizes and resizing on demand via the image optimiser (/_next/image).
+- Converts to modern formats (WebP/AVIF) according to browser support.
+- Lazy loading by default; use the priority (newer versions also name it preload) prop for the LCP image so it is preloaded with high fetch priority.
+- Prevents CLS: requires width and height (or fill with a sized parent), reserves space, supports blur placeholder.
+- Remote images need allow-listing in config (remotePatterns). Needs sizes prop with fill for correct srcset.
+EXAMPLE:
+    import Image from "next/image";
+    <Image src="/hero.jpg" alt="Sale banner" width={1200} height={600} priority sizes="100vw" />
+Use plain <img> for tiny SVG/icons or when the optimiser is not wanted (ESLint warns: @next/next/no-img-element).
+
+
+------------------------------------------------------------------------------
+Q125. [Basic] next/link vs <a>?
+ANSWER:
+<Link> renders a real <a href> (good for SEO and accessibility, supports open in new tab, middle click) but performs CLIENT-SIDE navigation (no full reload, keeps layout state) and PREFETCHES linked routes when they enter the viewport (in production). For external sites use a plain <a> (with rel). Do not nest <a> inside <Link> (it already renders one). For actions that are not navigation use <button>.
+EXAMPLE:
+    import Link from "next/link";
+    <Link href="/products/42" prefetch={false}>Product</Link>
+
+
+------------------------------------------------------------------------------
+Q126. [Intermediate] How do you load third-party scripts in Next.js? (next/script strategies)
+ANSWER:
+Use <Script> from next/script instead of raw <script> for better performance control. strategy:
+- beforeInteractive: load before hydration (only in root layout; for critical things like bot detection, consent).
+- afterInteractive (default): load after the page becomes interactive (analytics, tag manager).
+- lazyOnload: load during idle time (chat widgets, low priority).
+- worker (experimental): offload to a web worker via Partytown.
+Also onLoad / onReady / onError callbacks and id for inline scripts.
+EXAMPLE:
+    import Script from "next/script";
+    <Script src="https://www.googletagmanager.com/gtag/js?id=G-XXXX" strategy="afterInteractive" />
+
+
+------------------------------------------------------------------------------
+Q127. [Intermediate] How do you set title, meta tags and OG tags in Next.js?
+ANSWER:
+App Router: export a metadata object or an async generateMetadata function from layout.tsx/page.tsx. Next merges/streams it into <head> (server side).
+Pages Router: use next/head <Head> component.
+EXAMPLE:
+    export const metadata = {
+      title: "HTML Interview Guide",
+      description: "Complete HTML Q&A",
+      alternates: { canonical: "https://site.com/html" },
+      openGraph: { title: "HTML Interview Guide", images: ["/og.png"] },
+      robots: { index: true, follow: true },
+    };
+
+    export async function generateMetadata({ params }) {
+      const post = await getPost((await params).slug);
+      return { title: post.title, description: post.summary };
+    }
+Also: app/sitemap.ts, app/robots.ts, app/manifest.ts, opengraph-image files, icons by file convention.
+
+
+------------------------------------------------------------------------------
+Q128. [Intermediate] What are the risks of dangerouslySetInnerHTML and how do you use it safely?
+ANSWER:
+It inserts raw HTML string into the DOM, bypassing React's automatic escaping, so unsanitised content leads to XSS. Use it only for trusted content (your own CMS after sanitising, JSON-LD scripts) and sanitise with DOMPurify (isomorphic-dompurify on server) or a markdown renderer. For JSON-LD escape "<" in JSON.stringify output.
+EXAMPLE:
+    <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(cmsHtml) }} />
+    <script type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
+
+
+------------------------------------------------------------------------------
+Q129. [Intermediate] How do you keep React/Next.js components semantic and accessible?
+ANSWER:
+- Use real elements: button for actions, Link/a for navigation, ul/li for lists, nav, main, header, footer in layout.tsx.
+- Do not attach onClick to div/span; if unavoidable add role, tabIndex and key handlers (better: use a button).
+- Label every input (htmlFor + id from useId()), use aria-live for async messages (toasts, route change announcements).
+- Manage focus on route change and modals (Radix UI, Headless UI, React Aria, shadcn/ui give accessible primitives).
+- Provide alt for next/image, use unique page titles via metadata.
+- Lint with eslint-plugin-jsx-a11y (included in eslint-config-next) and test with axe / Testing Library queries (getByRole encourages accessible markup).
+- Use <html lang> in root layout.
+EXAMPLE:
+    const id = useId();
+    <label htmlFor={id}>Email</label>
+    <input id={id} type="email" />
+
+
+------------------------------------------------------------------------------
+Q130. [Intermediate] How do fonts and CSS links in HTML affect performance? (font-display, next/font)
+ANSWER:
+Web fonts are discovered late (after CSS is parsed) and can cause invisible text (FOIT) or text jumping (FOUT/CLS).
+- Use font-display: swap (or optional) so text shows immediately with a fallback.
+- Preload the key font file (as="font", crossorigin), self-host (avoid extra connections), use WOFF2, subset glyphs, limit weights.
+- Use size-adjust / ascent-override to match fallback metrics and prevent layout shift.
+- next/font downloads fonts at build time, self-hosts them, preloads automatically and applies size-adjust, so no layout shift and no request to Google at runtime.
+EXAMPLE:
+    import { Inter } from "next/font/google";
+    const inter = Inter({ subsets: ["latin"], display: "swap" });
+    <body className={inter.className}>
+
+
+==============================================================================
+SECTION 13: SCENARIO AND CODING QUESTIONS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q131. [Intermediate] Write the HTML for an accessible login form.
+ANSWER:
+Key points: labels, correct types and autocomplete, button type, error area, no placeholder-only labels, fieldset not needed for 2 fields, show-password button with aria-pressed.
+EXAMPLE:
+    <main>
+      <h1>Sign in</h1>
+      <form action="/login" method="post" novalidate>
+        <p id="form-error" role="alert" hidden></p>
+
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="username" required
+               aria-describedby="email-hint">
+        <small id="email-hint">We never share your email.</small>
+
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password"
+               autocomplete="current-password" minlength="8" required>
+        <button type="button" aria-pressed="false" aria-controls="password">Show password</button>
+
+        <label><input type="checkbox" name="remember"> Remember me</label>
+
+        <button type="submit">Sign in</button>
+        <p><a href="/forgot">Forgot password?</a></p>
+      </form>
+    </main>
+
+
+------------------------------------------------------------------------------
+Q132. [Intermediate] Build a responsive, performant image gallery card with correct HTML.
+ANSWER:
+Use figure/figcaption, picture or srcset, width/height, lazy loading for below-fold images, and an eager high-priority first image.
+EXAMPLE:
+    <ul class="gallery">
+      <li>
+        <figure>
+          <picture>
+            <source type="image/avif" srcset="a-400.avif 400w, a-800.avif 800w" sizes="(min-width: 800px) 33vw, 100vw">
+            <source type="image/webp" srcset="a-400.webp 400w, a-800.webp 800w" sizes="(min-width: 800px) 33vw, 100vw">
+            <img src="a-800.jpg" width="800" height="600" alt="Sunrise over the hills"
+                 loading="lazy" decoding="async">
+          </picture>
+          <figcaption>Sunrise, 2026</figcaption>
+        </figure>
+      </li>
+    </ul>
+
+
+------------------------------------------------------------------------------
+Q133. [Intermediate] Create a keyboard-accessible dropdown (disclosure) navigation.
+ANSWER:
+Use a button that toggles a list; do not rely on hover alone. Close on Esc and when focus leaves.
+EXAMPLE:
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li>
+          <button aria-expanded="false" aria-controls="products-menu">Products</button>
+          <ul id="products-menu" hidden>
+            <li><a href="/phones">Phones</a></li>
+            <li><a href="/laptops">Laptops</a></li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+    <script>
+      const btn = document.querySelector("[aria-controls=products-menu]");
+      const menu = document.getElementById("products-menu");
+      btn.addEventListener("click", () => {
+        const open = btn.getAttribute("aria-expanded") === "true";
+        btn.setAttribute("aria-expanded", String(!open)); menu.hidden = open;
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !menu.hidden) { menu.hidden = true; btn.setAttribute("aria-expanded","false"); btn.focus(); }
+      });
+    </script>
+
+
+------------------------------------------------------------------------------
+Q134. [Intermediate] A page loads slowly. How do you debug and improve it from the HTML side?
+ANSWER:
+1. Measure first: Lighthouse, PageSpeed Insights, WebPageTest, Chrome DevTools Performance and Network tabs, real-user monitoring (web-vitals library).
+2. Check TTFB (server/CDN/caching), HTML size, compression (brotli).
+3. Remove or defer render-blocking CSS/JS (defer, async, inline critical CSS, split bundles).
+4. Optimise images: modern formats, srcset/sizes, correct dimensions, lazy load below the fold, preload/fetchpriority the LCP image.
+5. Fonts: self-host, preload, font-display.
+6. Third-party scripts: audit, load async/lazyOnload, facade for embeds (YouTube).
+7. Preconnect to critical origins, avoid redirect chains.
+8. Reduce DOM size, virtualise lists.
+9. Prevent layout shift: width/height, reserved space.
+10. Cache headers + CDN; use SSR/SSG/streaming instead of client-only rendering.
+
+
+------------------------------------------------------------------------------
+Q135. [Basic] List common HTML mistakes that break layouts or accessibility.
+ANSWER:
+- Missing doctype (quirks mode) or missing viewport meta.
+- Unclosed or wrongly nested tags (p > div), duplicate ids.
+- Using div/span for buttons and links; <a href="#"> as a button.
+- Missing alt, missing label, placeholder used as label.
+- Skipping heading levels or choosing headings for size.
+- Using <br> and &nbsp; for spacing; tables for layout.
+- Block elements inside inline elements (div inside span), interactive elements nested (button in a).
+- <button> in a form without type="button" (accidental submit).
+- Forgetting charset meta (garbled text), forgetting lang.
+- Inline styles/handlers everywhere, huge DOM.
+- Lazy-loading the hero image; no width/height on images.
+- type="number" for phone numbers/OTP.
+
+
+------------------------------------------------------------------------------
+Q136. [Basic] How do you validate and test HTML quality?
+ANSWER:
+- W3C Nu HTML Checker (validator.w3.org) or html-validate / HTMLHint in CI.
+- ESLint with jsx-a11y (React), Stylelint for CSS.
+- Lighthouse (performance, a11y, SEO, best practices), axe, WAVE.
+- Cross-browser testing (BrowserStack, Playwright for Chromium/Firefox/WebKit), and the Chrome DevTools device toolbar.
+- Check "Can I use" and MDN Baseline before using new features.
+- Prettier for formatting.
+
+
+------------------------------------------------------------------------------
+Q137. [Intermediate] How is HTML for emails different?
+ANSWER:
+Email clients (Outlook uses Word's rendering engine, Gmail strips some CSS) support only a tiny subset of modern HTML/CSS. So: use table-based layouts, inline CSS (a tool like MJML/Juice/React Email can generate it), 600px max width, no JavaScript, no forms in most clients, absolute image URLs with alt text and width/height, web-safe fonts with fallbacks, a plain-text version, and test with Litmus / Email on Acid. Dark mode and bulletproof buttons need extra care.
+
+
+==============================================================================
+SECTION 14: TRICKY AND RAPID-FIRE QUESTIONS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q138. [Basic] Can a <div> be inside a <p>? Can <a> contain a <div>? Can <button> contain a link?
+ANSWER:
+- div inside p: NO (p allows only phrasing/inline content; the browser auto-closes the p).
+- div inside a: YES in HTML5 (a is "transparent": it can wrap block content like a whole card, if the parent allows flow content). But keep link text meaningful and do not nest interactive elements inside it (no button or another a).
+- link inside a button: NO (interactive content cannot contain interactive content).
+- li directly inside div: NO (needs ul/ol/menu).
+
+
+------------------------------------------------------------------------------
+Q139. [Basic] What is the difference between <script> in <head> and at the end of <body> today?
+ANSWER:
+Old rule: put at the end of body so the page content is not blocked. Modern rule: put <script defer> (or type="module") in <head> so the download starts immediately and does not block parsing, and execution happens after parsing. Use async for independent scripts. Next.js handles it automatically through next/script and bundling.
+
+
+------------------------------------------------------------------------------
+Q140. [Basic] Why does an image show a broken icon? How do you provide a fallback?
+ANSWER:
+The URL is wrong (404), blocked (CORS/CSP/hotlink protection), the format is unsupported, or the file is corrupted. Provide good alt text (shown when it fails), use the onerror event to swap to a placeholder, or <picture> fallback formats.
+EXAMPLE:
+    <img src="user.png" alt="User avatar" onerror="this.onerror=null;this.src='/default-avatar.png'">
+
+
+------------------------------------------------------------------------------
+Q141. [Basic] What is the difference between window.onload and document.ready (jQuery)? Does View Source equal the DOM?
+ANSWER:
+$(document).ready is the jQuery version of DOMContentLoaded (DOM ready), while window.onload waits for all assets. View Source shows the raw HTML the server sent, while the Elements panel shows the live DOM (after the parser fixed errors and JavaScript changed it). For client-rendered apps View Source is almost empty.
+
+
+------------------------------------------------------------------------------
+Q142. [Basic] What does the target attribute value _self, _blank, _parent, _top mean? What is the title attribute?
+ANSWER:
+_self: same tab/frame (default). _blank: new tab/window. _parent: the parent frame. _top: the full window (breaking out of all frames). title attribute: advisory tooltip text; not reliably accessible (not available to touch/keyboard users), so do not put essential info only in title.
+
+
+------------------------------------------------------------------------------
+Q143. [Basic] What is the <meta http-equiv="refresh"> and when should it be avoided?
+ANSWER:
+It reloads or redirects the page after N seconds: <meta http-equiv="refresh" content="5;url=/new">. Avoid it: bad for accessibility (unexpected change of context), SEO, and the back button. Use server-side 301/302 redirects instead.
+
+
+------------------------------------------------------------------------------
+Q144. [Basic] What is a document fragment, innerHTML vs textContent vs innerText vs createElement?
+ANSWER:
+- innerHTML: reads/writes HTML string (parses tags; XSS risk; replaces children and destroys event listeners on them).
+- textContent: plain text of the node, no parsing, fast, includes hidden text.
+- innerText: text as RENDERED (respects CSS like display:none, triggers reflow, slower).
+- createElement + append: safest way to build nodes; DocumentFragment lets you build many nodes off-DOM and insert once (one reflow).
+- insertAdjacentHTML: insert HTML at a position without re-parsing the entire element.
+EXAMPLE:
+    const frag = document.createDocumentFragment();
+    items.forEach(t => { const li = document.createElement("li"); li.textContent = t; frag.append(li); });
+    ul.append(frag);
+
+
+------------------------------------------------------------------------------
+Q145. [Basic] What is event bubbling, capturing and delegation in the DOM?
+ANSWER:
+When an event happens on an element it travels: capturing phase (window down to target), target phase, bubbling phase (target back up to window). Most handlers listen in bubbling by default (addEventListener(type, fn, true) for capture). event.stopPropagation() stops travel; preventDefault() stops the browser default action (link navigation, form submit).
+Event delegation: attach ONE listener on a parent and use event.target (or closest()) to handle many children, including ones added later - memory efficient. React uses delegation at the root.
+EXAMPLE:
+    ul.addEventListener("click", (e) => {
+      const li = e.target.closest("li");
+      if (li) console.log(li.dataset.id);
+    });
+Non-bubbling events: focus, blur (use focusin/focusout), mouseenter/mouseleave, load, scroll (on elements).
+
+
+------------------------------------------------------------------------------
+Q146. [Basic] How do you select and change the DOM? (querySelector, getElementById, live vs static lists)
+ANSWER:
+getElementById (fast, one element), querySelector/querySelectorAll (CSS selectors, STATIC NodeList), getElementsByClassName/TagName (LIVE HTMLCollection that updates automatically), closest(), matches(). Modify with classList.add/remove/toggle, setAttribute, dataset, style, append/prepend/remove, replaceWith.
+EXAMPLE:
+    const btn = document.querySelector("#save");
+    btn.classList.toggle("active");
+    btn.setAttribute("aria-pressed", "true");
+
+
+==============================================================================
+APPENDIX 1: QUICK REVISION: "DIFFERENCE BETWEEN" CHEAT SHEET
+==============================================================================
+
+- div vs span ........... block container vs inline container (both meaningless)
+- id vs class ............ unique vs reusable
+- b vs strong ............ visual bold vs important meaning
+- i vs em ................ alternate voice vs stressed emphasis
+- section vs article ..... part of a whole with heading vs independent content
+- ul vs ol vs dl ......... unordered vs ordered vs term/description
+- th vs td ............... header cell vs data cell
+- GET vs POST ............ URL params, read-only, bookmarkable vs body, changes data
+- name vs id (forms) ..... submitted key vs unique element reference
+- readonly vs disabled ... submitted+focusable vs not submitted+not focusable
+- button vs a ............ action vs navigation
+- select vs datalist ..... must choose vs suggestions
+- radio vs checkbox ...... one of many vs independent toggles
+- label vs placeholder ... permanent accessible name vs temporary hint
+- localStorage vs sessionStorage vs cookie ... permanent per origin / per tab / sent to server (4KB)
+- async vs defer ......... run when ready (any order) vs run after parsing (in order)
+- preload vs prefetch .... needed now (high) vs maybe later (low)
+- preconnect vs dns-prefetch ... DNS+TCP+TLS vs DNS only
+- DOMContentLoaded vs load ... DOM parsed vs all resources loaded
+- reflow vs repaint ...... geometry recalculation vs only pixels redrawn
+- display:none vs visibility:hidden vs opacity:0 ... removed / invisible but takes space / invisible but interactive
+- aria-hidden vs hidden .. hidden from screen readers only vs hidden from everyone
+- aria-label vs labelledby vs describedby ... string name / name from element / extra description
+- SVG vs Canvas .......... vector DOM nodes vs pixel bitmap
+- Web Worker vs Service Worker ... background thread vs network proxy / offline
+- WebSocket vs SSE ....... two-way vs one-way server push
+- dialog vs popover ...... modal (inert background) vs non-modal top-layer
+- innerHTML vs textContent vs innerText ... parses HTML vs raw text vs rendered text
+- HTML vs XHTML .......... forgiving vs strict XML
+- inline vs inline-block vs block ... flows, no size / flows, has size / new line, full width
+- Server vs Client rendering ... HTML sent ready vs HTML built in browser by JS
+- Quirks vs Standards mode ... old behaviour (no doctype) vs spec behaviour
+
+
+==============================================================================
+APPENDIX 2: LAST-DAY REVISION CHECKLIST
+==============================================================================
+
+1. Structure: doctype, html lang, head (charset, viewport, title, meta description, canonical, OG), body.
+2. Semantics: header, nav, main, section, article, aside, footer, figure; one h1; heading order.
+3. Forms: label, name vs id, types, validation, GET vs POST, enctype, readonly vs disabled, button types.
+4. Media: alt rules, srcset/sizes, picture, lazy loading, width/height, video attributes.
+5. Performance: async vs defer, CRP, preload/preconnect, CLS/LCP/INP, DOM size, fonts.
+6. Accessibility: POUR, first rule of ARIA, labels, focus, keyboard, landmarks, live regions, dialog.
+7. SEO: title, description, canonical, robots, JSON-LD, SSR/SSG, Next.js Metadata API.
+8. Storage and APIs: localStorage/sessionStorage/cookies, workers, WebSocket vs SSE, History API, IntersectionObserver.
+9. Security: XSS, CSP, CSRF, clickjacking, noopener, SRI, sanitising HTML.
+10. React/Next.js: JSX differences, hydration errors from invalid nesting, next/image, next/link, next/script, metadata.
+11. Be ready to WRITE: accessible form, modal with dialog, responsive image, semantic page, tabs/accordion pattern.
+12. Be ready to EXPLAIN with a real example from your own projects (performance win, accessibility fix, SEO improvement).
+
+==============================================================================
+ END OF HTML_2027  -  Good luck with your interviews!
+==============================================================================
