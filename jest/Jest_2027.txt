@@ -1,0 +1,1528 @@
+==============================================================================
+ Jest_2027  -  JEST AND REACT TESTING LIBRARY INTERVIEW QUESTIONS AND ANSWERS (BASIC TO ADVANCED)
+ For: Frontend / Next.js developers with 4+ years of experience
+ Total questions: 80
+==============================================================================
+
+HOW TO USE THIS FILE
+  - Each item is: the QUESTION (with level tag), then the ANSWER, then an EXAMPLE,
+    then an optional TIP. Read the question, answer it aloud, then check the answer.
+  - Level tags: [Basic] must know, [Intermediate] asked in most 3-6 year rounds,
+    [Advanced] asked for senior/mid-senior roles and deep-dive follow-ups.
+  - Search by keyword (Ctrl+F), e.g. "mock", "waitFor", "userEvent", "MSW".
+  - Tip for answering in interviews: Definition -> Why it matters -> Small example
+    -> Pitfall / real project experience.
+
+TABLE OF CONTENTS
+  Section  1: TESTING FUNDAMENTALS  (Q1 - Q6)
+  Section  2: JEST BASICS AND SETUP  (Q7 - Q12)
+  Section  3: MATCHERS AND ASSERTIONS  (Q13 - Q19)
+  Section  4: TESTING ASYNCHRONOUS CODE  (Q20 - Q21)
+  Section  5: MOCKING  (Q22 - Q33)
+  Section  6: SNAPSHOT TESTING AND COVERAGE  (Q34 - Q35)
+  Section  7: REACT TESTING LIBRARY  (Q36 - Q43)
+  Section  8: TESTING COMPONENTS, HOOKS AND STATE  (Q44 - Q50)
+  Section  9: TESTING IN NEXT.JS  (Q51 - Q54)
+  Section 10: ADVANCED JEST AND CONFIGURATION  (Q55 - Q65)
+  Section 11: SCENARIO AND CODING QUESTIONS  (Q66 - Q70)
+  Section 12: TRICKY AND RAPID-FIRE QUESTIONS  (Q71 - Q80)
+  Appendix 1: QUICK REVISION: "DIFFERENCE BETWEEN" CHEAT SHEET
+  Appendix 2: LAST-DAY REVISION CHECKLIST
+
+==============================================================================
+SECTION 1: TESTING FUNDAMENTALS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q1. [Basic] Why do we write tests? What are the benefits?
+ANSWER:
+1. Catch bugs early, before users see them.
+2. Confidence to refactor and upgrade libraries (tests tell you if something broke).
+3. Living documentation: tests show how code is supposed to behave.
+4. Better design: code that is easy to test is usually modular and loosely coupled.
+5. Faster development long-term: less manual clicking/re-checking; CI blocks broken code.
+Analogy: tests are a safety net under a trapeze artist. You can attempt bolder moves (refactors) because a fall will be caught.
+
+
+------------------------------------------------------------------------------
+Q2. [Basic] What are the types of tests? Explain the testing pyramid and the testing trophy.
+ANSWER:
+- Static analysis: TypeScript, ESLint (catch typos and type errors without running code).
+- Unit tests: test one small unit (function, hook, component) in isolation. Fast, many.
+- Integration tests: test several units working together (a form component with validation + API call mocked at the network level).
+- End-to-end (E2E): test the whole app in a real browser like a user (Playwright, Cypress). Slow but highest confidence.
+- Others: snapshot, visual regression (Chromatic, Percy, Playwright screenshots), accessibility (axe), performance, contract tests.
+Testing pyramid (classic): many unit tests at the bottom, fewer integration, very few E2E (because E2E is slow/expensive).
+Testing trophy (Kent C. Dodds, popular in React world): static at the base, a FEW unit tests, MOST effort on INTEGRATION tests, some E2E on top, because integration tests give the best confidence for their cost.
+TIP: "Write tests. Not too many. Mostly integration."
+
+
+------------------------------------------------------------------------------
+Q3. [Basic] What is Jest? What features does it provide?
+ANSWER:
+Jest is a JavaScript testing framework created by Meta. It is "batteries included":
+1. Test runner (finds and runs test files, in parallel workers).
+2. Assertion library (expect + matchers).
+3. Mocking (jest.fn, jest.mock, jest.spyOn, fake timers).
+4. Code coverage (built in, via Babel/V8).
+5. Snapshot testing.
+6. Watch mode (re-runs tests related to changed files).
+7. Isolated test environments (node or jsdom for browser-like DOM).
+8. Zero config for many projects; TypeScript via Babel, ts-jest or SWC (next/jest uses SWC).
+EXAMPLE:
+    // sum.js
+    export const sum = (a, b) => a + b;
+    // sum.test.js
+    import { sum } from "./sum";
+    test("adds 1 + 2 to equal 3", () => {
+      expect(sum(1, 2)).toBe(3);
+    });
+    // run:  npx jest   or   npm test
+
+
+------------------------------------------------------------------------------
+Q4. [Basic] What is TDD? What is BDD?
+ANSWER:
+- TDD (Test-Driven Development): write a FAILING test first, then the minimal code to pass, then refactor. Cycle: RED -> GREEN -> REFACTOR. Leads to well-tested, focused code.
+- BDD (Behaviour-Driven Development): describe behaviour in human language ("given/when/then", "it should ..."), focusing on what the user/business expects. Jest's describe/it style is BDD-flavoured.
+EXAMPLE (TDD):
+    // 1. RED
+    test("formats price in USD", () => { expect(formatPrice(1234.5)).toBe("$1,234.50"); });
+    // 2. GREEN: implement formatPrice with Intl.NumberFormat
+    // 3. REFACTOR: clean up, tests stay green
+
+
+------------------------------------------------------------------------------
+Q5. [Basic] What is the AAA pattern? What makes a good test?
+ANSWER:
+AAA = Arrange (set up data/mocks/render), Act (do the action), Assert (check the result).
+Good tests are:
+- Readable: clear name describing behaviour ("shows error when email is invalid").
+- Independent: do not depend on other tests or run order; reset state/mocks.
+- Deterministic: no flakiness (control time, randomness, network).
+- Fast.
+- Test BEHAVIOUR, not implementation details (so refactors do not break them).
+- One logical concept per test (several expects are fine if they check one behaviour).
+EXAMPLE:
+    test("adds item to cart", () => {
+      // Arrange
+      const cart = createCart();
+      // Act
+      cart.add({ id: 1, price: 100 });
+      // Assert
+      expect(cart.total()).toBe(100);
+    });
+
+
+------------------------------------------------------------------------------
+Q6. [Intermediate] What are "implementation details" and why should tests avoid them?
+ANSWER:
+Implementation details are things the user/caller does not see: internal state names, private functions, component instance methods, CSS class names, the number of times a component re-renders, the exact hooks used.
+If tests depend on them, they break when you refactor (false negatives) and can pass while the app is broken (false positives).
+Test from the outside: what does the user see and do? What does the function return? This is the core idea of React Testing Library: "The more your tests resemble the way your software is used, the more confidence they can give you."
+EXAMPLE:
+    BAD:  expect(wrapper.state("isOpen")).toBe(true);           // Enzyme style
+    GOOD: expect(screen.getByRole("dialog")).toBeVisible();
+
+
+==============================================================================
+SECTION 2: JEST BASICS AND SETUP
+==============================================================================
+
+------------------------------------------------------------------------------
+Q7. [Basic] How do you install and configure Jest? Where does the config live?
+ANSWER:
+EXAMPLE:
+    npm i -D jest
+    // package.json
+    "scripts": { "test": "jest", "test:watch": "jest --watch", "test:cov": "jest --coverage" }
+Config locations: jest.config.js / .ts / .mjs / .json, or a "jest" key in package.json. Create one with npx jest --init.
+Common options:
+- testEnvironment: "node" (default) or "jsdom" (browser DOM; install jest-environment-jsdom separately since Jest 28).
+- setupFiles: run before the test framework loads (polyfills, env variables).
+- setupFilesAfterEnv: run after Jest is ready, before each test file (import jest-dom matchers, start the MSW server, global mocks).
+- moduleNameMapper: map path aliases and assets (@/ -> src/, CSS/image files -> mocks).
+- transform: how to compile files (babel-jest default, ts-jest, @swc/jest).
+- testMatch / testRegex / testPathIgnorePatterns: which files are tests.
+- roots, moduleDirectories, collectCoverageFrom, coverageThreshold, coverageProvider ("babel" or "v8").
+- clearMocks / resetMocks / restoreMocks: automatic mock cleanup between tests.
+- testTimeout (default 5000 ms), maxWorkers, projects (multi-project/monorepo), snapshotSerializers, transformIgnorePatterns.
+EXAMPLE (jest.config.ts):
+    import type { Config } from "jest";
+    const config: Config = {
+      testEnvironment: "jsdom",
+      setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
+      moduleNameMapper: { "^@/(.*)$": "<rootDir>/src/$1", "\\.(css|scss)$": "identity-obj-proxy" },
+      clearMocks: true,
+      collectCoverageFrom: ["src/**/*.{ts,tsx}", "!src/**/*.d.ts", "!src/**/*.stories.tsx"],
+      coverageThreshold: { global: { branches: 80, functions: 80, lines: 80, statements: 80 } },
+    };
+    export default config;
+
+
+------------------------------------------------------------------------------
+Q8. [Basic] How does Jest find test files? What naming conventions are used?
+ANSWER:
+Default testMatch: files inside __tests__ folders, or files ending with .test.js/.spec.js (and .ts/.tsx/.jsx). Teams either colocate tests next to code (Button.tsx + Button.test.tsx) or put them in __tests__. node_modules is ignored by default.
+
+
+------------------------------------------------------------------------------
+Q9. [Basic] Explain describe, test/it, and how to skip or focus tests.
+ANSWER:
+- describe(name, fn): groups related tests (can be nested); hooks inside apply to that group.
+- test(name, fn) / it(name, fn): a single test (it is an alias; "it should ..." reads well).
+- test.skip / xit / describe.skip: skip.
+- test.only / fit / describe.only: run only these (in that file). Never commit .only (ESLint jest/no-focused-tests).
+- test.todo("name"): placeholder for a planned test.
+- test.failing: a test that is expected to fail (passes when it fails).
+- test.concurrent: run async tests in the same file concurrently.
+EXAMPLE:
+    describe("Cart", () => {
+      describe("add()", () => {
+        it("adds a new item", () => {});
+        it.todo("increments quantity for existing item");
+      });
+      test.skip("flaky until API fixed", () => {});
+    });
+
+
+------------------------------------------------------------------------------
+Q10. [Basic] What are setup and teardown hooks (beforeEach, afterEach, beforeAll, afterAll)? What is their order?
+ANSWER:
+- beforeAll: once before all tests in the file/describe block (expensive setup: start server, connect DB).
+- beforeEach: before EACH test (fresh state, reset mocks, render).
+- afterEach: after each test (cleanup).
+- afterAll: once after all tests (close server/connection).
+Scope: hooks at the top level apply to all tests in the file; inside describe they apply only to that block.
+Order with nesting: outer beforeEach runs before inner beforeEach; inner afterEach runs before outer afterEach.
+Note: Jest runs all describe callbacks first (collection phase), then the tests. So do setup inside hooks, not directly in describe bodies.
+EXAMPLE:
+    beforeAll(() => console.log("1 - beforeAll"));
+    afterAll(() => console.log("1 - afterAll"));
+    beforeEach(() => console.log("1 - beforeEach"));
+    afterEach(() => console.log("1 - afterEach"));
+    test("", () => console.log("1 - test"));
+    describe("Scoped", () => {
+      beforeEach(() => console.log("2 - beforeEach"));
+      afterEach(() => console.log("2 - afterEach"));
+      test("", () => console.log("2 - test"));
+    });
+    // 1-beforeAll, 1-beforeEach, 1-test, 1-afterEach,
+    // 1-beforeEach, 2-beforeEach, 2-test, 2-afterEach, 1-afterEach, 1-afterAll
+
+
+------------------------------------------------------------------------------
+Q11. [Intermediate] What are test.each and describe.each (parameterized tests)?
+ANSWER:
+Run the same test logic with different inputs/outputs: removes copy-paste. Supports arrays, objects and a tagged template table; placeholders like %s, %i, %p, %o, $variable in titles.
+EXAMPLE:
+    test.each([
+      [1, 1, 2],
+      [2, 3, 5],
+      [-1, 1, 0],
+    ])("add(%i, %i) = %i", (a, b, expected) => {
+      expect(add(a, b)).toBe(expected);
+    });
+
+    test.each`
+      email              | valid
+      ${"a@b.com"}       | ${true}
+      ${"bad-email"}     | ${false}
+    `("isValidEmail($email) -> $valid", ({ email, valid }) => {
+      expect(isValidEmail(email)).toBe(valid);
+    });
+
+    describe.each([{ role: "admin", canDelete: true }, { role: "viewer", canDelete: false }])(
+      "role $role", ({ role, canDelete }) => {
+        test("delete permission", () => expect(can(role, "delete")).toBe(canDelete));
+      });
+
+
+------------------------------------------------------------------------------
+Q12. [Basic] What are the useful Jest CLI options?
+ANSWER:
+- jest --watch (only changed files, git required) / --watchAll.
+- jest path/to/file or a name pattern: jest Button.
+- -t "name pattern" (--testNamePattern): run tests whose names match.
+- --coverage: generate coverage report.
+- --runInBand (-i): run tests serially in one process (debugging, CI memory issues).
+- --ci: CI mode (does not write new snapshots automatically).
+- -u (--updateSnapshot): update snapshots.
+- --onlyChanged (-o), --changedSince=main, --findRelatedTests file.ts (great for lint-staged pre-commit).
+- --bail: stop after the first failing test suite.
+- --detectOpenHandles: find handles (timers, sockets) keeping Jest from exiting.
+- --verbose, --silent, --maxWorkers=50%, --shard=1/3 (split tests across CI machines), --selectProjects, --listTests, --clearCache.
+
+
+==============================================================================
+SECTION 3: MATCHERS AND ASSERTIONS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q13. [Basic] What is expect and what are matchers?
+ANSWER:
+expect(value) creates an assertion; a matcher (toBe, toEqual, ...) checks the value. If the check fails, the test fails with a helpful diff. .not inverts any matcher. .resolves/.rejects unwrap promises.
+EXAMPLE:
+    expect(2 + 2).toBe(4);
+    expect(user).not.toBeNull();
+
+
+------------------------------------------------------------------------------
+Q14. [Basic] What is the difference between toBe, toEqual and toStrictEqual?
+ANSWER:
+- toBe: uses Object.is (strict identity). For primitives (numbers, strings, booleans) or checking the SAME object reference.
+- toEqual: RECURSIVE equality of values (deep equal). Ignores undefined properties, ignores class types (an instance and a plain object with the same fields are equal), ignores array sparseness.
+- toStrictEqual: deep equality that ALSO checks undefined properties, class/prototype types and sparse arrays.
+EXAMPLE:
+    expect(1 + 1).toBe(2);
+    expect({ a: 1 }).toBe({ a: 1 });              // FAILS (different objects)
+    expect({ a: 1 }).toEqual({ a: 1 });           // passes
+    expect({ a: 1, b: undefined }).toEqual({ a: 1 });         // passes
+    expect({ a: 1, b: undefined }).toStrictEqual({ a: 1 });   // FAILS
+    class User { constructor(public name: string) {} }
+    expect(new User("Sam")).toEqual({ name: "Sam" });         // passes
+    expect(new User("Sam")).toStrictEqual({ name: "Sam" });   // FAILS (different type)
+Also: Object.is(0, -0) is false and Object.is(NaN, NaN) is true, so toBe(NaN) works.
+
+
+------------------------------------------------------------------------------
+Q15. [Basic] List common matchers by category.
+ANSWER:
+Truthiness: toBeNull, toBeUndefined, toBeDefined, toBeTruthy, toBeFalsy, toBeNaN.
+Numbers: toBeGreaterThan, toBeGreaterThanOrEqual, toBeLessThan, toBeLessThanOrEqual, toBeCloseTo (floating point: 0.1 + 0.2).
+Strings: toMatch(/regex/ or "substring"), toHaveLength.
+Arrays/iterables: toContain (item by ===), toContainEqual (item by deep equality), toHaveLength.
+Objects: toHaveProperty("a.b.c", value), toMatchObject (partial deep match), toBeInstanceOf.
+Exceptions: toThrow (optionally with message string, regex, error class or object).
+Mocks: toHaveBeenCalled, toHaveBeenCalledTimes, toHaveBeenCalledWith, toHaveBeenLastCalledWith, toHaveBeenNthCalledWith, toHaveReturned, toHaveReturnedWith.
+Snapshots: toMatchSnapshot, toMatchInlineSnapshot, toThrowErrorMatchingSnapshot.
+EXAMPLE:
+    expect(0.1 + 0.2).toBeCloseTo(0.3);
+    expect("Hello World").toMatch(/world/i);
+    expect(["a", "b"]).toContain("a");
+    expect([{ id: 1 }]).toContainEqual({ id: 1 });
+    expect(user).toHaveProperty("address.city", "Pune");
+    expect(user).toMatchObject({ name: "Sam" });        // other fields ignored
+Note: Jest 30 removed old alias matchers (toBeCalled, toBeCalledWith, lastCalledWith, nthCalledWith, toReturn, toThrowError...). Use the toHaveBeen... names.
+
+
+------------------------------------------------------------------------------
+Q16. [Basic] How do you test that a function throws an error?
+ANSWER:
+Wrap the call in a FUNCTION; otherwise the error is thrown before expect can catch it. For async functions use rejects.
+EXAMPLE:
+    function divide(a: number, b: number) { if (b === 0) throw new Error("Cannot divide by zero"); return a / b; }
+    expect(() => divide(1, 0)).toThrow();
+    expect(() => divide(1, 0)).toThrow("Cannot divide by zero");
+    expect(() => divide(1, 0)).toThrow(/divide/);
+    expect(() => divide(1, 0)).toThrow(Error);
+    expect(divide(1, 0)).toThrow();     // WRONG: throws before expect runs
+    await expect(fetchUser("bad")).rejects.toThrow("Not found");
+
+
+------------------------------------------------------------------------------
+Q17. [Intermediate] What are asymmetric matchers? (expect.any, expect.objectContaining, ...)
+ANSWER:
+Placeholders used INSIDE other matchers when you care about part of a value, or the type but not the exact value (ids, dates, random values).
+- expect.any(Constructor): any value of that type (Number, String, Function, Date...).
+- expect.anything(): anything except null/undefined.
+- expect.objectContaining({...}), expect.arrayContaining([...]), expect.stringContaining("x"), expect.stringMatching(/x/).
+- expect.not.objectContaining, expect.closeTo(n, digits), expect.arrayOf (Jest 30).
+EXAMPLE:
+    expect(createUser("Sam")).toEqual({
+      id: expect.any(String),
+      name: "Sam",
+      createdAt: expect.any(Date),
+    });
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ email: "a@b.com" }));
+    expect(tags).toEqual(expect.arrayContaining(["react", "jest"]));
+
+
+------------------------------------------------------------------------------
+Q18. [Intermediate] How do you write a custom matcher? (expect.extend)
+ANSWER:
+Use expect.extend with a function that returns { pass, message }. Register it in a setup file and add TypeScript declarations if needed. jest-dom's toBeInTheDocument is a custom matcher library.
+EXAMPLE:
+    expect.extend({
+      toBeWithinRange(received: number, floor: number, ceiling: number) {
+        const pass = received >= floor && received <= ceiling;
+        return {
+          pass,
+          message: () => `expected ${received} ${pass ? "not " : ""}to be within ${floor}-${ceiling}`,
+        };
+      },
+    });
+    expect(15).toBeWithinRange(10, 20);
+    // types (jest.d.ts)
+    declare module "expect" { interface Matchers<R> { toBeWithinRange(a: number, b: number): R; } }
+
+
+------------------------------------------------------------------------------
+Q19. [Intermediate] What do expect.assertions and expect.hasAssertions do?
+ANSWER:
+They verify that a certain number of assertions (or at least one) actually ran. Useful in async code and callbacks, where an assertion inside a .catch or callback might never execute and the test would falsely pass.
+EXAMPLE:
+    test("rejects with error", async () => {
+      expect.assertions(1);
+      try { await fetchUser("bad"); }
+      catch (e) { expect(e).toMatchObject({ message: "Not found" }); }
+    });
+
+
+==============================================================================
+SECTION 4: TESTING ASYNCHRONOUS CODE
+==============================================================================
+
+------------------------------------------------------------------------------
+Q20. [Basic] How do you test async code in Jest (promises, async/await, callbacks)?
+ANSWER:
+Jest must know when the async work finishes, otherwise the test ends early and passes falsely.
+1. async/await (preferred).
+2. Return the promise from the test.
+3. .resolves / .rejects matchers (always await or return them).
+4. Callbacks: use the done argument (call done() when finished; done(error) to fail). Do not mix done with async.
+EXAMPLE:
+    test("async/await", async () => {
+      const data = await fetchData();
+      expect(data).toEqual({ id: 1 });
+    });
+    test("return promise", () => fetchData().then(d => expect(d.id).toBe(1)));
+    test("resolves", async () => { await expect(fetchData()).resolves.toEqual({ id: 1 }); });
+    test("rejects", async () => { await expect(fetchBad()).rejects.toThrow("Network"); });
+    test("callback", (done) => {
+      getData((err, data) => {
+        try { expect(data).toBe("ok"); done(); } catch (e) { done(e); }
+      });
+    });
+Common bug: forgetting await before expect(...).resolves -> the test passes even when it should fail.
+
+
+------------------------------------------------------------------------------
+Q21. [Intermediate] What are fake timers? How do you test setTimeout, setInterval, debounce?
+ANSWER:
+jest.useFakeTimers() replaces setTimeout, setInterval, Date, etc. with fake versions you control, so tests do not actually wait. Control methods:
+- jest.advanceTimersByTime(ms): move time forward.
+- jest.runAllTimers(): run all pending timers (careful with intervals: infinite).
+- jest.runOnlyPendingTimers(): run timers currently pending (safe for intervals).
+- jest.advanceTimersByTimeAsync / runAllTimersAsync: async versions (also flush promises).
+- jest.setSystemTime(date): control Date.now() / new Date().
+- jest.useRealTimers(): restore.
+- jest.getTimerCount(), jest.clearAllTimers().
+EXAMPLE:
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    test("debounce calls once after 300ms", () => {
+      const fn = jest.fn();
+      const debounced = debounce(fn, 300);
+      debounced("a"); debounced("b"); debounced("c");
+      expect(fn).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(300);
+      expect(fn).toHaveBeenCalledTimes(1);
+      expect(fn).toHaveBeenCalledWith("c");
+    });
+
+    test("greets based on time", () => {
+      jest.setSystemTime(new Date("2027-01-15T09:00:00"));
+      expect(getGreeting()).toBe("Good morning");
+    });
+With user-event + fake timers: userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).
+
+
+==============================================================================
+SECTION 5: MOCKING
+==============================================================================
+
+------------------------------------------------------------------------------
+Q22. [Basic] What is mocking? Why do we mock? What are mocks, stubs, spies and fakes?
+ANSWER:
+Mocking replaces a real dependency with a controlled fake, so the test is fast, isolated and deterministic (no real network, database, timers, randomness, or third-party SDKs).
+- Spy: watches calls to a real function (arguments, call count) and may keep the real implementation.
+- Stub: a fake that returns a fixed value.
+- Mock: a fake with pre-programmed behaviour AND expectations about how it is called.
+- Fake: a simplified working implementation (in-memory database, MSW handlers).
+In Jest, jest.fn() covers all of these in practice.
+Analogy: a crash-test dummy instead of a real person: same shape, safe, and you can measure exactly what happened.
+Do not over-mock: mocking everything tests your mocks, not your app. Mock at the boundaries (network, time, browser APIs).
+
+
+------------------------------------------------------------------------------
+Q23. [Basic] What is jest.fn()? What can you do with a mock function?
+ANSWER:
+jest.fn() creates a mock function that records every call. You can give it an implementation or return values.
+- mockReturnValue(v) / mockReturnValueOnce(v)
+- mockResolvedValue(v) / mockResolvedValueOnce(v) (returns Promise.resolve(v))
+- mockRejectedValue(err) / mockRejectedValueOnce(err)
+- mockImplementation(fn) / mockImplementationOnce(fn)
+- mockName("name") for clearer error messages.
+- .mock.calls (array of argument arrays), .mock.results, .mock.instances, .mock.contexts, .mock.lastCall.
+EXAMPLE:
+    const onClick = jest.fn();
+    button.addEventListener("click", onClick);
+    button.click();
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    const getPrice = jest.fn().mockReturnValueOnce(100).mockReturnValueOnce(200).mockReturnValue(0);
+    getPrice(); getPrice(); getPrice();     // 100, 200, 0
+
+    const fetchUser = jest.fn().mockResolvedValue({ id: 1, name: "Sam" });
+    await fetchUser(1);
+    expect(fetchUser).toHaveBeenCalledWith(1);
+    expect(fetchUser.mock.calls[0][0]).toBe(1);
+
+
+------------------------------------------------------------------------------
+Q24. [Intermediate] What is jest.spyOn()? How is it different from jest.fn() and jest.mock()?
+ANSWER:
+- jest.fn(): a brand-new standalone mock function (pass it as a prop/callback).
+- jest.spyOn(object, "method"): wraps an EXISTING method on an object; by default it still CALLS the real implementation while tracking calls. You can override with mockImplementation/mockReturnValue and restore the original with mockRestore().
+- jest.mock("module"): replaces a whole MODULE (all its exports) for the test file.
+EXAMPLE:
+    const spy = jest.spyOn(console, "error").mockImplementation(() => {});   // silence + track
+    doSomethingThatLogsError();
+    expect(spy).toHaveBeenCalledWith(expect.stringContaining("failed"));
+    spy.mockRestore();
+
+    jest.spyOn(Math, "random").mockReturnValue(0.5);
+    jest.spyOn(window, "fetch").mockResolvedValue(new Response(JSON.stringify({ ok: true })));
+    jest.spyOn(Storage.prototype, "setItem");                                // localStorage
+    // getters
+    jest.spyOn(obj, "value", "get").mockReturnValue(42);
+Jest 30 supports "using" for automatic restore: using spy = jest.spyOn(console, "warn");
+
+
+------------------------------------------------------------------------------
+Q25. [Intermediate] What is the difference between mockClear, mockReset and mockRestore? (and clearAllMocks, resetAllMocks, restoreAllMocks)
+ANSWER:
+- mockClear(): clears recorded calls/results (mock.calls = []), KEEPS the implementation.
+- mockReset(): mockClear + removes implementations/return values (returns undefined).
+- mockRestore(): mockReset + restores the ORIGINAL implementation (only meaningful for jest.spyOn / replaced properties).
+- jest.clearAllMocks(), jest.resetAllMocks(), jest.restoreAllMocks(): same for all mocks.
+- Config: clearMocks: true, resetMocks: true, restoreMocks: true apply automatically before each test.
+Why it matters: without clearing, call counts leak from one test into the next and tests depend on order.
+EXAMPLE:
+    afterEach(() => { jest.clearAllMocks(); });
+    // or in jest.config:  clearMocks: true, restoreMocks: true
+
+
+------------------------------------------------------------------------------
+Q26. [Intermediate] How does jest.mock() work? Explain automock, factory and hoisting.
+ANSWER:
+jest.mock("path") replaces a module in the test file:
+- Automock (no factory): every exported function becomes jest.fn() returning undefined; classes are mocked too.
+- Factory: jest.mock("path", () => ({ ... })) returns exactly what the module should export.
+- HOISTING: babel-jest/SWC move jest.mock calls to the TOP of the file (above imports), so the mock is in place before the module is imported. Because of this, a factory cannot use variables from the outer scope, EXCEPT ones whose names start with "mock" (allowed, but they must be initialised before use) or imports done inside the factory.
+- jest.requireActual("path"): get the real module to keep some exports real (partial mock).
+- Use jest.mocked(fn) (TypeScript) to get mock types.
+EXAMPLE:
+    // api.ts exports getUser, getPosts
+    import { getUser } from "./api";
+    jest.mock("./api");                                   // automock
+    const mockedGetUser = jest.mocked(getUser);
+    mockedGetUser.mockResolvedValue({ id: 1, name: "Sam" });
+
+    // factory + partial mock
+    jest.mock("./utils", () => ({
+      ...jest.requireActual("./utils"),
+      formatDate: jest.fn(() => "15 Jan 2027"),
+    }));
+
+    // default export with ES modules
+    jest.mock("./logger", () => ({ __esModule: true, default: jest.fn(), level: "info" }));
+
+
+------------------------------------------------------------------------------
+Q27. [Intermediate] How do you mock a module differently in different tests?
+ANSWER:
+Mock once at the top, then change the implementation per test with mockReturnValue/mockImplementation inside each test or beforeEach. For a fresh module instance (module-level state), use jest.resetModules() + jest.isolateModules() or require inside the test. jest.doMock is the non-hoisted version of jest.mock (use before requiring the module).
+EXAMPLE:
+    import { useFeatureFlag } from "@/lib/flags";
+    jest.mock("@/lib/flags");
+    const mockFlag = jest.mocked(useFeatureFlag);
+
+    test("shows new checkout when flag on", () => {
+      mockFlag.mockReturnValue(true);
+      render(<Checkout />);
+      expect(screen.getByText(/new checkout/i)).toBeInTheDocument();
+    });
+    test("shows old checkout when flag off", () => {
+      mockFlag.mockReturnValue(false);
+      render(<Checkout />);
+      expect(screen.getByText(/classic checkout/i)).toBeInTheDocument();
+    });
+
+    test("reads env at import time", () => {
+      jest.isolateModules(() => {
+        process.env.API_URL = "https://test";
+        const { config } = require("./config");
+        expect(config.apiUrl).toBe("https://test");
+      });
+    });
+
+
+------------------------------------------------------------------------------
+Q28. [Intermediate] What are manual mocks (__mocks__ folder)?
+ANSWER:
+A file in a __mocks__ directory adjacent to the module provides a reusable mock implementation.
+- User modules: src/api/__mocks__/client.ts is used when a test calls jest.mock("./client").
+- node_modules packages: put __mocks__/axios.ts next to node_modules (project root, or roots); it is used AUTOMATICALLY for node packages (except Node core modules like fs, which still need jest.mock("fs")).
+EXAMPLE:
+    // __mocks__/axios.ts
+    const axios = { get: jest.fn(), post: jest.fn(), create: jest.fn(() => axios) };
+    export default axios;
+    // test
+    import axios from "axios";
+    jest.mocked(axios.get).mockResolvedValue({ data: [{ id: 1 }] });
+
+
+------------------------------------------------------------------------------
+Q29. [Intermediate] How do you mock API calls? fetch mocks vs axios mocks vs MSW?
+ANSWER:
+Options:
+1. Mock the function that calls the API (jest.mock("./api")): simple but skips your fetch logic.
+2. Mock global fetch (jest.spyOn(global, "fetch") or jest-fetch-mock) or axios (jest.mock("axios")): tied to the HTTP library (switching libraries breaks tests).
+3. MSW (Mock Service Worker): intercepts requests at the NETWORK level and returns mock responses. Your real fetch/axios/RTK Query/React Query code runs. Recommended by Testing Library and Redux docs; the same handlers work in tests, Storybook and the browser during development.
+EXAMPLE (MSW v2):
+    // mocks/handlers.ts
+    import { http, HttpResponse } from "msw";
+    export const handlers = [
+      http.get("/api/users", () => HttpResponse.json([{ id: 1, name: "Sam" }])),
+      http.post("/api/login", async ({ request }) => {
+        const body = (await request.json()) as { email: string };
+        return body.email === "bad@x.com"
+          ? HttpResponse.json({ message: "Invalid" }, { status: 401 })
+          : HttpResponse.json({ token: "abc" });
+      }),
+    ];
+    // mocks/server.ts
+    import { setupServer } from "msw/node";
+    export const server = setupServer(...handlers);
+    // jest.setup.ts
+    beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+    afterEach(() => server.resetHandlers());
+    afterAll(() => server.close());
+    // override in a single test
+    server.use(http.get("/api/users", () => HttpResponse.json({ message: "boom" }, { status: 500 })));
+Note: MSW v2 in Jest's jsdom environment may need polyfills for fetch/TextEncoder/streams, or the jest-fixed-jsdom environment.
+
+
+------------------------------------------------------------------------------
+Q30. [Intermediate] How do you mock browser APIs not available in jsdom? (matchMedia, IntersectionObserver, ResizeObserver, scrollTo, localStorage)
+ANSWER:
+jsdom implements much of the DOM but NOT layout or some APIs: window.matchMedia, IntersectionObserver, ResizeObserver, scrollTo/scrollIntoView, canvas, layout values (getBoundingClientRect returns zeros), HTMLDialogElement.showModal (in older jsdom), etc. Add mocks in a setup file. localStorage/sessionStorage exist in jsdom (spy on Storage.prototype).
+EXAMPLE:
+    // jest.setup.ts
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      value: jest.fn().mockImplementation((query: string) => ({
+        matches: false, media: query, onchange: null,
+        addEventListener: jest.fn(), removeEventListener: jest.fn(),
+        addListener: jest.fn(), removeListener: jest.fn(), dispatchEvent: jest.fn(),
+      })),
+    });
+    class IO { observe = jest.fn(); unobserve = jest.fn(); disconnect = jest.fn(); takeRecords = jest.fn(); root = null; rootMargin = ""; thresholds = []; }
+    window.IntersectionObserver = IO as unknown as typeof IntersectionObserver;
+    window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+    window.scrollTo = jest.fn();
+    Element.prototype.scrollIntoView = jest.fn();
+
+
+------------------------------------------------------------------------------
+Q31. [Intermediate] How do you mock environment variables, Date, Math.random and window.location?
+ANSWER:
+EXAMPLE:
+    // env vars: save and restore
+    const OLD_ENV = process.env;
+    beforeEach(() => { jest.resetModules(); process.env = { ...OLD_ENV, NEXT_PUBLIC_API_URL: "https://test.api" }; });
+    afterAll(() => { process.env = OLD_ENV; });
+
+    // Date
+    jest.useFakeTimers().setSystemTime(new Date("2027-01-01"));
+
+    // random / uuid
+    jest.spyOn(Math, "random").mockReturnValue(0.42);
+    jest.spyOn(crypto, "randomUUID").mockReturnValue("123e4567-e89b-12d3-a456-426614174000");
+
+    // window.location (read-only in jsdom): change the URL with history
+    window.history.pushState({}, "", "/products?page=2");
+    expect(window.location.search).toBe("?page=2");
+
+
+------------------------------------------------------------------------------
+Q32. [Intermediate] How do you mock CSS, images, SVG and other non-JS files?
+ANSWER:
+Jest only understands JavaScript. Map other files with moduleNameMapper (or transforms). next/jest does this automatically for CSS, CSS Modules, images and fonts.
+EXAMPLE:
+    moduleNameMapper: {
+      "\\.module\\.(css|scss)$": "identity-obj-proxy",   // styles.button -> "button"
+      "\\.(css|scss)$": "<rootDir>/__mocks__/styleMock.js",   // module.exports = {};
+      "\\.(png|jpg|jpeg|gif|webp|avif)$": "<rootDir>/__mocks__/fileMock.js",   // module.exports = "test-file-stub";
+      "\\.svg$": "<rootDir>/__mocks__/svgMock.tsx",
+    }
+
+
+------------------------------------------------------------------------------
+Q33. [Intermediate] How do you mock a class or a default export? How do you mock only one method of a class?
+ANSWER:
+EXAMPLE:
+    // automock a class: constructor and all methods become mocks
+    import { PaymentService } from "./PaymentService";
+    jest.mock("./PaymentService");
+    const MockedService = jest.mocked(PaymentService);
+    test("charges", () => {
+      new Checkout().pay(100);
+      const instance = MockedService.mock.instances[0];
+      expect(instance.charge).toHaveBeenCalledWith(100);
+    });
+
+    // factory with custom implementation
+    const mockCharge = jest.fn().mockResolvedValue({ ok: true });
+    jest.mock("./PaymentService", () => ({
+      PaymentService: jest.fn().mockImplementation(() => ({ charge: mockCharge })),
+    }));
+
+    // one method only
+    jest.spyOn(PaymentService.prototype, "charge").mockResolvedValue({ ok: true });
+
+
+==============================================================================
+SECTION 6: SNAPSHOT TESTING AND COVERAGE
+==============================================================================
+
+------------------------------------------------------------------------------
+Q34. [Basic] What is snapshot testing? When is it useful and when is it harmful?
+ANSWER:
+A snapshot test saves the serialized output (rendered HTML, objects) to a .snap file on the first run. Later runs compare against it; any difference fails the test until you either fix the bug or update the snapshot (jest -u, or press "u" in watch mode).
+Useful for: small, stable outputs (serialized data, error messages, small components, generated config), catching unexpected changes.
+Harmful when: snapshots are huge (nobody reviews them), change often (developers blindly press -u), or replace real assertions about behaviour. They test structure, not correctness.
+Inline snapshots (toMatchInlineSnapshot) store the value inside the test file: easier to review. Property matchers handle dynamic values.
+EXAMPLE:
+    test("renders badge", () => {
+      const { container } = render(<Badge status="success" />);
+      expect(container.firstChild).toMatchSnapshot();
+    });
+    test("formats user", () => {
+      expect(formatUser(user)).toMatchInlineSnapshot(`"Sam (admin)"`);
+    });
+    expect(createUser()).toMatchSnapshot({ id: expect.any(String), createdAt: expect.any(Date) });
+Commit .snap files to git and review them in pull requests. CI uses --ci so missing snapshots fail instead of being written.
+
+
+------------------------------------------------------------------------------
+Q35. [Intermediate] What is code coverage? Explain statements, branches, functions and lines. Is 100% coverage the goal?
+ANSWER:
+Coverage (jest --coverage) measures which code ran during tests:
+- Statements: % of statements executed.
+- Branches: % of if/else, ternary, switch, &&, ?? paths taken (the most revealing metric).
+- Functions: % of functions called.
+- Lines: % of lines executed.
+Reports: text summary in the terminal, HTML report (coverage/lcov-report/index.html), lcov for CI tools (Codecov, SonarQube).
+Config: collectCoverageFrom (include files never imported by tests), coverageThreshold (fail the build below a %), coveragePathIgnorePatterns, coverageProvider: "v8" (faster) or "babel".
+100% is NOT the goal: coverage shows code that RAN, not that it was checked correctly (a test without assertions still adds coverage). Aim for meaningful coverage (often 70-90%) on critical logic, and focus on important user flows. Use coverage to find untested areas, not as a vanity number.
+EXAMPLE:
+    /* istanbul ignore next */   // exclude a block (use rarely)
+
+
+==============================================================================
+SECTION 7: REACT TESTING LIBRARY
+==============================================================================
+
+------------------------------------------------------------------------------
+Q36. [Basic] What is React Testing Library (RTL)? How is it different from Enzyme?
+ANSWER:
+RTL (@testing-library/react) renders React components into jsdom and gives queries to find elements the way USERS do (by role, label, text). It deliberately does NOT expose component internals (state, props, instances). Jest is the runner/assertions; RTL is the rendering/query utility; they work together.
+Enzyme tested implementation details (shallow rendering, wrapper.state(), instance methods) and is no longer maintained (no official React 18/19 adapter). RTL is the standard today (and recommended in React docs, create-next-app examples).
+Related packages: @testing-library/jest-dom (DOM matchers), @testing-library/user-event (realistic interactions), @testing-library/dom (framework-agnostic core).
+EXAMPLE:
+    import { render, screen } from "@testing-library/react";
+    import userEvent from "@testing-library/user-event";
+    test("increments counter", async () => {
+      const user = userEvent.setup();
+      render(<Counter />);
+      await user.click(screen.getByRole("button", { name: /increment/i }));
+      expect(screen.getByText("Count: 1")).toBeInTheDocument();
+    });
+
+
+------------------------------------------------------------------------------
+Q37. [Basic] Explain the query types: getBy, queryBy, findBy (and the All variants).
+ANSWER:
+- getBy...: returns the element; THROWS if not found (or if more than one). Use when the element should be there.
+- queryBy...: returns null if not found (no throw). Use ONLY to assert something is NOT present.
+- findBy...: returns a PROMISE; retries until the element appears (default timeout 1000 ms). Use for elements that appear asynchronously (after a fetch). Equivalent to waitFor + getBy.
+- getAllBy / queryAllBy / findAllBy: return arrays for multiple matches.
+EXAMPLE:
+    screen.getByRole("heading", { name: "Profile" });
+    expect(screen.queryByText(/error/i)).not.toBeInTheDocument();
+    expect(await screen.findByText("Sam")).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+
+
+------------------------------------------------------------------------------
+Q38. [Basic] What is the recommended query priority in RTL? Why getByRole first?
+ANSWER:
+Priority (most to least preferred):
+1. Accessible to everyone: getByRole (with name option), getByLabelText, getByPlaceholderText, getByText, getByDisplayValue.
+2. Semantic: getByAltText, getByTitle.
+3. Test IDs: getByTestId (last resort, for elements with no accessible way to find them).
+getByRole is best because it matches how assistive technology sees the page (role + accessible name), so the test also checks accessibility. If you cannot find an element by role, it may be inaccessible to screen reader users.
+EXAMPLE:
+    screen.getByRole("button", { name: /submit/i });
+    screen.getByRole("textbox", { name: /email/i });         // input with <label>Email</label>
+    screen.getByRole("checkbox", { name: /remember me/i });
+    screen.getByRole("link", { name: "Home" });
+    screen.getByRole("heading", { level: 1 });
+    screen.getByLabelText("Password");
+    screen.getByTestId("chart-canvas");                      // last resort (data-testid="chart-canvas")
+Debug helpers: screen.debug(), screen.logTestingPlaygroundURL(), logRoles(container).
+
+
+------------------------------------------------------------------------------
+Q39. [Basic] Why use screen instead of destructuring queries from render?
+ANSWER:
+screen is bound to document.body, so you do not need to keep destructuring queries from render or update them when the component changes. Recommended by RTL maintainers for readability. render still returns useful things: rerender, unmount, container, asFragment.
+EXAMPLE:
+    const { rerender, unmount } = render(<Greeting name="Sam" />);
+    expect(screen.getByText("Hello Sam")).toBeInTheDocument();
+    rerender(<Greeting name="Alex" />);
+    expect(screen.getByText("Hello Alex")).toBeInTheDocument();
+    unmount();
+
+
+------------------------------------------------------------------------------
+Q40. [Intermediate] userEvent vs fireEvent: what is the difference?
+ANSWER:
+- fireEvent dispatches a SINGLE DOM event (fireEvent.click, fireEvent.change). Low-level, not realistic (e.g. a click without hover/mousedown/focus; change without keydown/keyup; it does not check if the element is disabled or hidden).
+- userEvent (v14) simulates full USER interactions: typing fires keydown/keypress/input/keyup for each character, clicking fires pointer events + focus, respects disabled elements and pointer-events: none, handles tab focus, selection, clipboard, file upload.
+v14 API: create a user with userEvent.setup() (before render), and AWAIT every interaction.
+Use userEvent by default; fireEvent only for events userEvent does not support (e.g. scroll, custom events).
+EXAMPLE:
+    const user = userEvent.setup();
+    render(<LoginForm onSubmit={onSubmit} />);
+    await user.type(screen.getByLabelText(/email/i), "sam@x.com");
+    await user.type(screen.getByLabelText(/password/i), "secret123");
+    await user.click(screen.getByRole("button", { name: /sign in/i }));
+    expect(onSubmit).toHaveBeenCalledWith({ email: "sam@x.com", password: "secret123" });
+    // others: user.clear(el), user.selectOptions(select, "in"), user.upload(input, file), user.keyboard("{Enter}"), user.tab(), user.hover(el), user.dblClick(el)
+    fireEvent.scroll(window, { target: { scrollY: 500 } });
+
+
+------------------------------------------------------------------------------
+Q41. [Basic] What is jest-dom? Name its common matchers.
+ANSWER:
+@testing-library/jest-dom adds DOM-specific matchers that make assertions readable and give clear error messages. Import once in the setup file: import "@testing-library/jest-dom".
+Common: toBeInTheDocument, toBeVisible, toBeDisabled / toBeEnabled, toHaveTextContent, toHaveValue, toHaveDisplayValue, toBeChecked, toHaveAttribute, toHaveClass, toHaveStyle, toHaveFocus, toBeRequired, toBeInvalid / toBeValid, toHaveAccessibleName, toHaveAccessibleDescription, toBeEmptyDOMElement, toContainElement, toHaveFormValues, toBePartiallyChecked, toHaveRole.
+EXAMPLE:
+    expect(screen.getByRole("button", { name: /save/i })).toBeDisabled();
+    expect(screen.getByLabelText(/email/i)).toHaveValue("sam@x.com");
+    expect(screen.getByRole("alert")).toHaveTextContent(/invalid email/i);
+    expect(screen.getByRole("link", { name: "Docs" })).toHaveAttribute("href", "/docs");
+    expect(screen.getByLabelText(/search/i)).toHaveFocus();
+
+
+------------------------------------------------------------------------------
+Q42. [Intermediate] How do you test async UI (loading, data appears, errors)? waitFor vs findBy?
+ANSWER:
+- findBy*: wait for an element to APPEAR (cleanest).
+- waitFor(callback): retry an assertion until it passes or times out (e.g. waiting for a mock to be called, or an element to change). Put only ONE assertion inside, no side effects (no clicks) inside waitFor.
+- waitForElementToBeRemoved(element or callback): wait for a loader to disappear.
+EXAMPLE:
+    test("loads and shows users", async () => {
+      render(<UserList />);
+      expect(screen.getByText(/loading/i)).toBeInTheDocument();
+      expect(await screen.findByText("Sam")).toBeInTheDocument();      // MSW returns [{ name: "Sam" }]
+      expect(screen.queryByText(/loading/i)).not.toBeInTheDocument();
+    });
+
+    test("shows error on failure", async () => {
+      server.use(http.get("/api/users", () => new HttpResponse(null, { status: 500 })));
+      render(<UserList />);
+      expect(await screen.findByRole("alert")).toHaveTextContent(/something went wrong/i);
+    });
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    await waitForElementToBeRemoved(() => screen.queryByText(/loading/i));
+
+
+------------------------------------------------------------------------------
+Q43. [Intermediate] What is act() and what does the "not wrapped in act(...)" warning mean?
+ANSWER:
+act() makes sure all React updates (state changes, effects) caused by an action are processed and applied to the DOM before you assert, just like in the browser. RTL's render, userEvent, fireEvent, findBy and waitFor already wrap things in act, so you rarely call it yourself.
+The warning means a state update happened OUTSIDE act, usually AFTER your test finished asserting: e.g. a fetch resolved and set state after the test ended. It signals that the test does not wait for something the user would see.
+Fix: wait for the final UI state (await findBy / waitFor), await userEvent calls, flush fake timers inside act, or mock/clean up the async work. Avoid wrapping things in act just to silence the warning.
+EXAMPLE:
+    // BAD: test ends before data loads -> act warning
+    test("renders", () => { render(<Profile />); expect(screen.getByText(/loading/)).toBeInTheDocument(); });
+    // GOOD
+    test("renders", async () => { render(<Profile />); expect(await screen.findByText("Sam")).toBeInTheDocument(); });
+    // with fake timers
+    act(() => { jest.advanceTimersByTime(1000); });
+
+
+==============================================================================
+SECTION 8: TESTING COMPONENTS, HOOKS AND STATE
+==============================================================================
+
+------------------------------------------------------------------------------
+Q44. [Intermediate] How do you test a form with validation and submission?
+ANSWER:
+Test like a user: type into labelled fields, submit, check error messages and the submitted data/API call. Do not inspect form library internals.
+EXAMPLE:
+    test("shows errors and submits valid data", async () => {
+      const user = userEvent.setup();
+      const onSubmit = jest.fn();
+      render(<SignupForm onSubmit={onSubmit} />);
+
+      await user.click(screen.getByRole("button", { name: /create account/i }));
+      expect(await screen.findByText(/email is required/i)).toBeInTheDocument();
+      expect(onSubmit).not.toHaveBeenCalled();
+
+      await user.type(screen.getByLabelText(/email/i), "sam@x.com");
+      await user.type(screen.getByLabelText(/password/i), "Str0ngPass!");
+      await user.click(screen.getByRole("checkbox", { name: /accept terms/i }));
+      await user.click(screen.getByRole("button", { name: /create account/i }));
+
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ email: "sam@x.com", acceptTerms: true })
+      ));
+    });
+
+
+------------------------------------------------------------------------------
+Q45. [Intermediate] How do you test custom hooks? (renderHook)
+ANSWER:
+Use renderHook from @testing-library/react (the old @testing-library/react-hooks package is deprecated). It renders the hook inside a test component and returns result.current. Wrap state updates in act. Pass a wrapper for providers. Often it is better to test a hook THROUGH a component that uses it; use renderHook for reusable hooks with logic.
+EXAMPLE:
+    import { renderHook, act, waitFor } from "@testing-library/react";
+
+    test("useCounter increments", () => {
+      const { result } = renderHook(() => useCounter(5));
+      expect(result.current.count).toBe(5);
+      act(() => result.current.increment());
+      expect(result.current.count).toBe(6);
+    });
+
+    test("useDebounce updates after delay", () => {
+      jest.useFakeTimers();
+      const { result, rerender } = renderHook(({ value }) => useDebounce(value, 300), { initialProps: { value: "a" } });
+      rerender({ value: "ab" });
+      expect(result.current).toBe("a");
+      act(() => { jest.advanceTimersByTime(300); });
+      expect(result.current).toBe("ab");
+      jest.useRealTimers();
+    });
+
+    test("useUser fetches", async () => {
+      const { result } = renderHook(() => useUser(1), { wrapper: QueryWrapper });
+      await waitFor(() => expect(result.current.data?.name).toBe("Sam"));
+    });
+
+
+------------------------------------------------------------------------------
+Q46. [Intermediate] How do you test components that use Context, Redux, React Query or a Router? (custom render)
+ANSWER:
+Create a custom render function that wraps the UI with all needed providers, using FRESH instances for each test (new store, new QueryClient) so state does not leak between tests. Re-export everything from RTL so tests import from one place.
+EXAMPLE:
+    // test-utils.tsx
+    import { render, type RenderOptions } from "@testing-library/react";
+    import { Provider } from "react-redux";
+    import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+    import { makeStore, type RootState } from "@/lib/store";
+
+    type Options = Omit<RenderOptions, "wrapper"> & { preloadedState?: Partial<RootState> };
+    export function renderWithProviders(ui: React.ReactElement, { preloadedState, ...options }: Options = {}) {
+      const store = makeStore(preloadedState);
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });   // no retries in tests
+      function Wrapper({ children }: { children: React.ReactNode }) {
+        return (
+          <Provider store={store}>
+            <QueryClientProvider client={queryClient}>
+              <ThemeProvider theme="light">{children}</ThemeProvider>
+            </QueryClientProvider>
+          </Provider>
+        );
+      }
+      return { store, queryClient, ...render(ui, { wrapper: Wrapper, ...options }) };
+    }
+    export * from "@testing-library/react";
+
+    // test
+    const { store } = renderWithProviders(<CartBadge />, { preloadedState: { cart: { items: [{ id: "1", qty: 2 }] } } });
+    expect(screen.getByText("2")).toBeInTheDocument();
+Key point: test Redux by rendering components with a real store (integration), not by asserting dispatched action objects.
+
+
+------------------------------------------------------------------------------
+Q47. [Intermediate] How do you test a component that calls a callback prop, conditional rendering and lists?
+ANSWER:
+EXAMPLE:
+    test("calls onDelete with id", async () => {
+      const user = userEvent.setup();
+      const onDelete = jest.fn();
+      render(<TodoItem todo={{ id: "7", title: "Read" }} onDelete={onDelete} />);
+      await user.click(screen.getByRole("button", { name: /delete read/i }));
+      expect(onDelete).toHaveBeenCalledWith("7");
+    });
+
+    test("shows empty state", () => {
+      render(<TodoList todos={[]} />);
+      expect(screen.getByText(/no todos yet/i)).toBeInTheDocument();
+      expect(screen.queryByRole("list")).not.toBeInTheDocument();
+    });
+
+    test("renders all items", () => {
+      render(<TodoList todos={[{ id: "1", title: "A" }, { id: "2", title: "B" }]} />);
+      const items = screen.getAllByRole("listitem");
+      expect(items).toHaveLength(2);
+      expect(within(items[1]).getByText("B")).toBeInTheDocument();    // within: query inside an element
+    });
+
+
+------------------------------------------------------------------------------
+Q48. [Intermediate] How do you test modals, portals, dropdowns and accessibility?
+ANSWER:
+Portals render into document.body; screen queries document.body, so they are found normally. Query dialogs by role "dialog" and their name. Check focus and keyboard behaviour (Escape closes, Tab trap). For automated a11y checks use jest-axe.
+EXAMPLE:
+    test("opens and closes dialog", async () => {
+      const user = userEvent.setup();
+      render(<DeleteButton />);
+      await user.click(screen.getByRole("button", { name: /delete/i }));
+      const dialog = screen.getByRole("dialog", { name: /are you sure/i });
+      expect(dialog).toBeInTheDocument();
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    import { axe, toHaveNoViolations } from "jest-axe";
+    expect.extend(toHaveNoViolations);
+    test("has no a11y violations", async () => {
+      const { container } = render(<LoginForm />);
+      expect(await axe(container)).toHaveNoViolations();
+    });
+Note: jsdom has no layout/CSS engine, so visual checks (overlap, real visibility through CSS files, animations) belong in E2E or visual tests.
+
+
+------------------------------------------------------------------------------
+Q49. [Intermediate] How do you test error boundaries and components that throw?
+ANSWER:
+Render a child that throws inside the boundary and assert the fallback UI. Silence the expected console.error to keep output clean.
+EXAMPLE:
+    const Bomb = () => { throw new Error("Boom"); };
+    test("shows fallback", () => {
+      jest.spyOn(console, "error").mockImplementation(() => {});
+      render(<ErrorBoundary fallback={<p>Something went wrong</p>}><Bomb /></ErrorBoundary>);
+      expect(screen.getByText(/something went wrong/i)).toBeInTheDocument();
+    });
+
+
+------------------------------------------------------------------------------
+Q50. [Intermediate] How do you test Redux slices, selectors and thunks?
+ANSWER:
+- Reducers and selectors are pure functions: call them directly with state and actions.
+- Thunks and components: use a real store and MSW (integration), check resulting state or UI.
+EXAMPLE:
+    test("cart reducer adds item", () => {
+      const state = cartReducer(undefined, itemAdded({ id: "1", name: "Pen", price: 10 }));
+      expect(state.items).toEqual([{ id: "1", name: "Pen", price: 10, qty: 1 }]);
+    });
+    test("selectCartTotal", () => {
+      const state = { cart: { items: [{ id: "1", price: 10, qty: 3 }] } } as RootState;
+      expect(selectCartTotal(state)).toBe(30);
+    });
+    test("fetchPosts thunk", async () => {
+      const store = makeStore();
+      await store.dispatch(fetchPosts(1));
+      expect(store.getState().posts.status).toBe("succeeded");
+    });
+
+
+==============================================================================
+SECTION 9: TESTING IN NEXT.JS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q51. [Intermediate] How do you set up Jest in a Next.js project? What does next/jest do?
+ANSWER:
+Next.js provides next/jest, which configures Jest automatically:
+- Uses the Next.js SWC compiler to transform TS/JSX (fast, no Babel config).
+- Auto-mocks CSS, CSS Modules, images and next/font.
+- Loads .env files (.env.test) into process.env.
+- Ignores node_modules and .next from transforms and test discovery.
+- Path aliases are NOT added automatically: map "@/*" from tsconfig paths in moduleNameMapper.
+- Applies next.config.js settings (e.g. experimental compiler options).
+EXAMPLE:
+    npm i -D jest jest-environment-jsdom @testing-library/react @testing-library/dom @testing-library/jest-dom @testing-library/user-event @types/jest ts-node
+
+    // jest.config.ts
+    import type { Config } from "jest";
+    import nextJest from "next/jest.js";
+    const createJestConfig = nextJest({ dir: "./" });     // path to the Next.js app
+    const config: Config = {
+      coverageProvider: "v8",
+      testEnvironment: "jsdom",
+      setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
+      moduleNameMapper: { "^@/(.*)$": "<rootDir>/src/$1" },
+    };
+    export default createJestConfig(config);           // async because it loads next.config
+
+    // jest.setup.ts
+    import "@testing-library/jest-dom";
+Per-file environment: add /** @jest-environment node */ at the top of files testing API routes or server utilities.
+
+
+------------------------------------------------------------------------------
+Q52. [Intermediate] How do you mock next/navigation (useRouter, usePathname, useSearchParams) and next/router?
+ANSWER:
+App Router hooks come from next/navigation and need the Next.js runtime, so mock them in tests.
+EXAMPLE:
+    const push = jest.fn();
+    jest.mock("next/navigation", () => ({
+      useRouter: () => ({ push, replace: jest.fn(), back: jest.fn(), refresh: jest.fn(), prefetch: jest.fn() }),
+      usePathname: () => "/products",
+      useSearchParams: () => new URLSearchParams("page=2"),
+      useParams: () => ({ slug: "shoes" }),
+      redirect: jest.fn(),
+      notFound: jest.fn(),
+    }));
+
+    test("navigates on click", async () => {
+      const user = userEvent.setup();
+      render(<ProductCard id="42" />);
+      await user.click(screen.getByRole("button", { name: /view/i }));
+      expect(push).toHaveBeenCalledWith("/products/42");
+    });
+Pages Router: mock next/router (or use the next-router-mock package, which supports both routers and memory routing).
+next/image and next/link usually work in Jest with next/jest; mock next/image if needed: jest.mock("next/image", () => ({ __esModule: true, default: (props: any) => <img {...props} /> })).
+
+
+------------------------------------------------------------------------------
+Q53. [Advanced] How do you test Server Components, Server Actions and Route Handlers in Next.js?
+ANSWER:
+- ASYNC Server Components: Jest/RTL do NOT fully support rendering async React Server Components (they need the RSC runtime). Next.js recommends E2E tests (Playwright/Cypress) for them. Synchronous server components can be rendered like normal components. A workaround for simple cases: await the component function and render the returned JSX (const jsx = await Page({ params: Promise.resolve({ slug: "x" }) }); render(jsx)) but it does not cover everything (Suspense, nested async children).
+- Best practice: keep data fetching and business logic in plain functions (lib/getProducts.ts) and unit test those; keep components thin.
+- Server Actions: they are async functions; unit test them by calling them directly with FormData in the node environment, mocking the database/revalidatePath/redirect/cookies.
+- Route Handlers: call the exported GET/POST functions with a Request/NextRequest in the node environment and assert the Response.
+EXAMPLE:
+    /** @jest-environment node */
+    import { GET } from "@/app/api/users/route";
+    test("GET /api/users returns users", async () => {
+      const res = await GET(new Request("http://localhost/api/users"));
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual(expect.arrayContaining([expect.objectContaining({ name: "Sam" })]));
+    });
+
+    jest.mock("next/cache", () => ({ revalidatePath: jest.fn() }));
+    jest.mock("@/lib/db", () => ({ db: { post: { create: jest.fn().mockResolvedValue({ id: 1 }) } } }));
+    test("createPost action", async () => {
+      const fd = new FormData(); fd.set("title", "Hello");
+      const result = await createPost({ ok: false }, fd);
+      expect(result.ok).toBe(true);
+      expect(revalidatePath).toHaveBeenCalledWith("/posts");
+    });
+
+
+------------------------------------------------------------------------------
+Q54. [Intermediate] Jest vs Vitest vs Playwright vs Cypress: when do you use which?
+ANSWER:
+- Jest: mature, huge ecosystem, default in many React/Next.js projects; uses CommonJS-first module system (ESM support still experimental, needs flags), transforms via Babel/SWC.
+- Vitest: Jest-compatible API (describe/it/expect/vi.fn), powered by Vite, native ESM and TypeScript, very fast watch mode, browser mode. Popular for Vite projects and new projects; Next.js docs also show a Vitest setup. Migration from Jest is mostly renaming jest.* to vi.*.
+- Playwright: E2E and component testing in REAL browsers (Chromium, Firefox, WebKit), auto-waiting, parallel, tracing, network mocking; recommended for async Server Components and full user flows.
+- Cypress: E2E and component testing with an interactive runner; great developer experience.
+- Storybook interaction/visual tests (with Chromatic) for UI states.
+Typical stack: Jest or Vitest + RTL + MSW for unit/integration, Playwright for E2E, TypeScript + ESLint for static checks.
+
+
+==============================================================================
+SECTION 10: ADVANCED JEST AND CONFIGURATION
+==============================================================================
+
+------------------------------------------------------------------------------
+Q55. [Intermediate] How do you use Jest with TypeScript? (babel-jest vs ts-jest vs @swc/jest, @types/jest)
+ANSWER:
+- babel-jest + @babel/preset-typescript: strips types, fast, NO type checking.
+- ts-jest: compiles with the TypeScript compiler and TYPE-CHECKS tests (slower; can use isolatedModules for speed).
+- @swc/jest / next/jest: SWC-based, very fast, no type checking.
+Run tsc --noEmit separately in CI for type errors.
+Types: install @types/jest (globals describe/expect typed) or import from @jest/globals explicitly. jest.config.ts needs ts-node to be read.
+Use jest.mocked(fn) for typed mocks and satisfies / typed factories for mock data.
+EXAMPLE:
+    import { describe, it, expect, jest } from "@jest/globals";
+    const mockedFetchUser = jest.mocked(fetchUser);
+    mockedFetchUser.mockResolvedValue({ id: 1, name: "Sam" });   // type-checked against the real return type
+
+
+------------------------------------------------------------------------------
+Q56. [Advanced] Why does Jest fail with "Cannot use import statement outside a module" or "SyntaxError: Unexpected token export"?
+ANSWER:
+Jest runs in Node with CommonJS by default and does NOT transform files in node_modules. If a dependency ships only ESM (export syntax), Jest cannot parse it.
+Fixes:
+1. Allow transforming that package: transformIgnorePatterns: ["/node_modules/(?!(nanoid|uuid|some-esm-lib)/)"] (with next/jest, extend its patterns carefully).
+2. Map the package to a CJS build or a mock with moduleNameMapper.
+3. Use Jest's experimental native ESM (node --experimental-vm-modules, "type": "module", jest.unstable_mockModule for mocking).
+4. Consider Vitest, which handles ESM natively.
+Similar error for your own files means the transform is not configured (missing babel/ts-jest/SWC config).
+
+
+------------------------------------------------------------------------------
+Q57. [Intermediate] What are test environments (node vs jsdom vs happy-dom)? Can you change them per file?
+ANSWER:
+- node (default since Jest 27): no DOM; for utilities, API logic, server code.
+- jsdom: simulated browser DOM (document, window, events); for React components. Install jest-environment-jsdom.
+- happy-dom: faster alternative DOM implementation (less complete).
+- Custom environments (jest-fixed-jsdom for MSW/fetch globals).
+Per file docblock at the top:
+    /** @jest-environment jsdom */
+    /** @jest-environment node */
+Options via testEnvironmentOptions (e.g. url: "http://localhost/").
+
+
+------------------------------------------------------------------------------
+Q58. [Intermediate] How does Jest run tests in parallel? How do you make tests isolated?
+ANSWER:
+Jest runs each TEST FILE in a separate worker process with its own module registry and environment (files run in parallel; tests inside a file run serially by default). So globals and module state do not leak between files, but DO leak between tests in the same file.
+Isolation practices:
+- Reset mocks (clearMocks/restoreMocks), reset modules when needed (jest.resetModules), clean up DOM (RTL auto-cleanup after each test), close servers.
+- Create fresh stores/QueryClients per test.
+- Avoid shared mutable variables; use beforeEach to build fresh data (factories).
+- Do not rely on test order.
+Use --runInBand when tests share external resources (a real database) or to debug.
+
+
+------------------------------------------------------------------------------
+Q59. [Intermediate] What causes flaky tests and how do you fix them?
+ANSWER:
+Causes: real timers/timeouts, network calls, randomness, dates/timezones, test order dependency, shared state, animations, not awaiting async work, race conditions, relying on DOM structure, CI resource limits.
+Fixes:
+- Fake timers and setSystemTime; mock Math.random/uuid; set TZ (e.g. process.env.TZ = "UTC" in globalSetup or the npm script "TZ=UTC jest").
+- Mock the network (MSW) with onUnhandledRequest: "error".
+- Await everything: findBy/waitFor, await user events.
+- Reset state between tests; no .only/order dependence.
+- Disable retries in React Query; increase timeouts only as a last resort.
+- Run tests in random order to discover dependencies (Jest 29.2+: --randomize).
+- Quarantine and fix rather than re-running until green.
+
+
+------------------------------------------------------------------------------
+Q60. [Intermediate] How do you debug a failing Jest test?
+ANSWER:
+1. Read the diff/error carefully; run only that test (test.only or -t "name").
+2. screen.debug() / prettyDOM to print the DOM; logRoles to see accessible roles; screen.logTestingPlaygroundURL() for query suggestions.
+3. console.log values (Jest shows them with file/line).
+4. Node debugger: node --inspect-brk node_modules/.bin/jest --runInBand, then Chrome DevTools (chrome://inspect) or VS Code's Jest/JavaScript Debug Terminal; add "debugger;" statements.
+5. --detectOpenHandles for tests that do not exit; --verbose; --no-cache if transforms seem stale (or jest --clearCache).
+6. Check mocks are reset and not leaking from other tests.
+
+
+------------------------------------------------------------------------------
+Q61. [Advanced] What are globalSetup, globalTeardown, setupFiles and setupFilesAfterEnv? What is the difference?
+ANSWER:
+- globalSetup / globalTeardown: run ONCE for the whole test run in a separate context (start a test database or Docker container, set TZ). Globals defined here are NOT available in tests (pass data via process.env or files).
+- setupFiles: run in EACH test file's environment BEFORE the test framework is installed (polyfills, env vars).
+- setupFilesAfterEnv: run in each test file AFTER the framework is installed, so expect, jest, beforeAll etc. are available (jest-dom, custom matchers, MSW lifecycle, global mocks).
+
+
+------------------------------------------------------------------------------
+Q62. [Advanced] How do you speed up a slow Jest test suite?
+ANSWER:
+- Use SWC (next/jest, @swc/jest) or babel instead of ts-jest type checking; type check separately.
+- Run related tests only (--onlyChanged, --findRelatedTests in pre-commit with lint-staged).
+- Shard across CI machines (--shard=1/4) and cache Jest's cache directory in CI.
+- Tune --maxWorkers (e.g. 50% locally, specific numbers in CI); use --runInBand only when necessary.
+- Avoid heavy global setup per file; lazy-import heavy modules; mock expensive dependencies (charts, maps, editors).
+- Prefer happy-dom where compatible, or node environment for non-DOM tests.
+- Reduce huge snapshot files; avoid unnecessary waitFor timeouts.
+- Use coverageProvider "v8".
+- Detect memory leaks with --logHeapUsage; consider workerIdleMemoryLimit.
+
+
+------------------------------------------------------------------------------
+Q63. [Intermediate] What are Jest projects and how are they used in monorepos?
+ANSWER:
+The projects option runs several Jest configurations in one command, for example a jsdom project for UI packages and a node project for API packages, or one per workspace package. Run a subset with --selectProjects.
+EXAMPLE:
+    const config: Config = {
+      projects: [
+        { displayName: "web", testEnvironment: "jsdom", testMatch: ["<rootDir>/apps/web/**/*.test.tsx"] },
+        { displayName: "api", testEnvironment: "node", testMatch: ["<rootDir>/apps/api/**/*.test.ts"] },
+      ],
+    };
+Turborepo/Nx run each package's test script and cache results.
+
+
+------------------------------------------------------------------------------
+Q64. [Intermediate] How do you integrate Jest into CI/CD and pre-commit hooks?
+ANSWER:
+- CI script: jest --ci --coverage --maxWorkers=50% (fail on threshold), upload coverage (Codecov), publish JUnit reports (jest-junit) for test dashboards.
+- Run on every pull request; block merging on failures (GitHub Actions/GitLab CI).
+- Pre-commit with Husky + lint-staged: jest --bail --findRelatedTests <staged files>.
+- Separate fast unit/integration jobs from slower E2E jobs; shard large suites.
+EXAMPLE (GitHub Actions step):
+    - run: npm ci
+    - run: npx tsc --noEmit
+    - run: npx jest --ci --coverage --shard=${{ matrix.shard }}/3
+
+
+------------------------------------------------------------------------------
+Q65. [Intermediate] What is new in Jest 30 (2025)?
+ANSWER:
+Highlights (check the release notes for details):
+- Dropped support for old Node versions (14, 16, 19, 21) and older TypeScript (minimum 5.4); upgraded to jsdom 26.
+- Removed long-deprecated alias matchers (toBeCalled, toBeCalledWith, toReturn, toThrowError, lastCalledWith, nthCalledWith...) -> use toHaveBeenCalled, toHaveBeenCalledWith, toHaveReturned, toThrow, toHaveBeenLastCalledWith, toHaveBeenNthCalledWith.
+- Faster startup and lower memory use; better ESM support; support for .mts/.cts files.
+- New: expect.arrayOf, jest.spyOn with "using" (auto restore via Symbol.dispose), test.each placeholders improvements, unrs-resolver for faster module resolution.
+- Some behaviour changes (e.g. jest.mock is case-sensitive for paths; snapshots of errors include cause).
+
+
+==============================================================================
+SECTION 11: SCENARIO AND CODING QUESTIONS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q66. [Intermediate] Write tests for a utility function with edge cases (formatCurrency / isValidEmail).
+ANSWER:
+EXAMPLE:
+    // utils/formatCurrency.ts
+    export function formatCurrency(amount: number, currency = "INR", locale = "en-IN") {
+      if (!Number.isFinite(amount)) throw new TypeError("amount must be a finite number");
+      return new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount);
+    }
+    // utils/formatCurrency.test.ts
+    describe("formatCurrency", () => {
+      it.each([
+        [0, "INR", "en-IN"],
+        [1234.5, "INR", "en-IN"],
+        [-50, "USD", "en-US"],
+      ])("formats %p %s", (amount, currency, locale) => {
+        expect(formatCurrency(amount, currency, locale)).toMatchSnapshot();
+      });
+      it("uses USD format", () => { expect(formatCurrency(1234.5, "USD", "en-US")).toBe("$1,234.50"); });
+      it("throws for NaN and Infinity", () => {
+        expect(() => formatCurrency(NaN)).toThrow(TypeError);
+        expect(() => formatCurrency(Infinity)).toThrow("finite");
+      });
+    });
+Edge cases to think about: 0, negative, very large, decimals/rounding, null/undefined/NaN, empty string, unicode, boundaries (min/max), invalid types.
+
+
+------------------------------------------------------------------------------
+Q67. [Intermediate] Write a test for a component that fetches data on mount (loading, success, error) using MSW.
+ANSWER:
+EXAMPLE:
+    // UserList.tsx
+    export function UserList() {
+      const [state, setState] = useState<{ status: "loading" | "success" | "error"; users: User[] }>({ status: "loading", users: [] });
+      useEffect(() => {
+        fetch("/api/users")
+          .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+          .then(users => setState({ status: "success", users }))
+          .catch(() => setState({ status: "error", users: [] }));
+      }, []);
+      if (state.status === "loading") return <p>Loading...</p>;
+      if (state.status === "error") return <p role="alert">Failed to load users</p>;
+      return <ul>{state.users.map(u => <li key={u.id}>{u.name}</li>)}</ul>;
+    }
+
+    // UserList.test.tsx
+    test("renders users", async () => {
+      render(<UserList />);
+      expect(screen.getByText(/loading/i)).toBeInTheDocument();
+      const items = await screen.findAllByRole("listitem");
+      expect(items).toHaveLength(1);
+      expect(items[0]).toHaveTextContent("Sam");
+    });
+    test("renders error", async () => {
+      server.use(http.get("/api/users", () => new HttpResponse(null, { status: 500 })));
+      render(<UserList />);
+      expect(await screen.findByRole("alert")).toHaveTextContent(/failed/i);
+    });
+
+
+------------------------------------------------------------------------------
+Q68. [Intermediate] Write a test for a search input with debounce that calls an API.
+ANSWER:
+EXAMPLE:
+    test("searches after the user stops typing", async () => {
+      jest.useFakeTimers();
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      const onSearch = jest.fn();
+      render(<SearchBox onSearch={onSearch} delay={300} />);
+
+      await user.type(screen.getByRole("searchbox", { name: /search/i }), "jest");
+      expect(onSearch).not.toHaveBeenCalled();
+
+      act(() => { jest.advanceTimersByTime(300); });
+      expect(onSearch).toHaveBeenCalledTimes(1);
+      expect(onSearch).toHaveBeenCalledWith("jest");
+      jest.useRealTimers();
+    });
+
+
+------------------------------------------------------------------------------
+Q69. [Intermediate] Write a test for a login flow that redirects on success (Next.js router mocked).
+ANSWER:
+EXAMPLE:
+    const push = jest.fn();
+    jest.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
+    test("logs in and redirects to dashboard", async () => {
+      const user = userEvent.setup();
+      render(<LoginForm />);
+      await user.type(screen.getByLabelText(/email/i), "sam@x.com");
+      await user.type(screen.getByLabelText(/password/i), "secret123");
+      await user.click(screen.getByRole("button", { name: /sign in/i }));
+      await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
+    });
+
+    test("shows server error for invalid credentials", async () => {
+      server.use(http.post("/api/login", () => HttpResponse.json({ message: "Invalid credentials" }, { status: 401 })));
+      const user = userEvent.setup();
+      render(<LoginForm />);
+      await user.type(screen.getByLabelText(/email/i), "bad@x.com");
+      await user.type(screen.getByLabelText(/password/i), "wrong");
+      await user.click(screen.getByRole("button", { name: /sign in/i }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Invalid credentials");
+      expect(push).not.toHaveBeenCalled();
+    });
+
+
+------------------------------------------------------------------------------
+Q70. [Advanced] How would you design the testing strategy for a large Next.js application? (system design style)
+ANSWER:
+1. Static: TypeScript strict, ESLint (jsx-a11y, testing-library, jest plugins), Prettier.
+2. Unit tests: pure utilities, validation schemas (Zod), reducers/selectors, custom hooks with logic.
+3. Integration tests (most effort): components/pages with real providers, user-event, MSW for APIs; cover main states (loading, empty, error, success) and permissions.
+4. Server logic: route handlers, server actions and data-access functions tested in the node environment with mocked DB or a test database.
+5. E2E (Playwright): critical journeys (signup, login, checkout/payment, search) across browsers, including async Server Components, run on preview deployments.
+6. Visual regression (Storybook + Chromatic or Playwright screenshots) for the design system; accessibility checks (jest-axe, Playwright axe).
+7. Test data factories (fishery/faker) and shared MSW handlers reused in Storybook and dev.
+8. CI: run on every PR, sharding, coverage thresholds on critical modules, flaky test monitoring, fast pre-commit related tests.
+9. Guidelines: test behaviour not implementation, getByRole first, no snapshots for large trees, every bug fix adds a regression test.
+
+
+==============================================================================
+SECTION 12: TRICKY AND RAPID-FIRE QUESTIONS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q71. [Basic] What happens if you forget to await an async assertion or a userEvent call?
+ANSWER:
+The test may finish BEFORE the assertion runs, so it passes falsely, or a later state update causes "not wrapped in act" warnings and failures in unrelated tests. Always await promises, .resolves/.rejects, findBy, waitFor and userEvent calls. ESLint rules (jest/valid-expect, testing-library/await-async-queries, @typescript-eslint/no-floating-promises) catch this.
+
+
+------------------------------------------------------------------------------
+Q72. [Basic] What is the default test timeout and how do you change it?
+ANSWER:
+5 seconds per test. Change per test: test("slow", async () => {...}, 10000); per file: jest.setTimeout(10000); globally: testTimeout in config. A timeout usually means a promise never resolved (missing mock, unhandled request, real timers), so fix the cause rather than just raising the limit.
+
+
+------------------------------------------------------------------------------
+Q73. [Basic] Why use getByRole over getByTestId? When are test IDs acceptable?
+ANSWER:
+getByRole tests what users and assistive technology experience and fails if accessibility breaks; test IDs are invisible to users and couple tests to markup that users never see. Test IDs are acceptable for elements with no accessible role/text (charts, canvas, complex third-party widgets) or dynamic text where other queries are unreliable.
+
+
+------------------------------------------------------------------------------
+Q74. [Basic] What is the difference between toHaveBeenCalledWith and toHaveBeenLastCalledWith?
+ANSWER:
+toHaveBeenCalledWith passes if ANY call had those arguments; toHaveBeenLastCalledWith checks only the most recent call; toHaveBeenNthCalledWith(n, ...) checks a specific call (1-based). Combine with toHaveBeenCalledTimes to make expectations precise.
+
+
+------------------------------------------------------------------------------
+Q75. [Basic] What is the difference between jest.mock and jest.doMock?
+ANSWER:
+jest.mock is HOISTED to the top of the file (applies before imports). jest.doMock is NOT hoisted: it applies only to modules required AFTER it runs (use with jest.resetModules and require/dynamic import inside a test to mock differently per test).
+
+
+------------------------------------------------------------------------------
+Q76. [Intermediate] Should you test private functions or internal state?
+ANSWER:
+No. Test the public API (exported functions, rendered UI, returned values). If a private function is complex enough to need its own tests, extract it into its own module and export it. Testing internals makes tests brittle during refactors.
+
+
+------------------------------------------------------------------------------
+Q77. [Intermediate] Shallow rendering vs full rendering?
+ANSWER:
+Shallow rendering (Enzyme) renders one level and stubs child components; it hides integration bugs and tests implementation details. RTL always does full rendering (children included). Mock only heavy or external children (maps, charts, third-party embeds) with jest.mock when needed.
+
+
+------------------------------------------------------------------------------
+Q78. [Intermediate] Why do tests pass locally but fail in CI?
+ANSWER:
+Timezone/locale differences (Intl formats, dates), slower CI machines (timeouts, race conditions), different Node versions, missing environment variables, test order/shard differences, case-sensitive file systems (Linux CI vs macOS: import "./button" vs Button.tsx), unmocked network access, leftover snapshots written locally (--ci prevents new snapshots). Fix by pinning TZ/Node versions, mocking time/network, and running tests with --ci and --runInBand locally to reproduce.
+
+
+------------------------------------------------------------------------------
+Q79. [Intermediate] Unit vs integration test for a React component: where is the line?
+ANSWER:
+A unit test renders one component with mocked dependencies (callbacks, hooks) and checks its behaviour in isolation. An integration test renders a feature (form + validation + API call through MSW + state library) and checks the full user flow. Prefer integration tests for features, unit tests for reusable building blocks and complex logic.
+
+
+------------------------------------------------------------------------------
+Q80. [Intermediate] What are common Jest/RTL mistakes?
+ANSWER:
+1. Using fireEvent instead of userEvent; not awaiting userEvent.
+2. Using getBy to assert absence (throws) instead of queryBy.
+3. Wrapping everything in act or waitFor unnecessarily; putting side effects inside waitFor.
+4. Querying by class names/test IDs instead of roles/labels.
+5. Over-mocking (mocking the component under test's own modules) and testing mocks.
+6. Not resetting mocks/state between tests.
+7. Huge snapshots blindly updated.
+8. Testing implementation details (state, internal functions).
+9. Real timers and network calls (slow, flaky).
+10. Chasing 100% coverage instead of meaningful assertions.
+
+
+==============================================================================
+APPENDIX 1: QUICK REVISION: "DIFFERENCE BETWEEN" CHEAT SHEET
+==============================================================================
+
+- unit vs integration vs E2E ..... one unit isolated / units together / full app in a real browser
+- pyramid vs trophy .............. mostly unit tests vs mostly integration tests
+- test vs it ..................... aliases
+- describe vs test ............... group vs single test case
+- beforeAll vs beforeEach ........ once per block vs before every test
+- toBe vs toEqual vs toStrictEqual  identity / deep value / deep value + undefined props + types
+- toContain vs toContainEqual .... item by === vs item by deep equality
+- toEqual vs toMatchObject ....... exact deep match vs partial match
+- jest.fn vs spyOn vs jest.mock .. new mock fn / wrap existing method / replace whole module
+- mockClear vs mockReset vs mockRestore ... clear calls / + remove implementation / + restore original
+- mockReturnValue vs mockResolvedValue ... returns value vs returns Promise.resolve(value)
+- jest.mock vs jest.doMock ....... hoisted vs not hoisted
+- automock vs factory vs __mocks__ ... auto jest.fn exports / custom inline / reusable mock file
+- requireActual .................. keep real exports in a partial mock
+- getBy vs queryBy vs findBy ..... throw if missing / null if missing / async wait (Promise)
+- findBy vs waitFor .............. wait for element vs retry any assertion
+- userEvent vs fireEvent ......... realistic full interaction vs single DOM event
+- render vs renderHook ........... component vs hook
+- screen vs render result ........ global document.body queries vs container-bound helpers
+- act ............................ flush React updates before asserting
+- toMatchSnapshot vs toMatchInlineSnapshot ... .snap file vs stored in test file
+- statements vs branches coverage  lines run vs decision paths taken
+- jsdom vs node environment ...... browser DOM vs plain Node
+- setupFiles vs setupFilesAfterEnv vs globalSetup ... before framework / after framework / once per run
+- babel-jest vs ts-jest vs swc ... fast strip / type-checking / fastest strip
+- Jest vs Vitest ................. mature CJS-first vs Vite-powered ESM-native, same API
+- RTL vs Enzyme .................. user-centric queries vs implementation details (unmaintained)
+- MSW vs mocking fetch ........... network-level, library-agnostic vs tied to one HTTP client
+
+
+==============================================================================
+APPENDIX 2: LAST-DAY REVISION CHECKLIST
+==============================================================================
+
+1. Testing basics: why test, pyramid vs trophy, TDD/BDD, AAA, behaviour vs implementation details.
+2. Jest setup: config options, test discovery, describe/test/skip/only/todo/each, hooks order, CLI flags.
+3. Matchers: toBe vs toEqual vs toStrictEqual, common matchers, toThrow, asymmetric matchers, custom matchers, expect.assertions.
+4. Async: async/await, resolves/rejects, done callback, fake timers (advanceTimersByTime, setSystemTime).
+5. Mocking: jest.fn, spyOn, jest.mock (hoisting, factory, requireActual, jest.mocked), clear/reset/restore, __mocks__, MSW, browser API mocks, env/Date/random.
+6. Snapshots (pros/cons, inline) and coverage metrics/thresholds (100% is not the goal).
+7. RTL: query types and priority (getByRole), screen, userEvent v14 setup + await, jest-dom matchers, findBy vs waitFor, act warnings, within, renderHook.
+8. Providers: custom render with fresh store/QueryClient, testing Redux with a real store.
+9. Next.js: next/jest config, jsdom vs node per file, mocking next/navigation, async Server Components -> E2E, testing route handlers and server actions.
+10. Advanced: TypeScript setup, ESM errors and transformIgnorePatterns, isolation, flaky tests, debugging, speed, projects, CI, Jest 30 changes.
+11. Be ready to WRITE: utility tests with test.each, form test, data-fetching component with MSW, debounce with fake timers, custom hook test, mocked router redirect.
+12. Have a story: a bug a test caught, how you reduced flakiness, or how you set up testing for a team.
+
+==============================================================================
+ END OF Jest_2027  -  Good luck with your interviews!
+==============================================================================
