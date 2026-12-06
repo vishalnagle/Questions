@@ -1,0 +1,1713 @@
+==============================================================================
+ Typescript_2027  -  TYPESCRIPT INTERVIEW QUESTIONS AND ANSWERS (BASIC TO ADVANCED)
+ For: Frontend / Next.js developers with 4+ years of experience
+ Total questions: 99
+==============================================================================
+
+HOW TO USE THIS FILE
+  - Each item is: the QUESTION (with level tag), then the ANSWER, then an EXAMPLE,
+    then an optional TIP. Read the question, answer it aloud, then check the answer.
+  - Level tags: [Basic] must know, [Intermediate] asked in most 3-6 year rounds,
+    [Advanced] asked for senior/mid-senior roles and deep-dive follow-ups.
+  - Search by keyword (Ctrl+F), e.g. "generics", "infer", "satisfies", "Omit".
+  - Tip for answering in interviews: Definition -> Why it matters -> Small example
+    -> Pitfall / real project experience.
+
+TABLE OF CONTENTS
+  Section  1: TYPESCRIPT FUNDAMENTALS  (Q1 - Q24)
+  Section  2: NARROWING AND TYPE GUARDS  (Q25 - Q30)
+  Section  3: GENERICS  (Q31 - Q36)
+  Section  4: UTILITY TYPES  (Q37 - Q41)
+  Section  5: ADVANCED TYPES  (Q42 - Q58)
+  Section  6: CLASSES AND OOP  (Q59 - Q63)
+  Section  7: TSCONFIG AND TOOLING  (Q64 - Q71)
+  Section  8: TYPESCRIPT WITH REACT  (Q72 - Q79)
+  Section  9: TYPESCRIPT WITH NEXT.JS  (Q80 - Q83)
+  Section 10: SCENARIO AND CODING QUESTIONS  (Q84 - Q88)
+  Section 11: TRICKY AND RAPID-FIRE QUESTIONS  (Q89 - Q99)
+  Appendix 1: QUICK REVISION: "DIFFERENCE BETWEEN" CHEAT SHEET
+  Appendix 2: LAST-DAY REVISION CHECKLIST
+
+==============================================================================
+SECTION 1: TYPESCRIPT FUNDAMENTALS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q1. [Basic] What is TypeScript? Why use it over JavaScript?
+ANSWER:
+TypeScript is a SUPERSET of JavaScript that adds a static type system. Every valid JS file is (mostly) valid TS. TS code is checked at COMPILE time and then converted (compiled/"transpiled") to plain JavaScript; browsers and Node run the JS, not the types.
+Benefits:
+1. Catches bugs before running the code (typos, wrong arguments, null access, missing properties).
+2. Great editor support: autocomplete, go-to-definition, safe rename/refactor.
+3. Self-documenting code: function signatures show what they expect and return.
+4. Safer large-scale refactoring and teamwork.
+5. Modern JS features compiled down for older targets.
+Analogy: JavaScript is driving without a seatbelt; TypeScript is the seatbelt plus a GPS that warns you before the wrong turn.
+EXAMPLE:
+    function add(a: number, b: number): number { return a + b; }
+    add(2, "3");   // Error at compile time: Argument of type 'string' is not assignable to parameter of type 'number'.
+
+
+------------------------------------------------------------------------------
+Q2. [Basic] Does TypeScript exist at runtime? What is "type erasure"?
+ANSWER:
+No. Types are ERASED during compilation. The output JS contains no interfaces, types or annotations. Consequences:
+- You cannot check "if (x instanceof MyInterface)" (interfaces do not exist at runtime).
+- TypeScript cannot validate data coming from APIs, forms, localStorage or JSON at runtime. Use runtime validation (Zod, Valibot, Yup, ArkType) for external data.
+- Exceptions that DO create runtime code: enums, namespaces (with values), parameter properties in classes, decorators. (The new --erasableSyntaxOnly flag forbids these so code can run with type-stripping tools like Node.js's built-in TS support.)
+EXAMPLE:
+    interface User { name: string }
+    const u: User = { name: "Sam" };
+    // compiled JS:  const u = { name: "Sam" };
+
+
+------------------------------------------------------------------------------
+Q3. [Basic] What are the basic (primitive) types in TypeScript?
+ANSWER:
+string, number (integers and floats), boolean, bigint, symbol, null, undefined.
+Plus special types: any, unknown, never, void, object, and literal types.
+EXAMPLE:
+    let name: string = "Sam";
+    let age: number = 30;
+    let isAdmin: boolean = false;
+    let big: bigint = 100n;
+    let id: symbol = Symbol("id");
+    let nothing: null = null;
+    let notSet: undefined = undefined;
+TIP: Use lowercase types (string), not wrapper objects (String).
+
+
+------------------------------------------------------------------------------
+Q4. [Basic] What is type inference? When should you add annotations explicitly?
+ANSWER:
+TypeScript automatically figures out types from values, so you do not need to annotate everything.
+EXAMPLE:
+    let count = 5;            // inferred number
+    const city = "Pune";      // inferred literal type "Pune" (const cannot change)
+    const nums = [1, 2, 3];   // number[]
+    function double(n: number) { return n * 2; }   // return type inferred: number
+When to annotate:
+- Function PARAMETERS (cannot be inferred).
+- Public/exported function return types (clear contract, faster checks, catches accidental changes).
+- Variables declared without a value (let user: User;).
+- Empty arrays/objects ([] is inferred as any[]/never[] depending on settings).
+- When inference is wider than you want.
+
+
+------------------------------------------------------------------------------
+Q5. [Basic] What is the difference between any, unknown and never?
+ANSWER:
+- any: turns OFF type checking. You can do anything with it, so errors slip through. Avoid it (it "infects" other values).
+- unknown: the SAFE version of any. Anything can be assigned to it, but you cannot use it until you NARROW it (typeof, instanceof, type guard). Best for API responses, catch errors, JSON.parse results.
+- never: a value that can NEVER exist. Return type of functions that throw or loop forever; the type left after all cases are handled (exhaustive checks); the "empty" result of impossible type operations.
+Analogy: any = a box you can open without looking; unknown = a sealed box you must inspect first; never = a box that cannot exist.
+EXAMPLE:
+    let a: any = "hi";   a.toFixed();            // no error, crashes at runtime
+    let u: unknown = "hi";
+    u.toUpperCase();                               // Error: 'u' is of type 'unknown'
+    if (typeof u === "string") u.toUpperCase();    // OK after narrowing
+    function fail(msg: string): never { throw new Error(msg); }
+
+
+------------------------------------------------------------------------------
+Q6. [Basic] What is the difference between void, undefined and never as return types?
+ANSWER:
+- void: function returns nothing useful (the caller should ignore the result). It may still return undefined.
+- undefined: function explicitly returns the value undefined (caller may use it).
+- never: function never returns at all (throws or infinite loop).
+Special rule: a function TYPE with void return (() => void) accepts functions that return something; the result is just ignored. That is why arr.forEach(x => arr2.push(x)) is allowed even though push returns a number.
+EXAMPLE:
+    function log(msg: string): void { console.log(msg); }
+    function crash(): never { throw new Error("boom"); }
+    type Callback = () => void;
+    const cb: Callback = () => 42;   // allowed
+
+
+------------------------------------------------------------------------------
+Q7. [Basic] How do you type arrays and tuples? What is the difference?
+ANSWER:
+- Array: list of any length with the same element type: number[] or Array<number>.
+- Tuple: FIXED length where each position has its own type: [string, number]. Supports optional elements, rest elements and labels.
+- readonly arrays: readonly string[] or ReadonlyArray<string>.
+EXAMPLE:
+    const ids: number[] = [1, 2, 3];
+    const names: Array<string> = ["a", "b"];
+    const point: [number, number] = [10, 20];
+    const entry: [key: string, value: number] = ["age", 30];   // labeled tuple
+    type RGB = [r: number, g: number, b: number, alpha?: number];
+    type StringsThenNumber = [...string[], number];
+    // React useState returns a tuple: [state, setState]
+    const [count, setCount] = useState(0);
+
+
+------------------------------------------------------------------------------
+Q8. [Basic] How do you type objects? What are optional and readonly properties?
+ANSWER:
+Use an inline object type, a type alias, or an interface.
+- Optional property: name?: string (may be missing; its type becomes string | undefined).
+- readonly: cannot be reassigned after creation (compile-time only, shallow).
+EXAMPLE:
+    type User = {
+      readonly id: number;
+      name: string;
+      email?: string;
+    };
+    const u: User = { id: 1, name: "Sam" };
+    u.id = 2;   // Error: Cannot assign to 'id' because it is a read-only property.
+    u.email?.toLowerCase();   // optional chaining
+TIP: With exactOptionalPropertyTypes enabled, email?: string means "missing", not "explicitly undefined".
+
+
+------------------------------------------------------------------------------
+Q9. [Basic] What are union and intersection types?
+ANSWER:
+- Union (A | B): the value is A OR B. You can only use members common to both until you narrow it.
+- Intersection (A & B): the value is A AND B at the same time (has all properties of both).
+EXAMPLE:
+    type Id = string | number;
+    function printId(id: Id) {
+      if (typeof id === "string") console.log(id.toUpperCase());
+      else console.log(id.toFixed(0));
+    }
+
+    type HasName = { name: string };
+    type HasAge = { age: number };
+    type Person = HasName & HasAge;           // { name: string; age: number }
+    const p: Person = { name: "Sam", age: 30 };
+Gotcha: intersecting conflicting primitives gives never (string & number = never).
+
+
+------------------------------------------------------------------------------
+Q10. [Basic] What are literal types? How do they replace "magic strings"?
+ANSWER:
+A literal type allows only one exact value ("GET", 42, true). Unions of literals create a fixed set of allowed values, with autocomplete and errors for typos.
+EXAMPLE:
+    type Method = "GET" | "POST" | "PUT" | "DELETE";
+    function request(url: string, method: Method) {}
+    request("/api", "GTE");   // Error: '"GTE"' is not assignable to type 'Method'
+    type Size = "sm" | "md" | "lg";
+    type Dice = 1 | 2 | 3 | 4 | 5 | 6;
+
+
+------------------------------------------------------------------------------
+Q11. [Basic] What is a type alias?
+ANSWER:
+A name for any type: primitives, unions, objects, functions, tuples, mapped/conditional types. Created with the type keyword.
+EXAMPLE:
+    type ID = string | number;
+    type Point = { x: number; y: number };
+    type Handler = (event: MouseEvent) => void;
+    type Pair<T> = [T, T];
+
+
+------------------------------------------------------------------------------
+Q12. [Basic] What is an interface?
+ANSWER:
+An interface describes the SHAPE of an object (properties and methods). It can be extended and implemented by classes, and multiple declarations with the same name MERGE.
+EXAMPLE:
+    interface Animal { name: string; speak(): string; }
+    interface Dog extends Animal { breed: string; }
+    class Labrador implements Dog {
+      name = "Max"; breed = "Lab";
+      speak() { return "Woof"; }
+    }
+
+
+------------------------------------------------------------------------------
+Q13. [Intermediate] type vs interface: what is the difference and which do you use?
+ANSWER:
+Both can describe object shapes and both can be extended. Differences:
+1. Declaration merging: interfaces with the same name merge automatically; types cannot be redeclared (useful for augmenting libraries, e.g. Window, NextAuth Session).
+2. What they can describe: type can be ANY type (unions, tuples, primitives, mapped/conditional types, template literals); interface only object/function shapes.
+3. Extending: interface uses extends (and reports conflicts clearly); type uses intersection &.
+4. Performance: interfaces are cached by name, so extending interfaces is slightly faster for the compiler than big intersections in very large codebases.
+5. Classes can implement both (as long as the type is an object shape).
+Practical rule: use interface for public object shapes/contracts and things others may extend; use type for unions, functions, tuples, utility/mapped types. Most important: be consistent in the codebase.
+EXAMPLE:
+    interface Box { width: number }
+    interface Box { height: number }       // merged: { width; height }
+
+    type Status = "idle" | "loading" | "error";   // only possible with type
+    type A = { a: number };
+    type B = A & { b: string };               // extend with &
+    interface C extends A { c: boolean }       // interface can extend a type
+
+
+------------------------------------------------------------------------------
+Q14. [Basic] How do you type functions? (parameters, optional, default, rest, return types)
+ANSWER:
+EXAMPLE:
+    function greet(name: string, greeting: string = "Hello", suffix?: string): string {
+      return `${greeting}, ${name}${suffix ?? ""}`;
+    }
+    const sum = (...nums: number[]): number => nums.reduce((a, b) => a + b, 0);
+
+    // function type alias
+    type MathOp = (a: number, b: number) => number;
+    const mul: MathOp = (a, b) => a * b;         // parameters inferred from the type (contextual typing)
+
+    // call signature in an interface/object type
+    interface Formatter { (value: number): string; locale: string; }
+
+    // destructured params
+    function createUser({ name, age }: { name: string; age: number }) {}
+Rules: optional parameters must come after required ones; default params make the type optional automatically.
+
+
+------------------------------------------------------------------------------
+Q15. [Intermediate] What is function overloading in TypeScript?
+ANSWER:
+Multiple SIGNATURES for one function, so the return type depends on the arguments. You write overload signatures followed by ONE implementation that handles all cases (the implementation signature is not visible to callers).
+EXAMPLE:
+    function parse(value: string): number;
+    function parse(value: number): string;
+    function parse(value: string | number): string | number {
+      return typeof value === "string" ? Number(value) : String(value);
+    }
+    const a = parse("42");   // number
+    const b = parse(42);     // string
+TIP: Often a union parameter or generics/conditional types are simpler than overloads. Use overloads when the return type truly depends on the input type.
+
+
+------------------------------------------------------------------------------
+Q16. [Intermediate] What is the type of "this" in functions? How do you type it?
+ANSWER:
+You can declare a fake first parameter named this (removed in JS output) to tell TS what this refers to. Arrow functions capture this from the surrounding scope. noImplicitThis (part of strict) reports untyped this.
+EXAMPLE:
+    function onClick(this: HTMLButtonElement, e: MouseEvent) {
+      this.disabled = true;
+    }
+    button.addEventListener("click", onClick);
+
+
+------------------------------------------------------------------------------
+Q17. [Basic] What is optional chaining (?.) and nullish coalescing (??)? How do they relate to TS?
+ANSWER:
+JS features that TypeScript understands for narrowing:
+- a?.b: returns undefined instead of throwing if a is null/undefined.
+- a ?? b: use b only if a is null or undefined (unlike || which also replaces 0, "" and false).
+- a ??= b: assign only if null/undefined.
+EXAMPLE:
+    const city = user?.address?.city ?? "Unknown";
+    const count = input ?? 0;       // keeps 0 if input is 0
+    const len = arr?.length || 0;   // || would turn 0 into 0 anyway, but "" -> default
+
+
+------------------------------------------------------------------------------
+Q18. [Intermediate] What is the non-null assertion operator (!)? Why is it risky?
+ANSWER:
+Postfix ! tells TypeScript "trust me, this is not null or undefined". It removes null/undefined from the type with NO runtime check, so if you are wrong it crashes at runtime.
+EXAMPLE:
+    const el = document.getElementById("app")!;     // HTMLElement, not HTMLElement | null
+    el.innerHTML = "Hi";
+Safer alternatives: an if check, optional chaining, throwing a clear error, or a helper assert function.
+    const el = document.getElementById("app");
+    if (!el) throw new Error("#app not found");
+Also: definite assignment assertion in classes: name!: string (I will set it later).
+
+
+------------------------------------------------------------------------------
+Q19. [Basic] What are enums? What types of enums exist?
+ANSWER:
+Enums define a set of named constants.
+- Numeric enum: values auto-increment from 0 (or a start value). Has reverse mapping (Direction[0] === "Up").
+- String enum: each member has an explicit string value; no reverse mapping; easier to debug.
+- const enum: inlined at compile time (no runtime object), but problematic with isolatedModules / Babel / SWC (used by Next.js).
+- Heterogeneous (mixed): allowed but avoid.
+EXAMPLE:
+    enum Direction { Up, Down, Left, Right }           // 0,1,2,3
+    enum Status { Active = "ACTIVE", Inactive = "INACTIVE" }
+    function setStatus(s: Status) {}
+    setStatus(Status.Active);
+    setStatus("ACTIVE");    // Error: string is not assignable to Status (string enums are nominal)
+
+
+------------------------------------------------------------------------------
+Q20. [Intermediate] Enums vs union of string literals vs "as const" objects. Which is better?
+ANSWER:
+Many teams prefer unions or as const objects over enums because:
+- Enums generate runtime code (not erasable; blocked by --erasableSyntaxOnly), numeric enums accept ANY number in older TS versions, const enums break with isolated module transpilers.
+- Unions are zero-cost and work naturally with string values from APIs.
+- An "as const" object gives you both a runtime object (for iteration/UI dropdowns) and a type.
+EXAMPLE:
+    // union
+    type Role = "admin" | "editor" | "viewer";
+
+    // as const object (best of both)
+    const ROLE = { Admin: "admin", Editor: "editor", Viewer: "viewer" } as const;
+    type Role2 = (typeof ROLE)[keyof typeof ROLE];   // "admin" | "editor" | "viewer"
+    Object.values(ROLE).forEach(r => console.log(r));
+Enums are still fine when the team prefers them (especially string enums).
+
+
+------------------------------------------------------------------------------
+Q21. [Intermediate] What is "as const" (const assertion)?
+ANSWER:
+It tells TypeScript to infer the NARROWEST possible type: literals instead of string/number, readonly properties, and readonly tuples instead of arrays.
+EXAMPLE:
+    const a = ["x", "y"];               // string[]
+    const b = ["x", "y"] as const;      // readonly ["x", "y"]
+    type B = (typeof b)[number];        // "x" | "y"
+
+    const config = { env: "prod", port: 3000 } as const;
+    // { readonly env: "prod"; readonly port: 3000 }
+
+    const routes = ["/", "/about", "/blog"] as const;
+    type Route = (typeof routes)[number];   // "/" | "/about" | "/blog"
+
+
+------------------------------------------------------------------------------
+Q22. [Intermediate] What are type assertions (as)? How are they different from type casting?
+ANSWER:
+"value as Type" tells the compiler to treat a value as a specific type. It does NOT convert or check anything at runtime (unlike casting in Java/C#). TS only allows assertions between compatible types; for unrelated types you need a double assertion (as unknown as T), which is a red flag.
+Old syntax <Type>value does not work in .tsx files.
+EXAMPLE:
+    const input = document.querySelector("#email") as HTMLInputElement;
+    input.value = "a@b.com";
+    const data = JSON.parse(text) as User;     // unsafe: no validation! prefer Zod
+    const n = "hello" as number;               // Error: conversion may be a mistake
+Prefer: type guards, satisfies, or runtime validation.
+
+
+------------------------------------------------------------------------------
+Q23. [Intermediate] What is the satisfies operator? How is it different from a type annotation and "as"?
+ANSWER:
+satisfies (TS 4.9) CHECKS that a value matches a type, but KEEPS the more specific inferred type of the value.
+- Annotation (const x: T = ...): checks, but the variable's type BECOMES T (you lose the specific details).
+- as T: forces the type without proper checking.
+- satisfies T: checks AND keeps exact inference (literal values, which keys exist).
+EXAMPLE:
+    type Colors = Record<"red" | "green", string | [number, number, number]>;
+
+    const a: Colors = { red: "#f00", green: [0, 255, 0] };
+    a.red.toUpperCase();        // Error: could be a tuple (type widened to the annotation)
+
+    const b = { red: "#f00", green: [0, 255, 0] } satisfies Colors;
+    b.red.toUpperCase();        // OK: TS knows red is a string
+    b.green.map(n => n * 2);    // OK: TS knows green is a tuple
+
+    // common in Next.js config / route maps
+    const routes = { home: "/", blog: "/blog" } as const satisfies Record<string, `/${string}`>;
+
+
+------------------------------------------------------------------------------
+Q24. [Basic] How do you compile TypeScript? What is tsc?
+ANSWER:
+tsc is the official TypeScript compiler: it type-checks and emits JavaScript using tsconfig.json settings. Common commands: tsc (build project), tsc --noEmit (type-check only, used in CI), tsc --watch, tsc --init (create tsconfig).
+In modern frameworks (Next.js, Vite) a fast transpiler (SWC, esbuild, Babel) REMOVES types without checking them, so the build is fast; type-checking is done separately by tsc (Next.js runs type checking during next build unless disabled) and by the editor.
+Other runners: tsx / ts-node to run TS files directly; Node.js 22.18+/23.6+ can run .ts files natively by stripping types (only erasable syntax).
+Future: TypeScript 7 is a native port of the compiler to Go ("tsgo"/Project Corsa), about 10x faster; TS 6.0 is the bridge release with deprecations. Mention it as "check the current status".
+
+
+==============================================================================
+SECTION 2: NARROWING AND TYPE GUARDS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q25. [Basic] What is type narrowing? What are the ways to narrow a type?
+ANSWER:
+Narrowing = TypeScript refining a broad type (like string | number) to a more specific one inside a code block, based on checks you write (control flow analysis).
+Ways:
+1. typeof: "string", "number", "boolean", "bigint", "symbol", "undefined", "object", "function".
+2. instanceof: for classes (Date, Error, custom classes).
+3. in operator: "prop" in obj.
+4. Equality: === null, === "admin", switch on a literal.
+5. Truthiness: if (value) (careful: removes 0 and "" too).
+6. Discriminated unions (a common tag property).
+7. User-defined type guards (x is T) and assertion functions (asserts x is T).
+8. Array.isArray().
+EXAMPLE:
+    function format(v: string | number | Date | null) {
+      if (v === null) return "N/A";
+      if (typeof v === "string") return v.trim();
+      if (typeof v === "number") return v.toFixed(2);
+      return v.toISOString();          // narrowed to Date
+    }
+    function speak(a: Cat | Dog) { if ("meow" in a) a.meow(); else a.bark(); }
+
+
+------------------------------------------------------------------------------
+Q26. [Intermediate] What are discriminated (tagged) unions? Why are they so useful?
+ANSWER:
+A union of object types that all share a common LITERAL property (the discriminant, e.g. type, kind, status). Checking that property narrows to the exact member. Perfect for API states, reducer actions, events, shapes.
+EXAMPLE:
+    type State =
+      | { status: "loading" }
+      | { status: "success"; data: User[] }
+      | { status: "error"; error: string };
+
+    function render(s: State) {
+      switch (s.status) {
+        case "loading": return "Loading...";
+        case "success": return s.data.length + " users";    // data available here only
+        case "error":   return "Error: " + s.error;
+      }
+    }
+This makes impossible states impossible (no data + error at the same time), unlike { loading: boolean; data?: User[]; error?: string }.
+
+
+------------------------------------------------------------------------------
+Q27. [Intermediate] What is exhaustive checking with never?
+ANSWER:
+After handling every member of a union, the remaining type is never. Assigning the value to a never variable in the default case makes the compiler ERROR if someone adds a new union member and forgets to handle it.
+EXAMPLE:
+    type Shape = { kind: "circle"; r: number } | { kind: "square"; size: number } | { kind: "tri"; base: number; h: number };
+    function area(s: Shape): number {
+      switch (s.kind) {
+        case "circle": return Math.PI * s.r ** 2;
+        case "square": return s.size ** 2;
+        default:
+          const _exhaustive: never = s;    // Error: 'tri' is not assignable to never -> you must add a case
+          throw new Error("Unknown shape");
+      }
+    }
+Alternative helper: function assertNever(x: never): never { throw new Error("Unexpected: " + x); }
+
+
+------------------------------------------------------------------------------
+Q28. [Intermediate] What are user-defined type guards (type predicates)?
+ANSWER:
+A function whose return type is "param is Type". When it returns true, TS narrows the argument to that type in the calling code. You are responsible for writing the check correctly (TS trusts you).
+Since TS 5.5, simple guards can be INFERRED automatically (e.g. arr.filter(x => x !== undefined) now gives T[] instead of (T | undefined)[]).
+EXAMPLE:
+    interface Fish { swim(): void }  interface Bird { fly(): void }
+    function isFish(pet: Fish | Bird): pet is Fish {
+      return (pet as Fish).swim !== undefined;
+    }
+    if (isFish(pet)) pet.swim(); else pet.fly();
+
+    // validating unknown API data
+    function isUser(x: unknown): x is User {
+      return typeof x === "object" && x !== null && "id" in x && "name" in x;
+    }
+    const users = items.filter((x): x is User => x != null);   // explicit predicate in filter
+
+
+------------------------------------------------------------------------------
+Q29. [Intermediate] What are assertion functions (asserts)?
+ANSWER:
+A function with return type "asserts condition" or "asserts x is T". If it returns normally, the condition is guaranteed for the rest of the scope; otherwise it throws.
+EXAMPLE:
+    function assert(cond: unknown, msg?: string): asserts cond {
+      if (!cond) throw new Error(msg ?? "Assertion failed");
+    }
+    function assertIsString(v: unknown): asserts v is string {
+      if (typeof v !== "string") throw new TypeError("Not a string");
+    }
+    const el = document.getElementById("root");
+    assert(el, "Root missing");
+    el.append("hi");      // el is HTMLElement now
+
+
+------------------------------------------------------------------------------
+Q30. [Intermediate] How do you handle errors in catch blocks in TypeScript?
+ANSWER:
+The catch variable is unknown (with useUnknownInCatchVariables, part of strict) because anything can be thrown (strings, objects). Narrow it before use.
+EXAMPLE:
+    try { await fetchData(); }
+    catch (err) {
+      if (err instanceof Error) console.error(err.message);
+      else console.error("Unknown error", err);
+    }
+    function getErrorMessage(e: unknown) { return e instanceof Error ? e.message : String(e); }
+Typed errors pattern: return a Result type instead of throwing:
+    type Result<T, E = string> = { ok: true; value: T } | { ok: false; error: E };
+
+
+==============================================================================
+SECTION 3: GENERICS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q31. [Basic] What are generics? Why do we need them?
+ANSWER:
+Generics are type PARAMETERS: they let you write reusable functions, classes and types that work with many types while keeping type safety (instead of using any).
+Analogy: a generic is like a labelled container factory: Box<Apple> only holds apples, Box<Book> only books, but the factory code is written once.
+EXAMPLE:
+    function identity<T>(value: T): T { return value; }
+    const a = identity<string>("hi");   // explicit
+    const b = identity(42);             // inferred T = number
+
+    function first<T>(arr: T[]): T | undefined { return arr[0]; }
+    first(["a", "b"]);   // string | undefined
+
+    // with any you lose information:
+    function firstAny(arr: any[]): any { return arr[0]; }   // result is any
+
+
+------------------------------------------------------------------------------
+Q32. [Intermediate] What are generic constraints (extends)? Give examples with keyof.
+ANSWER:
+"T extends X" limits which types T can be, so you can safely use X's features inside.
+EXAMPLE:
+    function getLength<T extends { length: number }>(x: T) { return x.length; }
+    getLength("abc"); getLength([1, 2]); getLength(5);   // Error on 5
+
+    // classic: type-safe property access
+    function getProp<T, K extends keyof T>(obj: T, key: K): T[K] {
+      return obj[key];
+    }
+    const user = { name: "Sam", age: 30 };
+    getProp(user, "name");    // string
+    getProp(user, "email");   // Error: "email" is not a key of user
+
+
+------------------------------------------------------------------------------
+Q33. [Intermediate] What are default type parameters and multiple generics?
+ANSWER:
+EXAMPLE:
+    type ApiResponse<T = unknown, E = string> = { data: T | null; error: E | null };
+    const r: ApiResponse = { data: null, error: "x" };              // T defaults to unknown
+    const u: ApiResponse<User> = { data: user, error: null };
+
+    function mapObj<K extends string, V, R>(obj: Record<K, V>, fn: (v: V) => R): Record<K, R> {
+      return Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, fn(v as V)])) as Record<K, R>;
+    }
+
+
+------------------------------------------------------------------------------
+Q34. [Intermediate] How do you write generic interfaces, types and classes?
+ANSWER:
+EXAMPLE:
+    interface Paginated<T> { items: T[]; page: number; total: number; }
+    type Users = Paginated<User>;
+
+    class Stack<T> {
+      private items: T[] = [];
+      push(item: T) { this.items.push(item); }
+      pop(): T | undefined { return this.items.pop(); }
+    }
+    const s = new Stack<number>(); s.push(1); s.push("a");   // Error
+
+    // generic fetch helper
+    async function fetchJson<T>(url: string): Promise<T> {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(res.statusText);
+      return res.json() as Promise<T>;       // still unchecked at runtime -> validate with Zod
+    }
+    const users = await fetchJson<User[]>("/api/users");
+
+
+------------------------------------------------------------------------------
+Q35. [Advanced] What are const type parameters and NoInfer?
+ANSWER:
+- const type parameter (TS 5.0): <const T> makes TS infer literal types for arguments as if the caller wrote "as const".
+- NoInfer<T> (TS 5.4): stops TS from using a particular position to infer T, so that argument must MATCH what was inferred elsewhere.
+EXAMPLE:
+    function routes<const T extends readonly string[]>(paths: T) { return paths; }
+    const r = routes(["/", "/blog"]);   // readonly ["/", "/blog"] instead of string[]
+
+    function createLight<C extends string>(colors: C[], defaultColor?: NoInfer<C>) {}
+    createLight(["red", "green"], "blue");   // Error: "blue" not in "red" | "green"
+
+
+------------------------------------------------------------------------------
+Q36. [Intermediate] Generic React components: how do you type them?
+ANSWER:
+EXAMPLE:
+    type ListProps<T> = {
+      items: T[];
+      renderItem: (item: T) => React.ReactNode;
+      getKey: (item: T) => string | number;
+    };
+    function List<T>({ items, renderItem, getKey }: ListProps<T>) {
+      return <ul>{items.map(i => <li key={getKey(i)}>{renderItem(i)}</li>)}</ul>;
+    }
+    <List items={users} getKey={u => u.id} renderItem={u => u.name} />   // T inferred as User
+In arrow functions inside .tsx, write <T,> (with a comma) so it is not parsed as JSX:
+    const Select = <T,>({ options }: { options: T[] }) => null;
+
+
+==============================================================================
+SECTION 4: UTILITY TYPES
+==============================================================================
+
+------------------------------------------------------------------------------
+Q37. [Basic] What are built-in utility types? List the most important ones.
+ANSWER:
+Generic helper types shipped with TypeScript that transform other types:
+- Partial<T>: all properties optional.
+- Required<T>: all properties required.
+- Readonly<T>: all properties readonly.
+- Pick<T, K>: keep only some keys.
+- Omit<T, K>: remove some keys.
+- Record<K, V>: object with keys K and values V.
+- Exclude<U, X>: remove members from a union.
+- Extract<U, X>: keep only matching union members.
+- NonNullable<T>: remove null and undefined.
+- ReturnType<F>, Parameters<F>, ConstructorParameters<C>, InstanceType<C>.
+- Awaited<T>: unwrap Promise types (recursively).
+- NoInfer<T>, ThisType<T>, ThisParameterType, OmitThisParameter.
+- String helpers: Uppercase, Lowercase, Capitalize, Uncapitalize.
+EXAMPLE:
+    interface User { id: number; name: string; email: string; password: string }
+    type UpdateUser = Partial<User>;                         // all optional (PATCH body)
+    type PublicUser = Omit<User, "password">;
+    type Credentials = Pick<User, "email" | "password">;
+    type UsersById = Record<number, User>;
+    type Status = "idle" | "loading" | "success" | "error";
+    type Busy = Exclude<Status, "idle">;                     // "loading" | "success" | "error"
+    type Done = Extract<Status, "success" | "error">;
+    type Name = NonNullable<string | null | undefined>;      // string
+
+
+------------------------------------------------------------------------------
+Q38. [Intermediate] Explain ReturnType, Parameters and Awaited with real examples.
+ANSWER:
+They derive types from existing functions, so types stay in sync with implementation (single source of truth).
+EXAMPLE:
+    function createUser(name: string, age: number) { return { id: crypto.randomUUID(), name, age }; }
+    type NewUser = ReturnType<typeof createUser>;     // { id: string; name: string; age: number }
+    type Args = Parameters<typeof createUser>;        // [name: string, age: number]
+
+    async function getPosts() { return [{ id: 1, title: "Hi" }]; }
+    type Posts = Awaited<ReturnType<typeof getPosts>>; // { id: number; title: string }[]
+
+    // typing a third-party function's options you cannot import
+    type FetchInit = Parameters<typeof fetch>[1];
+
+
+------------------------------------------------------------------------------
+Q39. [Intermediate] How are Partial, Pick, Omit, Record, Readonly implemented internally?
+ANSWER:
+They are simple mapped/conditional types (very common follow-up: "implement Pick yourself").
+EXAMPLE:
+    type MyPartial<T>  = { [K in keyof T]?: T[K] };
+    type MyRequired<T> = { [K in keyof T]-?: T[K] };          // -? removes optional
+    type MyReadonly<T> = { readonly [K in keyof T]: T[K] };
+    type MyPick<T, K extends keyof T> = { [P in K]: T[P] };
+    type MyOmit<T, K extends keyof any> = Pick<T, Exclude<keyof T, K>>;
+    type MyRecord<K extends keyof any, V> = { [P in K]: V };
+    type MyExclude<T, U> = T extends U ? never : T;
+    type MyExtract<T, U> = T extends U ? T : never;
+    type MyNonNullable<T> = T extends null | undefined ? never : T;   // (actual: T & {})
+    type MyReturnType<F> = F extends (...args: any[]) => infer R ? R : never;
+    type MyParameters<F> = F extends (...args: infer P) => any ? P : never;
+    type MyAwaited<T> = T extends PromiseLike<infer U> ? MyAwaited<U> : T;
+Note: Omit is NOT strict: Omit<User, "typo"> gives no error, because K extends keyof any. A strict version: type StrictOmit<T, K extends keyof T> = Omit<T, K>.
+
+
+------------------------------------------------------------------------------
+Q40. [Intermediate] Record<string, T> vs index signature vs Map? When to use which?
+ANSWER:
+- Index signature { [key: string]: T } and Record<string, T> are equivalent for string keys. Record reads better and works with literal unions: Record<"sm" | "md", string> REQUIRES both keys.
+- Map<K, V>: runtime structure; keys of any type (objects), preserves insertion order, frequent add/delete, has .size.
+Gotcha: with Record<string, T>, obj["missing"] is typed T (not T | undefined) unless you enable noUncheckedIndexedAccess.
+EXAMPLE:
+    const sizes: Record<"sm" | "md" | "lg", number> = { sm: 12, md: 16, lg: 20 };   // all keys required
+    const cache: Record<string, User> = {};
+    const m = new Map<string, User>(); m.set("1", user); m.get("1");   // User | undefined
+
+
+------------------------------------------------------------------------------
+Q41. [Intermediate] How do you make a deep partial or deep readonly type?
+ANSWER:
+Built-in Partial/Readonly are SHALLOW (only top level). Use a recursive mapped type (libraries like type-fest provide PartialDeep, ReadonlyDeep).
+EXAMPLE:
+    type DeepPartial<T> = T extends object
+      ? { [K in keyof T]?: DeepPartial<T[K]> }
+      : T;
+    type DeepReadonly<T> = T extends (...args: any[]) => any
+      ? T
+      : T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } : T;
+
+    type Settings = { theme: { color: string; font: { size: number } } };
+    const patch: DeepPartial<Settings> = { theme: { font: { size: 14 } } };   // OK
+
+
+==============================================================================
+SECTION 5: ADVANCED TYPES
+==============================================================================
+
+------------------------------------------------------------------------------
+Q42. [Intermediate] What do the keyof and typeof type operators do?
+ANSWER:
+- keyof T: union of the property names (keys) of T.
+- typeof value (in a type position): gets the TYPE of an existing JS value/variable. Lets you derive types from runtime objects instead of writing them twice.
+EXAMPLE:
+    type User = { id: number; name: string };
+    type UserKeys = keyof User;               // "id" | "name"
+
+    const config = { apiUrl: "https://x.com", retries: 3 };
+    type Config = typeof config;              // { apiUrl: string; retries: number }
+    type ConfigKey = keyof typeof config;     // "apiUrl" | "retries"
+
+    const STATUS = ["draft", "published"] as const;
+    type Status = (typeof STATUS)[number];    // "draft" | "published"
+
+
+------------------------------------------------------------------------------
+Q43. [Intermediate] What are indexed access types?
+ANSWER:
+T["key"] reads the type of a property. Works with unions of keys and with number for array element types.
+EXAMPLE:
+    type User = { id: number; profile: { avatar: string; bio: string }; tags: string[] };
+    type Profile = User["profile"];             // { avatar: string; bio: string }
+    type Avatar = User["profile"]["avatar"];    // string
+    type IdOrTags = User["id" | "tags"];         // number | string[]
+    type Tag = User["tags"][number];            // string
+    type Values = User[keyof User];             // union of all property types
+
+
+------------------------------------------------------------------------------
+Q44. [Advanced] What are mapped types? Explain key remapping with "as".
+ANSWER:
+Mapped types create a new object type by iterating over keys: { [K in Keys]: Type }. Modifiers: readonly, ?, and removing them with -readonly / -?.
+Key remapping (as) lets you rename or filter keys (return never to drop a key).
+EXAMPLE:
+    type Flags<T> = { [K in keyof T]: boolean };
+    type Features = Flags<{ darkMode: () => void; beta: () => void }>;   // { darkMode: boolean; beta: boolean }
+
+    type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
+    // rename keys -> getters
+    type Getters<T> = { [K in keyof T as `get${Capitalize<string & K>}`]: () => T[K] };
+    type UserGetters = Getters<{ name: string; age: number }>;
+    // { getName: () => string; getAge: () => number }
+
+    // filter keys by value type
+    type OnlyStrings<T> = { [K in keyof T as T[K] extends string ? K : never]: T[K] };
+
+
+------------------------------------------------------------------------------
+Q45. [Advanced] What are conditional types?
+ANSWER:
+Type-level if/else: T extends U ? X : Y. If T is assignable to U the result is X, otherwise Y. Used to build types that react to their input.
+EXAMPLE:
+    type IsString<T> = T extends string ? true : false;
+    type A = IsString<"hi">;    // true
+    type B = IsString<42>;      // false
+
+    type ApiResult<T> = T extends any[] ? { items: T; total: number } : { item: T };
+    type R1 = ApiResult<User[]>;   // { items: User[]; total: number }
+    type R2 = ApiResult<User>;     // { item: User }
+
+
+------------------------------------------------------------------------------
+Q46. [Advanced] What are distributive conditional types? How do you prevent distribution?
+ANSWER:
+When the checked type is a NAKED type parameter and you pass a union, the conditional type is applied to EACH member separately and the results are joined into a union. That is how Exclude works.
+To prevent it, wrap both sides in brackets: [T] extends [U].
+EXAMPLE:
+    type ToArray<T> = T extends any ? T[] : never;
+    type X = ToArray<string | number>;          // string[] | number[]   (distributed)
+
+    type ToArrayNoDist<T> = [T] extends [any] ? T[] : never;
+    type Y = ToArrayNoDist<string | number>;    // (string | number)[]
+
+    // checking for never needs the bracket trick, because never distributes to nothing:
+    type IsNever<T> = [T] extends [never] ? true : false;
+
+
+------------------------------------------------------------------------------
+Q47. [Advanced] What is the infer keyword?
+ANSWER:
+Inside a conditional type, "infer X" declares a type variable that TypeScript fills in by pattern matching. It extracts a part of another type.
+EXAMPLE:
+    type ElementType<T> = T extends (infer E)[] ? E : T;
+    type E1 = ElementType<string[]>;            // string
+
+    type UnwrapPromise<T> = T extends Promise<infer V> ? V : T;
+    type V1 = UnwrapPromise<Promise<number>>;    // number
+
+    type FirstArg<F> = F extends (first: infer A, ...rest: any[]) => any ? A : never;
+    type F1 = FirstArg<(id: string, n: number) => void>;   // string
+
+    type PropsOf<C> = C extends React.ComponentType<infer P> ? P : never;
+
+    // infer with constraint (TS 4.7)
+    type FirstString<T> = T extends [infer S extends string, ...unknown[]] ? S : never;
+
+
+------------------------------------------------------------------------------
+Q48. [Advanced] What are template literal types?
+ANSWER:
+String types built like JS template strings. Combined with unions they produce all combinations; combined with infer they can parse strings at the type level. Helper types: Uppercase, Lowercase, Capitalize, Uncapitalize.
+EXAMPLE:
+    type Size = "sm" | "md" | "lg";
+    type Color = "red" | "blue";
+    type ClassName = `${Color}-${Size}`;          // "red-sm" | "red-md" | ... (6 members)
+
+    type EventName<T extends string> = `on${Capitalize<T>}`;
+    type Click = EventName<"click">;               // "onClick"
+
+    type CssPx = `${number}px`;
+    const w: CssPx = "10px";  const h: CssPx = "10em";   // Error
+
+    // extract route params: "/users/:id/posts/:postId" -> "id" | "postId"
+    type Params<S extends string> =
+      S extends `${string}:${infer P}/${infer Rest}` ? P | Params<`/${Rest}`>
+      : S extends `${string}:${infer P}` ? P : never;
+    type P = Params<"/users/:id/posts/:postId">;   // "id" | "postId"
+
+
+------------------------------------------------------------------------------
+Q49. [Advanced] What are recursive types?
+ANSWER:
+A type that refers to itself: for tree structures, nested JSON, deep utilities.
+EXAMPLE:
+    type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
+
+    type TreeNode<T> = { value: T; children: TreeNode<T>[] };
+
+    type Comment = { id: number; text: string; replies?: Comment[] };
+
+    // type-level recursion (paths of an object): "a" | "a.b" | "a.b.c"
+    type Paths<T> = T extends object
+      ? { [K in keyof T & string]: K | `${K}.${Paths<T[K]>}` }[keyof T & string]
+      : never;
+Note: TS has recursion depth limits (error "Type instantiation is excessively deep"), so keep recursion bounded.
+
+
+------------------------------------------------------------------------------
+Q50. [Advanced] What is the difference between structural typing and nominal typing? What are branded types?
+ANSWER:
+TypeScript is STRUCTURAL ("duck typing"): two types are compatible if their shapes match, regardless of their names. Java/C# are NOMINAL (names must match).
+Problem: UserId and OrderId are both strings, so you can pass one where the other is expected.
+Branded (opaque) types fake nominal typing by intersecting with a unique tag that exists only at compile time.
+EXAMPLE:
+    type Point = { x: number; y: number };
+    const p = { x: 1, y: 2, z: 3 };
+    const q: Point = p;        // OK structurally (extra props allowed via a variable)
+
+    type Brand<T, B extends string> = T & { readonly __brand: B };
+    type UserId = Brand<string, "UserId">;
+    type OrderId = Brand<string, "OrderId">;
+    const toUserId = (s: string) => s as UserId;
+    function getUser(id: UserId) {}
+    getUser(toUserId("u1"));        // OK
+    getUser("u1");                   // Error
+    getUser(orderId);                // Error
+Zod supports this with .brand<"UserId">().
+
+
+------------------------------------------------------------------------------
+Q51. [Intermediate] What is excess property checking? Why does it sometimes not trigger?
+ANSWER:
+When you assign an object LITERAL directly to a typed variable/parameter, TS errors on extra properties (likely typos). When the object comes from a variable, only the structure is checked, so extras are allowed (structural typing).
+EXAMPLE:
+    type Opts = { width: number; height: number };
+    const a: Opts = { width: 1, height: 2, color: "red" };   // Error: 'color' does not exist
+    const tmp = { width: 1, height: 2, color: "red" };
+    const b: Opts = tmp;                                     // OK
+Also bypassed by type assertions and index signatures.
+
+
+------------------------------------------------------------------------------
+Q52. [Intermediate] What are index signatures? What does noUncheckedIndexedAccess do?
+ANSWER:
+Index signatures describe objects with unknown key names but known value types: { [key: string]: number }. Keys can be string, number, symbol or template literal patterns.
+noUncheckedIndexedAccess adds | undefined to every index access (obj[key], arr[i]), forcing you to handle missing values. Highly recommended for safety.
+EXAMPLE:
+    type Scores = { [player: string]: number };
+    const s: Scores = { sam: 10 };
+    const x = s["alex"];        // number (without the flag) -> lies! ; number | undefined (with the flag)
+    type DataAttrs = { [K: `data-${string}`]: string };
+
+
+------------------------------------------------------------------------------
+Q53. [Intermediate] What is type compatibility / assignability? (covariance, contravariance briefly)
+ANSWER:
+A type A is assignable to B if A has at least everything B requires. Subtypes can be used where supertypes are expected.
+- Object properties and return types are COVARIANT: a function returning Dog can be used where a function returning Animal is expected.
+- Function parameters are CONTRAVARIANT under strictFunctionTypes: a function accepting Animal can be used where one accepting Dog is expected, but not the reverse. (Methods declared with method syntax are checked bivariantly for compatibility reasons.)
+- Variance annotations in/out on generic parameters (TS 4.7) can document/enforce this.
+EXAMPLE:
+    let handleAnimal = (a: Animal) => {};
+    let handleDog: (d: Dog) => void = handleAnimal;   // OK
+    let handleDog2 = (d: Dog) => d.bark();
+    let handleAnimal2: (a: Animal) => void = handleDog2;   // Error (unsafe)
+
+
+------------------------------------------------------------------------------
+Q54. [Intermediate] What is the difference between object, Object, {} and Record<string, unknown>?
+ANSWER:
+- object (lowercase): any NON-primitive (objects, arrays, functions).
+- {} (empty object type): any value except null and undefined (even strings and numbers!). Misleading; avoid as "any object".
+- Object (uppercase): almost the same as {}; avoid.
+- Record<string, unknown>: an object with string keys and unknown values; good for "plain object with any keys".
+- unknown: anything at all.
+EXAMPLE:
+    const a: {} = "hello";          // allowed!
+    const b: object = "hello";      // Error
+    const c: Record<string, unknown> = { x: 1 };
+
+
+------------------------------------------------------------------------------
+Q55. [Intermediate] What are declaration files (.d.ts)? What is DefinitelyTyped (@types)?
+ANSWER:
+.d.ts files contain ONLY type information (no implementation). They describe the shape of JavaScript code so TS can type-check usage of JS libraries.
+- Libraries written in TS ship their own .d.ts (generated with "declaration": true).
+- For JS libraries, community types live in DefinitelyTyped and are installed as @types/package (e.g. @types/react, @types/node, @types/lodash).
+- declare keyword: describe things that exist at runtime but TS does not know about.
+EXAMPLE:
+    // global.d.ts
+    declare const __APP_VERSION__: string;
+    declare module "untyped-lib";                         // quick fix: everything is any
+    declare module "*.svg" { const content: string; export default content; }
+    declare module "*.module.css" { const classes: Record<string, string>; export default classes; }
+
+
+------------------------------------------------------------------------------
+Q56. [Advanced] What is declaration merging and module augmentation? Give real examples.
+ANSWER:
+- Declaration merging: same-named interfaces (and namespaces, enums, namespace+function/class) merge into one.
+- Module augmentation: add types to an existing module/library from your code using declare module "name". The file must be a module (have an import/export).
+- Global augmentation: declare global { ... } to extend Window, process.env etc.
+EXAMPLE:
+    // extend NextAuth/Auth.js session type
+    import "next-auth";
+    declare module "next-auth" {
+      interface Session { user: { id: string; role: "admin" | "user" } & DefaultSession["user"]; }
+    }
+
+    // typed environment variables
+    declare global {
+      namespace NodeJS {
+        interface ProcessEnv { DATABASE_URL: string; NEXT_PUBLIC_API_URL: string; }
+      }
+      interface Window { dataLayer: unknown[]; }
+    }
+    export {};
+
+
+------------------------------------------------------------------------------
+Q57. [Intermediate] What are namespaces and how are they different from modules?
+ANSWER:
+- Modules (ES modules: import/export): each file has its own scope. This is the modern standard; use it.
+- Namespaces (namespace X {}): older TS-specific way to group code under a global object, generating runtime code. Today mainly used in .d.ts files to organise global types (e.g. NodeJS namespace, JSX namespace).
+A file without import/export is a global SCRIPT: its declarations leak into the global scope (cause of "Cannot redeclare block-scoped variable" errors). Add export {} to make it a module.
+
+
+------------------------------------------------------------------------------
+Q58. [Advanced] What is the "using" keyword (explicit resource management)?
+ANSWER:
+TS 5.2 supports the JS "using" declaration: a resource with a [Symbol.dispose]() method is cleaned up automatically when the scope ends (like try/finally). await using works with [Symbol.asyncDispose]. Useful for DB connections, file handles, locks, timers.
+EXAMPLE:
+    function openFile(path: string) {
+      const handle = open(path);
+      return { handle, [Symbol.dispose]() { handle.close(); } };
+    }
+    {
+      using file = openFile("a.txt");
+      // use file
+    }   // file closed automatically here, even if an error was thrown
+
+
+==============================================================================
+SECTION 6: CLASSES AND OOP
+==============================================================================
+
+------------------------------------------------------------------------------
+Q59. [Basic] What are access modifiers in TypeScript classes? public vs private vs protected vs #private
+ANSWER:
+- public (default): accessible everywhere.
+- private: only inside the class (COMPILE-time only; still accessible at runtime with obj["x"]).
+- protected: inside the class and subclasses.
+- readonly: can be set only in the declaration or constructor.
+- #field (JS private field): TRULY private at runtime (hard privacy), cannot be accessed from outside even with tricks.
+EXAMPLE:
+    class Account {
+      public owner: string;
+      private balance = 0;
+      protected currency = "INR";
+      readonly id: string;
+      #pin: string;
+      constructor(owner: string, pin: string) { this.owner = owner; this.id = crypto.randomUUID(); this.#pin = pin; }
+      deposit(amount: number) { this.balance += amount; }
+    }
+
+
+------------------------------------------------------------------------------
+Q60. [Basic] What are parameter properties?
+ANSWER:
+A shorthand: adding a modifier to a constructor parameter declares AND assigns the property automatically. (Generates runtime code, so it is not allowed under --erasableSyntaxOnly.)
+EXAMPLE:
+    class User {
+      constructor(public name: string, private readonly email: string) {}
+    }
+    // same as declaring name/email fields and assigning them in the constructor
+
+
+------------------------------------------------------------------------------
+Q61. [Intermediate] What are abstract classes? Abstract class vs interface?
+ANSWER:
+An abstract class cannot be instantiated directly. It can have implemented methods (shared logic) AND abstract methods that subclasses must implement.
+Differences from interface:
+- Abstract class: can contain implementation, constructor, fields with values, access modifiers; exists at runtime; a class can extend only ONE.
+- Interface: only shape, no implementation, erased at runtime; a class can implement MANY.
+EXAMPLE:
+    abstract class Shape {
+      abstract area(): number;
+      describe() { return `Area is ${this.area().toFixed(2)}`; }
+    }
+    class Circle extends Shape {
+      constructor(private r: number) { super(); }
+      area() { return Math.PI * this.r ** 2; }
+    }
+    new Shape();   // Error: Cannot create an instance of an abstract class
+
+
+------------------------------------------------------------------------------
+Q62. [Intermediate] What do implements, extends, override and static mean in TS classes?
+ANSWER:
+- extends: inherit from a parent class (one only).
+- implements: promise that the class matches one or more interfaces (checked at compile time; does not inherit code).
+- override (with noImplicitOverride): marks a method that overrides a parent method; error if the parent method does not exist (catches renames).
+- static: belongs to the class itself, not instances (User.count).
+- Getters/setters: get fullName() / set fullName(v).
+EXAMPLE:
+    interface Serializable { toJSON(): string }
+    class Base { greet() { return "hi"; } }
+    class Child extends Base implements Serializable {
+      static count = 0;
+      override greet() { return "hello"; }
+      toJSON() { return JSON.stringify(this); }
+    }
+
+
+------------------------------------------------------------------------------
+Q63. [Advanced] What are decorators in TypeScript?
+ANSWER:
+Decorators are functions applied with @ to classes, methods, accessors, fields to add behaviour or metadata (logging, validation, dependency injection). Used heavily in Angular, NestJS, TypeORM, MobX.
+- TS 5.0+ supports the STANDARD (TC39 stage 3) decorators by default.
+- Older "experimentalDecorators" (legacy) are still used by Angular/NestJS and support parameter decorators and emitDecoratorMetadata.
+EXAMPLE (standard):
+    function log(target: Function, context: ClassMethodDecoratorContext) {
+      return function (this: unknown, ...args: unknown[]) {
+        console.log(`Calling ${String(context.name)}`, args);
+        return (target as any).apply(this, args);
+      };
+    }
+    class Api { @log fetchUser(id: number) { return { id }; } }
+In React/Next.js projects decorators are rarely used.
+
+
+==============================================================================
+SECTION 7: TSCONFIG AND TOOLING
+==============================================================================
+
+------------------------------------------------------------------------------
+Q64. [Intermediate] What is tsconfig.json? Explain the most important compiler options.
+ANSWER:
+tsconfig.json marks the project root and configures the compiler.
+Important options:
+- target: JS version to output (ES2022...). lib: built-in type definitions available (dom, dom.iterable, esnext).
+- module: module system of output (esnext, nodenext, commonjs, preserve). moduleResolution: how imports are found (bundler for Next.js/Vite, nodenext for Node libraries).
+- strict: turns on the whole strict family (see next question).
+- jsx: preserve (Next.js lets SWC handle it) / react-jsx.
+- noEmit: type-check only (Next.js uses this; SWC builds).
+- isolatedModules: every file must be transpilable on its own (required by SWC/esbuild/Babel; forces "export type" for type re-exports).
+- esModuleInterop / allowSyntheticDefaultImports: smoother default imports from CommonJS.
+- skipLibCheck: skip checking .d.ts in node_modules (faster builds).
+- baseUrl / paths: import aliases like "@/components/*".
+- resolveJsonModule, allowJs, checkJs, incremental, declaration, sourceMap, outDir, rootDir.
+- Extra safety: noUncheckedIndexedAccess, exactOptionalPropertyTypes, noImplicitReturns, noFallthroughCasesInSwitch, noUnusedLocals, noUnusedParameters, noImplicitOverride, verbatimModuleSyntax.
+- include / exclude / files / extends / references (project references).
+EXAMPLE (typical Next.js):
+    {
+      "compilerOptions": {
+        "target": "ES2017", "lib": ["dom", "dom.iterable", "esnext"],
+        "allowJs": true, "skipLibCheck": true, "strict": true, "noEmit": true,
+        "esModuleInterop": true, "module": "esnext", "moduleResolution": "bundler",
+        "resolveJsonModule": true, "isolatedModules": true, "jsx": "preserve",
+        "incremental": true, "plugins": [{ "name": "next" }],
+        "paths": { "@/*": ["./src/*"] }
+      },
+      "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+      "exclude": ["node_modules"]
+    }
+
+
+------------------------------------------------------------------------------
+Q65. [Intermediate] What does "strict": true enable? Why should every project use it?
+ANSWER:
+It enables a group of checks (and any new strict checks added in future versions):
+- noImplicitAny: error when a type would silently become any.
+- strictNullChecks: null and undefined are separate types; you must handle them (the most valuable check; prevents "cannot read property of undefined").
+- strictFunctionTypes: correct (contravariant) checking of function parameters.
+- strictBindCallApply: correct types for bind/call/apply.
+- strictPropertyInitialization: class properties must be initialised in the constructor.
+- noImplicitThis, alwaysStrict ("use strict" in output), useUnknownInCatchVariables, strictBuiltinIteratorReturn.
+Migrating an old project: enable one flag at a time, or use // @ts-expect-error temporarily, and fix file by file.
+EXAMPLE:
+    function len(s: string | null) { return s.length; }   // strictNullChecks: 's' is possibly 'null'
+
+
+------------------------------------------------------------------------------
+Q66. [Intermediate] What are path aliases and how do you configure them in Next.js?
+ANSWER:
+Aliases replace long relative imports (../../../components/Button) with stable ones (@/components/Button). Configure paths in tsconfig.json; Next.js reads them automatically (other bundlers may need their own alias config, e.g. Vite plugin vite-tsconfig-paths, Jest moduleNameMapper).
+EXAMPLE:
+    "compilerOptions": { "paths": { "@/*": ["./src/*"], "@ui/*": ["./src/components/ui/*"] } }
+    import { Button } from "@/components/Button";
+
+
+------------------------------------------------------------------------------
+Q67. [Intermediate] What are import type, export type and verbatimModuleSyntax?
+ANSWER:
+- import type { User } from "./types": imports only the type; it is ALWAYS removed from output (no runtime import, avoids circular import and side-effect problems, helps bundlers).
+- Inline: import { type User, createUser } from "./user".
+- verbatimModuleSyntax: imports without "type" are kept exactly as written, imports with "type" are dropped. It makes the output predictable for transpilers (replaces older importsNotUsedAsValues / preserveValueImports).
+- With isolatedModules, re-exporting a type requires export type { User } from "./types".
+
+
+------------------------------------------------------------------------------
+Q68. [Intermediate] What are @ts-ignore, @ts-expect-error and @ts-nocheck?
+ANSWER:
+- // @ts-ignore: suppresses the error on the next line (silently, forever).
+- // @ts-expect-error: suppresses the error, but ITSELF becomes an error if the next line has no error. Better: you get notified when the problem is fixed.
+- // @ts-nocheck: disable checking for the whole file. // @ts-check: enable checking in a JS file.
+Use them rarely, with a comment explaining why.
+
+
+------------------------------------------------------------------------------
+Q69. [Intermediate] How do you type-check JavaScript files or migrate a JS project to TypeScript?
+ANSWER:
+Gradual migration strategy:
+1. Add tsconfig with allowJs: true (and checkJs optionally) so JS and TS live together.
+2. Install @types packages for libraries.
+3. Rename files one by one from .js to .ts/.tsx, starting with leaf utilities and shared types.
+4. Start with strict: false or noImplicitAny: false if needed, then enable strict flags step by step.
+5. Use JSDoc types (@param {string} name) in JS files that are not migrated yet.
+6. Add type checking (tsc --noEmit) to CI and lint rules (typescript-eslint) to prevent new any.
+7. Validate external data at the boundaries (Zod).
+
+
+------------------------------------------------------------------------------
+Q70. [Intermediate] What is typescript-eslint and which rules are useful?
+ANSWER:
+typescript-eslint lets ESLint understand TS syntax and adds TS-specific rules, including type-aware rules that use the type checker.
+Useful rules: no-explicit-any, no-unused-vars, no-floating-promises (forgotten await), no-misused-promises, consistent-type-imports, switch-exhaustiveness-check, no-unnecessary-condition, prefer-nullish-coalescing, strict-boolean-expressions, ban-ts-comment, no-non-null-assertion. Next.js's eslint-config-next includes the TS parser. (Biome is an alternative linter/formatter.)
+
+
+------------------------------------------------------------------------------
+Q71. [Advanced] How do you improve TypeScript compile performance in a big project?
+ANSWER:
+- skipLibCheck: true, incremental: true (tsbuildinfo cache).
+- Project references (composite projects) and tsc --build in monorepos.
+- Prefer interfaces with extends over huge intersections; annotate exported function return types (isolatedDeclarations in TS 5.5 enforces this and enables parallel .d.ts generation).
+- Avoid very deep recursive/conditional types and giant unions (thousands of members).
+- Narrow include patterns; exclude build folders.
+- Diagnose with tsc --extendedDiagnostics, --generateTrace, and the @typescript/analyze-trace tool.
+- Use a fast transpiler (SWC/esbuild) for building; run tsc --noEmit separately. TypeScript 7 (native Go compiler) promises a large speed-up.
+
+
+==============================================================================
+SECTION 8: TYPESCRIPT WITH REACT
+==============================================================================
+
+------------------------------------------------------------------------------
+Q72. [Basic] How do you type props in React components?
+ANSWER:
+Use a type or interface for props and annotate the destructured parameter. Avoid React.FC in most cases (it used to add implicit children and makes generics awkward); a plain function with typed props is the common modern style.
+EXAMPLE:
+    type ButtonProps = {
+      label: string;
+      variant?: "primary" | "secondary";
+      onClick: () => void;
+      disabled?: boolean;
+    };
+    export function Button({ label, variant = "primary", onClick, disabled = false }: ButtonProps) {
+      return <button className={variant} onClick={onClick} disabled={disabled}>{label}</button>;
+    }
+
+
+------------------------------------------------------------------------------
+Q73. [Basic] How do you type children? ReactNode vs ReactElement vs JSX.Element vs PropsWithChildren
+ANSWER:
+- React.ReactNode: ANYTHING React can render (element, string, number, null, undefined, boolean, array, portal). Best for children.
+- React.ReactElement / JSX.Element: only a JSX element (not strings or null). Use when you need an element (e.g. to cloneElement).
+- PropsWithChildren<P>: adds children?: ReactNode to P.
+EXAMPLE:
+    type CardProps = { title: string; children: React.ReactNode };
+    function Card({ title, children }: CardProps) { return <section><h2>{title}</h2>{children}</section>; }
+
+    type LayoutProps = React.PropsWithChildren<{ sidebar?: boolean }>;
+
+
+------------------------------------------------------------------------------
+Q74. [Intermediate] How do you type useState, useRef, useReducer and useContext?
+ANSWER:
+EXAMPLE:
+    // useState: inferred from initial value; give a type when the initial value is null/empty
+    const [count, setCount] = useState(0);                       // number
+    const [user, setUser] = useState<User | null>(null);
+    const [items, setItems] = useState<Item[]>([]);
+
+    // useRef: DOM ref (start with null) vs mutable value ref
+    const inputRef = useRef<HTMLInputElement>(null);             // inputRef.current?.focus()
+    const timerRef = useRef<number | undefined>(undefined);       // mutable value
+    (React 19: useRef requires an argument; RefObject current is mutable.)
+
+    // useReducer with a discriminated union of actions
+    type Action = { type: "add"; item: Item } | { type: "remove"; id: string } | { type: "clear" };
+    function reducer(state: Item[], action: Action): Item[] {
+      switch (action.type) {
+        case "add": return [...state, action.item];
+        case "remove": return state.filter(i => i.id !== action.id);
+        case "clear": return [];
+      }
+    }
+    const [state, dispatch] = useReducer(reducer, []);
+
+    // useContext: avoid "possibly undefined" with a custom hook
+    const AuthContext = createContext<AuthValue | null>(null);
+    export function useAuth() {
+      const ctx = useContext(AuthContext);
+      if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
+      return ctx;                                                 // AuthValue
+    }
+
+
+------------------------------------------------------------------------------
+Q75. [Intermediate] How do you type events and event handlers in React?
+ANSWER:
+React provides synthetic event types with the element as a generic: React.ChangeEvent<HTMLInputElement>, React.MouseEvent<HTMLButtonElement>, React.FormEvent<HTMLFormElement>, React.KeyboardEvent, React.FocusEvent, React.DragEvent. Handler types: React.ChangeEventHandler<HTMLInputElement>, React.MouseEventHandler.
+Trick: write the handler inline once and hover it to see the type.
+EXAMPLE:
+    function Form() {
+      const [name, setName] = useState("");
+      const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value);
+      const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); };
+      const handleKey = (e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === "Enter") {} };
+      return <form onSubmit={handleSubmit}><input value={name} onChange={handleChange} onKeyDown={handleKey} /></form>;
+    }
+
+
+------------------------------------------------------------------------------
+Q76. [Intermediate] How do you extend native HTML element props (e.g. a custom Button that accepts all button attributes)?
+ANSWER:
+Use React.ComponentProps<"button"> (or ComponentPropsWithoutRef / ComponentPropsWithRef), or React.ButtonHTMLAttributes<HTMLButtonElement>, and combine with your own props (Omit conflicting ones).
+EXAMPLE:
+    type ButtonProps = React.ComponentProps<"button"> & { variant?: "primary" | "ghost"; loading?: boolean };
+    export function Button({ variant = "primary", loading, children, ...rest }: ButtonProps) {
+      return <button data-variant={variant} disabled={loading || rest.disabled} {...rest}>{children}</button>;
+    }
+    type InputProps = Omit<React.ComponentProps<"input">, "size"> & { size?: "sm" | "lg" };
+    type MyProps = React.ComponentProps<typeof SomeLibraryComponent>;   // props of any component
+
+
+------------------------------------------------------------------------------
+Q77. [Intermediate] How do you type refs passed to components? (forwardRef and React 19 ref as prop)
+ANSWER:
+- React 19: ref is a normal prop for function components, so just include it in props (React.ComponentProps<"input"> already includes ref).
+- React 18 and earlier: forwardRef<RefType, Props>.
+EXAMPLE:
+    // React 19
+    function TextInput({ ref, ...props }: React.ComponentProps<"input">) { return <input ref={ref} {...props} />; }
+
+    // React 18
+    const TextInput18 = React.forwardRef<HTMLInputElement, React.ComponentPropsWithoutRef<"input">>(
+      (props, ref) => <input ref={ref} {...props} />
+    );
+
+
+------------------------------------------------------------------------------
+Q78. [Advanced] How do you type custom hooks? Return a tuple or an object?
+ANSWER:
+Return an object for many values (named, order-independent). If you return a tuple, add "as const" (otherwise it becomes a union array).
+EXAMPLE:
+    function useToggle(initial = false) {
+      const [on, setOn] = useState(initial);
+      const toggle = useCallback(() => setOn(v => !v), []);
+      return [on, toggle] as const;          // readonly [boolean, () => void]
+    }
+
+    function useFetch<T>(url: string) {
+      const [state, setState] = useState<
+        { status: "loading" } | { status: "success"; data: T } | { status: "error"; error: string }
+      >({ status: "loading" });
+      useEffect(() => {
+        const ctrl = new AbortController();
+        fetch(url, { signal: ctrl.signal })
+          .then(r => r.json() as Promise<T>)
+          .then(data => setState({ status: "success", data }))
+          .catch((e: unknown) => { if (!ctrl.signal.aborted) setState({ status: "error", error: String(e) }); });
+        return () => ctrl.abort();
+      }, [url]);
+      return state;
+    }
+
+
+------------------------------------------------------------------------------
+Q79. [Advanced] How do you type polymorphic components (an "as" prop) and mutually exclusive props?
+ANSWER:
+EXAMPLE:
+    // polymorphic
+    type TextProps<C extends React.ElementType> = { as?: C; children: React.ReactNode }
+      & Omit<React.ComponentPropsWithoutRef<C>, "as" | "children">;
+    function Text<C extends React.ElementType = "span">({ as, children, ...rest }: TextProps<C>) {
+      const Comp = as ?? "span";
+      return <Comp {...rest}>{children}</Comp>;
+    }
+    <Text as="a" href="/home">Home</Text>        // href allowed because as="a"
+    <Text as="button" href="/x">Bad</Text>       // Error
+
+    // mutually exclusive props with a union + never
+    type LinkOrButton =
+      | { href: string; onClick?: never }
+      | { onClick: () => void; href?: never };
+    // passing both href and onClick is now an error
+
+
+==============================================================================
+SECTION 9: TYPESCRIPT WITH NEXT.JS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q80. [Intermediate] How do you type pages, layouts, params and searchParams in the Next.js App Router?
+ANSWER:
+In Next.js 15+, params and searchParams are PROMISES (await them). Next.js also generates global helper types PageProps<"/route"> and LayoutProps<"/route"> (Next 15.5+) from your routes.
+EXAMPLE:
+    // app/blog/[slug]/page.tsx
+    type Props = {
+      params: Promise<{ slug: string }>;
+      searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+    };
+    export default async function Page({ params, searchParams }: Props) {
+      const { slug } = await params;
+      const { page = "1" } = await searchParams;
+      return <h1>{slug} page {page}</h1>;
+    }
+    // or with generated helper: export default async function Page(props: PageProps<"/blog/[slug]">) {}
+
+    export async function generateStaticParams(): Promise<{ slug: string }[]> {
+      return (await getPosts()).map(p => ({ slug: p.slug }));
+    }
+
+    // app/layout.tsx
+    export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) { ... }
+
+    import type { Metadata } from "next";
+    export const metadata: Metadata = { title: "Blog" };
+
+
+------------------------------------------------------------------------------
+Q81. [Intermediate] How do you type Route Handlers, Server Actions and middleware in Next.js?
+ANSWER:
+EXAMPLE:
+    // app/api/users/[id]/route.ts
+    import { NextResponse, type NextRequest } from "next/server";
+    export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+      const { id } = await ctx.params;
+      return NextResponse.json({ id });
+    }
+
+    // Server Action with typed state (useActionState)
+    "use server";
+    type FormState = { ok: boolean; errors?: Record<string, string[]> };
+    export async function createPost(prev: FormState, formData: FormData): Promise<FormState> {
+      const parsed = PostSchema.safeParse(Object.fromEntries(formData));
+      if (!parsed.success) return { ok: false, errors: parsed.error.flatten().fieldErrors };
+      await db.post.create({ data: parsed.data });
+      return { ok: true };
+    }
+
+    // middleware.ts (renamed proxy.ts in Next.js 16)
+    export function middleware(req: NextRequest) { return NextResponse.next(); }
+Remember: data crossing server -> client must be serialisable (no functions, class instances, Dates become strings with JSON).
+
+
+------------------------------------------------------------------------------
+Q82. [Intermediate] Why and how do you validate data at runtime with Zod? How does z.infer work?
+ANSWER:
+TypeScript types disappear at runtime, so API responses, form data, env variables, URL params and webhooks can be anything. Zod (or Valibot/ArkType/Yup) validates data at runtime AND gives you the TS type from the same schema (single source of truth).
+EXAMPLE:
+    import { z } from "zod";
+    const UserSchema = z.object({
+      id: z.number(),
+      name: z.string().min(1),
+      email: z.string().email(),
+      role: z.enum(["admin", "user"]),
+      createdAt: z.coerce.date(),
+    });
+    type User = z.infer<typeof UserSchema>;     // TS type derived from the schema
+
+    const res = await fetch("/api/user");
+    const result = UserSchema.safeParse(await res.json());
+    if (!result.success) throw new Error("Invalid API data");
+    const user: User = result.data;
+
+    // typed env vars
+    const env = z.object({ DATABASE_URL: z.string().url() }).parse(process.env);
+Also used with react-hook-form (zodResolver) and tRPC / Server Actions.
+
+
+------------------------------------------------------------------------------
+Q83. [Intermediate] How do you type API responses and share types between frontend and backend?
+ANSWER:
+Options:
+1. Shared types package in a monorepo (types or Zod schemas).
+2. Generate types from the API contract: OpenAPI (openapi-typescript, orval), GraphQL (GraphQL Code Generator), database (Prisma/Drizzle generate types).
+3. End-to-end type safety: tRPC, Next.js Server Actions (calling typed functions directly), Hono RPC.
+4. Always validate untrusted responses at runtime.
+EXAMPLE:
+    type ApiResponse<T> = { success: true; data: T } | { success: false; error: { code: string; message: string } };
+    async function api<T>(url: string): Promise<ApiResponse<T>> { return (await fetch(url)).json(); }
+    const r = await api<User[]>("/api/users");
+    if (r.success) r.data.map(u => u.name); else console.error(r.error.message);
+
+
+==============================================================================
+SECTION 10: SCENARIO AND CODING QUESTIONS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q84. [Intermediate] Implement a type-safe debounce function.
+ANSWER:
+EXAMPLE:
+    function debounce<A extends unknown[]>(fn: (...args: A) => void, delay = 300) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      return (...args: A) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn(...args), delay);
+      };
+    }
+    const search = debounce((query: string, page: number) => {}, 500);
+    search("ts", 1);      // OK
+    search(1);            // Error
+Note: ReturnType<typeof setTimeout> works in both browser (number) and Node (Timeout).
+
+
+------------------------------------------------------------------------------
+Q85. [Intermediate] Write a type-safe groupBy and a typed Object.keys/entries helper.
+ANSWER:
+Object.keys returns string[] (not keyof T) because objects may have extra keys at runtime (structural typing). Use a helper when you know the object is exact.
+EXAMPLE:
+    function groupBy<T, K extends PropertyKey>(arr: T[], getKey: (item: T) => K): Record<K, T[]> {
+      return arr.reduce((acc, item) => {
+        const key = getKey(item);
+        (acc[key] ||= []).push(item);
+        return acc;
+      }, {} as Record<K, T[]>);
+    }
+    const byRole = groupBy(users, u => u.role);    // Record<"admin" | "user", User[]>
+    (Modern JS also has Object.groupBy / Map.groupBy.)
+
+    const typedKeys = <T extends object>(o: T) => Object.keys(o) as (keyof T)[];
+    const typedEntries = <T extends object>(o: T) => Object.entries(o) as { [K in keyof T]: [K, T[K]] }[keyof T][];
+
+
+------------------------------------------------------------------------------
+Q86. [Advanced] Write a typed event emitter.
+ANSWER:
+EXAMPLE:
+    type Events = { login: { userId: string }; logout: undefined; error: Error };
+
+    class Emitter<E extends Record<string, unknown>> {
+      private handlers: { [K in keyof E]?: ((payload: E[K]) => void)[] } = {};
+      on<K extends keyof E>(event: K, fn: (payload: E[K]) => void) {
+        (this.handlers[event] ??= []).push(fn);
+        return () => { this.handlers[event] = this.handlers[event]?.filter(h => h !== fn); };
+      }
+      emit<K extends keyof E>(event: K, payload: E[K]) { this.handlers[event]?.forEach(h => h(payload)); }
+    }
+    const bus = new Emitter<Events>();
+    bus.on("login", p => console.log(p.userId));   // p typed as { userId: string }
+    bus.emit("login", { userId: "1" });
+    bus.emit("login", { id: 1 });                    // Error
+
+
+------------------------------------------------------------------------------
+Q87. [Advanced] Common type challenges: implement these types.
+ANSWER:
+EXAMPLE:
+    // 1. Make some keys optional
+    type PartialBy<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
+    type UserDraft = PartialBy<User, "id" | "createdAt">;
+
+    // 2. Make some keys required
+    type RequiredBy<T, K extends keyof T> = T & Required<Pick<T, K>>;
+
+    // 3. Get keys whose values are functions
+    type FunctionKeys<T> = { [K in keyof T]: T[K] extends (...a: any[]) => any ? K : never }[keyof T];
+
+    // 4. Union to intersection
+    type UnionToIntersection<U> = (U extends any ? (x: U) => void : never) extends (x: infer I) => void ? I : never;
+
+    // 5. Last element / first element of a tuple
+    type First<T extends unknown[]> = T extends [infer F, ...unknown[]] ? F : never;
+    type Last<T extends unknown[]> = T extends [...unknown[], infer L] ? L : never;
+
+    // 6. Tuple length, readonly removal
+    type Length<T extends readonly unknown[]> = T["length"];
+
+    // 7. Prettify (flatten intersections for readable hover)
+    type Prettify<T> = { [K in keyof T]: T[K] } & {};
+
+    // 8. ValueOf
+    type ValueOf<T> = T[keyof T];
+
+    // 9. Strict Omit (errors on unknown keys)
+    type StrictOmit<T, K extends keyof T> = Omit<T, K>;
+
+    // 10. Make a property non-nullable
+    type NonNullableProps<T> = { [K in keyof T]: NonNullable<T[K]> };
+Practice resource: the "type-challenges" GitHub repo.
+
+
+------------------------------------------------------------------------------
+Q88. [Intermediate] How would you type a form state and a generic API hook in a Next.js app? (design question)
+ANSWER:
+Talking points:
+1. Define the domain types once (or Zod schemas with z.infer).
+2. Derive variants with utility types: CreateUserInput = Omit<User, "id" | "createdAt">; UpdateUserInput = Partial<CreateUserInput>.
+3. Model async state with a discriminated union, not multiple booleans.
+4. Validate at the boundary (API, forms, env); trust types inside the app.
+5. Use generics in reusable hooks/components; avoid any; use unknown for external input.
+6. Strict mode + noUncheckedIndexedAccess + typescript-eslint in CI.
+EXAMPLE:
+    type CreateUserInput = Omit<User, "id" | "createdAt">;
+    type UpdateUserInput = Partial<CreateUserInput> & Pick<User, "id">;
+    type AsyncState<T> = { status: "idle" } | { status: "loading" } | { status: "success"; data: T } | { status: "error"; error: string };
+
+
+==============================================================================
+SECTION 11: TRICKY AND RAPID-FIRE QUESTIONS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q89. [Basic] Can TypeScript prevent all runtime errors?
+ANSWER:
+No. It checks code you write against declared types, but cannot check: data from outside (APIs, JSON, user input), wrong type assertions (as), non-null assertions (!), any, incorrect .d.ts files, array index access without noUncheckedIndexedAccess, and logic errors. That is why runtime validation and tests are still needed.
+
+
+------------------------------------------------------------------------------
+Q90. [Basic] Why does arr.filter(Boolean) or arr.filter(x => x) sometimes not remove undefined from the type?
+ANSWER:
+Before TS 5.5, filter callbacks were not treated as type guards, so (T | undefined)[] stayed the same. TS 5.5 infers type predicates for simple callbacks like x => x !== undefined, but filter(Boolean) still does not narrow (Boolean is not a type guard, and it also removes 0/""). Use an explicit predicate or the inferred arrow form.
+EXAMPLE:
+    const ids = [1, undefined, 3].filter((x): x is number => x !== undefined);   // number[]
+
+
+------------------------------------------------------------------------------
+Q91. [Basic] Why does Object.keys(obj) return string[] instead of (keyof typeof obj)[]?
+ANSWER:
+Because of structural typing, an object of type { a: number } may have extra keys at runtime (from a variable with more properties). Returning keyof T would be a lie. Use a helper with a cast only when you know the object has no extra keys.
+
+
+------------------------------------------------------------------------------
+Q92. [Basic] What is the difference between "let x: string" and "const x = 'a'" in inference? What is widening?
+ANSWER:
+const variables keep the literal type ("a"); let variables are WIDENED to the general type (string) because they can change. Object properties are also widened (const obj = { a: "x" } gives a: string) unless you use as const. Similarly null/undefined widen in some contexts.
+
+
+------------------------------------------------------------------------------
+Q93. [Basic] What happens with a Promise return type? How do you type async functions?
+ANSWER:
+An async function ALWAYS returns Promise<T>. Annotate as Promise<User>. Awaited<T> unwraps it. Forgetting await gives a Promise where a value was expected (typescript-eslint no-floating-promises catches it).
+EXAMPLE:
+    async function getUser(id: string): Promise<User> { const r = await fetch(`/api/u/${id}`); return r.json(); }
+
+
+------------------------------------------------------------------------------
+Q94. [Basic] What are triple-slash directives?
+ANSWER:
+Special comments at the top of a file: /// <reference types="node" /> (include type packages), /// <reference path="./globals.d.ts" />, /// <reference lib="dom" />. Next.js's next-env.d.ts uses them. In modern code, prefer imports and tsconfig "types".
+
+
+------------------------------------------------------------------------------
+Q95. [Intermediate] What is the difference between interface method syntax and property function syntax?
+ANSWER:
+- Method syntax: interface A { fn(x: Dog): void } is checked BIVARIANTLY (less safe).
+- Property syntax: interface A { fn: (x: Dog) => void } is checked contravariantly under strictFunctionTypes (safer).
+Prefer property syntax when strict safety matters (typescript-eslint method-signature-style rule).
+
+
+------------------------------------------------------------------------------
+Q96. [Intermediate] What is the difference between unknown[] / any[] / never[] and why is an empty array sometimes never[]?
+ANSWER:
+const arr = [] is inferred as any[] (evolving array, with noImplicitAny it evolves as you push) or never[] in some contexts (e.g. a property in an object literal returned from a function), so pushing values errors. Always annotate empty arrays: const arr: string[] = [].
+
+
+------------------------------------------------------------------------------
+Q97. [Intermediate] What are some tsconfig flags interviewers like to hear about beyond strict?
+ANSWER:
+noUncheckedIndexedAccess (index safety), exactOptionalPropertyTypes (missing vs undefined), noImplicitReturns, noFallthroughCasesInSwitch, noImplicitOverride, noPropertyAccessFromIndexSignature (forces obj["x"] for index signatures), verbatimModuleSyntax, isolatedModules, erasableSyntaxOnly (no enums/namespaces/parameter properties, for Node type stripping), isolatedDeclarations, skipLibCheck.
+
+
+------------------------------------------------------------------------------
+Q98. [Intermediate] What are the newest TypeScript features worth mentioning in 2027?
+ANSWER:
+- 4.9: satisfies operator, "in" narrowing for unlisted properties, accessor keyword.
+- 5.0: standard decorators, const type parameters, enums as union types, --moduleResolution bundler, --verbatimModuleSyntax.
+- 5.2: using / await using (explicit resource management).
+- 5.4: NoInfer, preserved narrowing in closures after last assignment.
+- 5.5: inferred type predicates, control-flow narrowing for constant indexed access, isolatedDeclarations, regex syntax checking.
+- 5.6/5.7: disallowed always-truthy/nullish checks, iterator helpers types, checks for never-initialized variables.
+- 5.8: --erasableSyntaxOnly, granular checks for return expressions, --module node18/nodenext improvements.
+- 5.9: tsc --init with leaner defaults, import defer.
+- TypeScript 6.0 (bridge release with deprecations) and TypeScript 7 (native compiler in Go, ~10x faster builds, "tsgo" preview).
+TIP: Interviewers mostly care that you know satisfies, const type params, NoInfer, inferred predicates and the native compiler news. Check the release notes for the exact current version.
+
+
+------------------------------------------------------------------------------
+Q99. [Intermediate] What are common TypeScript mistakes or bad practices?
+ANSWER:
+1. Using any instead of unknown or proper types.
+2. Overusing "as" and "!" to silence errors.
+3. Trusting API data without runtime validation.
+4. Multiple booleans for state instead of discriminated unions.
+5. Duplicating types instead of deriving them (typeof, ReturnType, Pick/Omit, z.infer).
+6. Not enabling strict mode.
+7. Overly clever types that nobody can read (prefer simple, readable types).
+8. Using {} or Object to mean "any object".
+9. Using Function as a type (use a specific signature).
+10. Forgetting that types do not exist at runtime (instanceof on interfaces).
+11. Not annotating empty arrays and useState(null).
+12. Using enums with isolatedModules/const enums incorrectly.
+
+
+==============================================================================
+APPENDIX 1: QUICK REVISION: "DIFFERENCE BETWEEN" CHEAT SHEET
+==============================================================================
+
+- type vs interface ....... any type, no merging vs object shapes, merging, extends
+- any vs unknown vs never . no checks / must narrow first / impossible value
+- void vs undefined vs never  ignore result / returns undefined / never returns
+- union vs intersection ... A or B vs A and B
+- array vs tuple .......... any length same type vs fixed length per-position types
+- enum vs union vs as const object ... runtime enum / zero-cost type / runtime object + derived type
+- as vs satisfies vs annotation ... force type / check + keep inference / check + widen to type
+- ! (non-null) vs ?. ...... trust me (unsafe) vs safe access
+- ?? vs || ................ only null/undefined vs any falsy
+- keyof vs typeof ......... keys of a type vs type of a value
+- Partial vs Required vs Readonly ... optional / required / readonly (all shallow)
+- Pick vs Omit ............ keep keys vs remove keys (Omit not strict)
+- Exclude vs Extract ...... remove union members vs keep union members
+- Record vs index signature vs Map ... typed keys / any string keys / runtime structure
+- type guard vs assertion function ... x is T (returns boolean) vs asserts x is T (throws)
+- conditional vs mapped type ... if/else on types vs loop over keys
+- distributive vs non-distributive ... naked T over union vs [T] wrapped
+- private vs #private ..... compile-time only vs true runtime privacy
+- abstract class vs interface ... shared implementation, one parent vs shape only, many
+- structural vs nominal ... shape compatibility vs name compatibility (brands)
+- object vs {} vs Record<string, unknown> ... non-primitive / non-nullish anything / plain object
+- ReactNode vs ReactElement ... anything renderable vs only JSX elements
+- @ts-ignore vs @ts-expect-error ... silent forever vs errors when no longer needed
+- import vs import type ... may keep runtime import vs always erased
+- tsc vs SWC/esbuild ..... type-check + emit vs fast type stripping (no checking)
+- compile time vs runtime . TS types vs Zod validation
+
+
+==============================================================================
+APPENDIX 2: LAST-DAY REVISION CHECKLIST
+==============================================================================
+
+1. Basics: what TS is, type erasure, primitives, inference, any/unknown/never, void, arrays/tuples, optional/readonly.
+2. Types: union/intersection, literal types, type vs interface, enums vs unions vs as const, assertions, satisfies.
+3. Narrowing: typeof/instanceof/in, discriminated unions, exhaustive never, type predicates, asserts, catch unknown.
+4. Generics: constraints, keyof, defaults, generic components/hooks, const type params, NoInfer.
+5. Utility types: Partial, Required, Readonly, Pick, Omit, Record, Exclude, Extract, NonNullable, ReturnType, Parameters, Awaited; implement them yourself.
+6. Advanced: keyof/typeof, indexed access, mapped types with as, conditional + infer, distributive, template literals, recursive types, branded types.
+7. Classes: modifiers, #private, parameter properties, abstract, implements, override, decorators.
+8. Config: strict family, noUncheckedIndexedAccess, moduleResolution bundler, isolatedModules, paths, import type, .d.ts, augmentation.
+9. React: props, children types, hooks typing, events, ComponentProps, refs (React 19), polymorphic components.
+10. Next.js: async params/searchParams, Metadata, route handlers, server actions, Zod validation, shared API types.
+11. Be ready to WRITE: debounce, groupBy, typed fetch, event emitter, Pick/Omit/ReturnType implementations, DeepPartial, discriminated union reducer.
+12. Explain with a project story: how TS (or Zod) caught a bug, or how you migrated JS to TS.
+
+==============================================================================
+ END OF Typescript_2027  -  Good luck with your interviews!
+==============================================================================
