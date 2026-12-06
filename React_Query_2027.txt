@@ -1,0 +1,1232 @@
+==============================================================================
+ React_Query_2027  -  TANSTACK (REACT) QUERY INTERVIEW QUESTIONS AND ANSWERS (BASIC TO ADVANCED)
+ For: Frontend / Next.js developers with 4+ years of experience
+ Total questions: 66
+==============================================================================
+
+HOW TO USE THIS FILE
+  - Each item is: the QUESTION (with level tag), then the ANSWER, then an EXAMPLE,
+    then an optional TIP. Read the question, answer it aloud, then check the answer.
+  - Level tags: [Basic] must know, [Intermediate] asked in most 3-6 year rounds,
+    [Advanced] asked for senior/mid-senior roles and deep-dive follow-ups.
+  - Search by keyword (Ctrl+F), e.g. "staleTime", "invalidateQueries", "optimistic", "HydrationBoundary".
+  - Tip for answering in interviews: Definition -> Why it matters -> Small example
+    -> Pitfall / real project experience.
+
+TABLE OF CONTENTS
+  Section  1: FUNDAMENTALS: SERVER STATE AND WHY REACT QUERY  (Q1 - Q6)
+  Section  2: USEQUERY IN DEPTH  (Q7 - Q20)
+  Section  3: MUTATIONS, INVALIDATION AND OPTIMISTIC UPDATES  (Q21 - Q29)
+  Section  4: QUERYCLIENT METHODS  (Q30 - Q32)
+  Section  5: INFINITE QUERIES  (Q33 - Q35)
+  Section  6: SUSPENSE AND ERROR BOUNDARIES  (Q36 - Q37)
+  Section  7: SSR AND NEXT.JS  (Q38 - Q41)
+  Section  8: OFFLINE, PERSISTENCE, DEVTOOLS AND CONFIG  (Q42 - Q46)
+  Section  9: TYPESCRIPT AND TESTING  (Q47 - Q48)
+  Section 10: COMPARISONS AND ARCHITECTURE  (Q49 - Q51)
+  Section 11: SCENARIO AND CODING QUESTIONS  (Q52 - Q56)
+  Section 12: TRICKY AND RAPID-FIRE QUESTIONS  (Q57 - Q66)
+  Appendix 1: QUICK REVISION: "DIFFERENCE BETWEEN" CHEAT SHEET
+  Appendix 2: LAST-DAY REVISION CHECKLIST
+
+==============================================================================
+SECTION 1: FUNDAMENTALS: SERVER STATE AND WHY REACT QUERY
+==============================================================================
+
+------------------------------------------------------------------------------
+Q1. [Basic] What is React Query (TanStack Query)?
+ANSWER:
+TanStack Query (formerly "React Query"; package @tanstack/react-query) is a library for FETCHING, CACHING, SYNCHRONIZING and UPDATING server data in React apps. You tell it HOW to fetch (a query function) and under WHICH key to store the result; it handles loading/error states, caching, deduplication, background refetching, retries, pagination, optimistic updates and garbage collection.
+It is not a data-fetching client itself: you still use fetch/axios/GraphQL clients inside the query function. It also has versions for Vue, Svelte, Solid and Angular.
+EXAMPLE:
+    import { useQuery } from "@tanstack/react-query";
+
+    function Todos() {
+      const { data, isPending, isError, error } = useQuery({
+        queryKey: ["todos"],
+        queryFn: async () => {
+          const res = await fetch("/api/todos");
+          if (!res.ok) throw new Error("Failed to fetch todos");
+          return res.json() as Promise<Todo[]>;
+        },
+      });
+      if (isPending) return <p>Loading...</p>;
+      if (isError) return <p>Error: {error.message}</p>;
+      return <ul>{data.map(t => <li key={t.id}>{t.title}</li>)}</ul>;
+    }
+
+
+------------------------------------------------------------------------------
+Q2. [Basic] What is the difference between server state and client state? Why does server state need a special tool?
+ANSWER:
+- Client state: owned by the browser and fully controlled by your app: theme, modal open, form inputs, selected tab. Synchronous, always up to date. Tools: useState, Context, Zustand, Redux.
+- Server state: data that lives on the SERVER; your app only holds a CACHED COPY (snapshot) of it: users, products, orders. Characteristics:
+  1. Stored remotely; you do not control it; others can change it.
+  2. Needs async APIs for fetching and updating.
+  3. Can become OUT OF DATE (stale) without you knowing.
+  4. Needs caching, deduplication, background refresh, pagination, retries, invalidation after mutations.
+Writing all of that by hand with useEffect + useState (or Redux) is lots of buggy code. React Query treats server state as a cache with rules for when it is fresh/stale.
+Analogy: client state is the notebook in your pocket (you write it). Server state is a newspaper: your copy gets outdated, so you need to know when to fetch a new edition.
+
+
+------------------------------------------------------------------------------
+Q3. [Basic] What problems does React Query solve compared to useEffect + useState fetching?
+ANSWER:
+Manual fetching in useEffect has many hidden problems:
+1. Boilerplate: loading, error, data state in every component.
+2. Race conditions: an older slow response can overwrite a newer one when the id changes.
+3. No caching: navigating back refetches and shows spinners again.
+4. Duplicate requests: two components needing the same data make two requests.
+5. No background updates when data changes on the server or the user returns to the tab.
+6. No retry, no pagination helpers, no request cancellation by default.
+7. Memory leaks / state updates after unmount, StrictMode double effects.
+8. Hard to update other screens after a mutation.
+React Query gives all of this out of the box with one hook.
+EXAMPLE:
+    // manual (many problems)
+    const [data, setData] = useState(null); const [loading, setLoading] = useState(true); const [error, setError] = useState(null);
+    useEffect(() => {
+      let ignore = false;
+      fetch(`/api/users/${id}`).then(r => r.json()).then(d => { if (!ignore) setData(d); })
+        .catch(e => !ignore && setError(e)).finally(() => !ignore && setLoading(false));
+      return () => { ignore = true; };
+    }, [id]);
+    // React Query
+    const { data, isPending, error } = useQuery({ queryKey: ["user", id], queryFn: () => getUser(id) });
+
+
+------------------------------------------------------------------------------
+Q4. [Basic] How do you set up React Query in an app? (QueryClient and QueryClientProvider)
+ANSWER:
+1. Install: npm i @tanstack/react-query (and optionally @tanstack/react-query-devtools).
+2. Create a QueryClient (holds the cache: QueryCache + MutationCache, and default options).
+3. Wrap the app in QueryClientProvider.
+Create the client ONCE (outside components, or in useState) so the cache is not recreated on every render.
+EXAMPLE:
+    import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+    import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: 60_000, retry: 1, refetchOnWindowFocus: false } },
+    });
+
+    export function App() {
+      return (
+        <QueryClientProvider client={queryClient}>
+          <Routes />
+          <ReactQueryDevtools initialIsOpen={false} />
+        </QueryClientProvider>
+      );
+    }
+v5 requires React 18+ (uses useSyncExternalStore).
+
+
+------------------------------------------------------------------------------
+Q5. [Basic] What are the core concepts of React Query?
+ANSWER:
+1. Queries (useQuery): READ data (GET), identified by a query key, cached.
+2. Mutations (useMutation): CHANGE data (POST/PUT/PATCH/DELETE), not cached by key.
+3. Query invalidation: mark cached data stale after a change so it refetches.
+4. QueryClient: the central cache and API (invalidateQueries, setQueryData, prefetchQuery...).
+5. Query keys: unique, serializable identifiers for cached data.
+6. Stale-while-revalidate: show cached (possibly stale) data instantly, refetch in the background, update when new data arrives.
+
+
+------------------------------------------------------------------------------
+Q6. [Intermediate] What changed in TanStack Query v5 compared to v4? (very common question)
+ANSWER:
+1. Single OBJECT signature only: useQuery({ queryKey, queryFn }) (no more useQuery(key, fn, options) overloads).
+2. Status renamed: "loading" -> "pending"; isLoading -> isPending. The new isLoading = isPending && isFetching (old isInitialLoading, removed).
+3. cacheTime renamed to gcTime (garbage collection time).
+4. onSuccess, onError, onSettled callbacks REMOVED from useQuery (still exist on useMutation and on the QueryCache globally).
+5. keepPreviousData option removed -> placeholderData: keepPreviousData (helper function) or (prev) => prev. isPreviousData -> isPlaceholderData.
+6. useErrorBoundary renamed to throwOnError.
+7. Infinite queries: initialPageParam is REQUIRED; new maxPages option; getPreviousPageParam supported bidirectionally.
+8. Suspense: dedicated hooks useSuspenseQuery, useSuspenseInfiniteQuery, useSuspenseQueries (suspense: true option removed).
+9. New: queryOptions/infiniteQueryOptions helpers, useMutationState, optimistic updates via mutation "variables", combine option in useQueries, skipToken, isPending on mutations (was isLoading).
+10. Hydrate component renamed to HydrationBoundary.
+11. React 18+ required; smaller bundle; TypeScript error type defaults to Error.
+12. remove() on query result removed (use queryClient.removeQueries); refetchPage removed for infinite queries.
+TIP: A codemod exists: npx jscodeshift ... @tanstack/react-query/build/codemods/src/v5/remove-overloads/remove-overloads.cjs
+
+
+==============================================================================
+SECTION 2: USEQUERY IN DEPTH
+==============================================================================
+
+------------------------------------------------------------------------------
+Q7. [Basic] What does useQuery return? Explain status, fetchStatus and the boolean flags.
+ANSWER:
+Two independent dimensions:
+- status (about DATA): "pending" (no data yet), "error" (failed, no data or error after retries), "success" (data available).
+- fetchStatus (about the queryFn RUNNING): "fetching" (request in progress), "paused" (wants to fetch but offline), "idle" (not fetching).
+Combinations: status success + fetchStatus fetching = background refetch with old data shown.
+Flags: isPending, isError, isSuccess, isFetching, isPaused, isLoading (= isPending && isFetching, first load in progress), isRefetching (isFetching && !isPending), isStale, isPlaceholderData, isFetched, isFetchedAfterMount, isRefetchError, isLoadingError.
+Other fields: data, error, dataUpdatedAt, errorUpdatedAt, failureCount, failureReason, refetch(), promise (experimental).
+EXAMPLE:
+    const { data, status, fetchStatus, isPending, isFetching, isError, error, refetch } = useQuery({ queryKey: ["posts"], queryFn: getPosts });
+    if (isPending) return <Spinner />;                    // first load, no data
+    if (isError) return <ErrorView error={error} onRetry={refetch} />;
+    return (
+      <>
+        {isFetching && <small>Updating...</small>}         // background refetch indicator
+        <PostList posts={data} />
+      </>
+    );
+Why isPending vs isLoading matters: a disabled query (enabled: false) is "pending" forever but not fetching, so isPending is true and isLoading is false. Use isLoading to show a spinner only when a request is actually running.
+
+
+------------------------------------------------------------------------------
+Q8. [Basic] What is a query key? What are the rules and best practices?
+ANSWER:
+The query key uniquely identifies cached data. It must be an ARRAY (v4+), serializable (strings, numbers, objects, arrays; no functions/class instances). React Query hashes it deterministically, so object key ORDER does not matter ({ a, b } equals { b, a }), but ARRAY order does.
+Rules/best practices:
+1. Include EVERY variable the query function depends on (ids, filters, page, search). If a variable changes, the key changes, so a new query is fetched/cached automatically. ESLint plugin @tanstack/eslint-plugin-query (exhaustive-deps) checks this.
+2. Go from generic to specific: ["todos"], ["todos", "list", { status: "done" }], ["todos", "detail", 5].
+3. Use a QUERY KEY FACTORY to avoid typos and to invalidate groups easily.
+EXAMPLE:
+    useQuery({ queryKey: ["todo", todoId], queryFn: () => getTodo(todoId) });
+    useQuery({ queryKey: ["todos", { status, page }], queryFn: () => getTodos({ status, page }) });
+
+    // key factory
+    export const todoKeys = {
+      all: ["todos"] as const,
+      lists: () => [...todoKeys.all, "list"] as const,
+      list: (filters: Filters) => [...todoKeys.lists(), filters] as const,
+      details: () => [...todoKeys.all, "detail"] as const,
+      detail: (id: number) => [...todoKeys.details(), id] as const,
+    };
+    queryClient.invalidateQueries({ queryKey: todoKeys.lists() });     // all lists, any filters
+    queryClient.invalidateQueries({ queryKey: todoKeys.all });         // everything about todos
+
+
+------------------------------------------------------------------------------
+Q9. [Basic] What is the query function? What does it receive? How should errors be handled?
+ANSWER:
+queryFn is any function that RETURNS A PROMISE resolving the data or THROWING an error. React Query does not care how you fetch.
+It receives a context object: { queryKey, signal (AbortSignal for cancellation), meta, pageParam (infinite queries), direction, client }.
+IMPORTANT: fetch does NOT reject on HTTP errors (404/500), so you must check res.ok and throw; otherwise React Query treats the error page as success. axios throws automatically for non-2xx.
+EXAMPLE:
+    async function getUser({ queryKey, signal }: { queryKey: readonly ["user", number]; signal: AbortSignal }) {
+      const [, id] = queryKey;
+      const res = await fetch(`/api/users/${id}`, { signal });
+      if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+      return (await res.json()) as User;
+    }
+    useQuery({ queryKey: ["user", id] as const, queryFn: getUser });
+    // or inline: queryFn: () => getUser(id)
+
+
+------------------------------------------------------------------------------
+Q10. [Intermediate] Explain staleTime vs gcTime (cacheTime). What are the defaults?
+ANSWER:
+- staleTime: how long data is considered FRESH. While fresh, React Query serves it from cache WITHOUT refetching (no network on mount/focus). After staleTime, data becomes STALE: it is still shown, but refetched in the background on triggers (mount, window focus, reconnect, interval). Default: 0 (data is stale immediately).
+- gcTime (v4 name cacheTime): how long INACTIVE (unused, no observers/components) data stays in memory before being garbage collected. Default: 5 minutes in the browser (Infinity on the server during SSR). While in cache, a returning component shows it instantly (and refetches if stale).
+Analogy: staleTime is the "best before" date on milk (fresh, no need to buy more); gcTime is how long the fridge keeps milk nobody is using before throwing it away.
+EXAMPLE:
+    useQuery({ queryKey: ["countries"], queryFn: getCountries, staleTime: Infinity });      // static data, never refetch
+    useQuery({ queryKey: ["stock", symbol], queryFn: getQuote, staleTime: 0, refetchInterval: 5000 });
+    useQuery({ queryKey: ["profile"], queryFn: getProfile, staleTime: 5 * 60_000, gcTime: 30 * 60_000 });
+Rule: gcTime should normally be >= staleTime. Newer v5 versions also accept staleTime: "static" for data that must never refetch automatically (check your version). Common interview point: staleTime is the main tuning knob; the defaults (0 staleTime, refetch on focus) are aggressive on purpose so data is always up to date.
+
+
+------------------------------------------------------------------------------
+Q11. [Basic] When does React Query refetch automatically? How do you control it?
+ANSWER:
+Stale queries refetch automatically when:
+1. A new component using the query MOUNTS (refetchOnMount, default true).
+2. The window regains FOCUS (refetchOnWindowFocus, default true).
+3. The network RECONNECTS (refetchOnReconnect, default true).
+4. A refetchInterval is set (polling); refetchIntervalInBackground for hidden tabs.
+5. The query key changes (new key = new query).
+6. The query is invalidated (invalidateQueries).
+Each option accepts true/false/"always" (refetch even if fresh) or a function. Fresh data (within staleTime) is NOT refetched by triggers 1-3.
+EXAMPLE:
+    useQuery({ queryKey: ["notifications"], queryFn: getNotifications, refetchInterval: 30_000, refetchOnWindowFocus: "always" });
+    new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } });   // global
+
+
+------------------------------------------------------------------------------
+Q12. [Basic] How do dependent (serial) queries and conditional fetching work? (enabled, skipToken)
+ANSWER:
+Use enabled: false to prevent a query from running until a condition is true (e.g. the user id from a previous query, a search term of 3+ characters). While disabled, status is "pending" and fetchStatus "idle".
+skipToken (v5.25+): pass it as queryFn to disable the query in a type-safe way (TypeScript knows the id is defined in the other branch).
+EXAMPLE:
+    const { data: user } = useQuery({ queryKey: ["user", email], queryFn: () => getUserByEmail(email) });
+    const userId = user?.id;
+    const { data: projects } = useQuery({
+      queryKey: ["projects", userId],
+      queryFn: () => getProjects(userId!),
+      enabled: !!userId,                       // runs only after user is loaded
+    });
+
+    import { skipToken } from "@tanstack/react-query";
+    useQuery({ queryKey: ["search", term], queryFn: term.length >= 3 ? () => search(term) : skipToken });
+Note: refetch() ignores enabled: false (manual trigger), but refetch does not work with skipToken.
+
+
+------------------------------------------------------------------------------
+Q13. [Intermediate] How do you fetch multiple queries in parallel? (useQueries and combine)
+ANSWER:
+- A fixed number: just call useQuery several times; they run in parallel automatically.
+- A DYNAMIC number (array of ids): useQueries({ queries: [...] }). The combine option merges results into one value (memoized).
+EXAMPLE:
+    const usersQuery = useQuery({ queryKey: ["users"], queryFn: getUsers });
+    const teamsQuery = useQuery({ queryKey: ["teams"], queryFn: getTeams });     // parallel
+
+    const results = useQueries({
+      queries: userIds.map(id => ({ queryKey: ["user", id], queryFn: () => getUser(id), staleTime: 60_000 })),
+      combine: (results) => ({
+        data: results.map(r => r.data),
+        isPending: results.some(r => r.isPending),
+      }),
+    });
+
+
+------------------------------------------------------------------------------
+Q14. [Intermediate] What is the select option? Why use it?
+ANSWER:
+select transforms or picks part of the data for a component WITHOUT changing what is stored in the cache. The component re-renders only when the SELECTED result changes (structural sharing + memoization), which reduces renders. Several components can share one query but select different pieces. Make select stable (define outside the component or useCallback) for best memoization.
+EXAMPLE:
+    const selectTodoCount = (todos: Todo[]) => todos.length;
+    const { data: count } = useQuery({ queryKey: ["todos"], queryFn: getTodos, select: selectTodoCount });
+
+    function useTodo(id: number) {
+      return useQuery({ queryKey: ["todos"], queryFn: getTodos, select: (todos) => todos.find(t => t.id === id) });
+    }
+
+
+------------------------------------------------------------------------------
+Q15. [Intermediate] What is the difference between initialData and placeholderData?
+ANSWER:
+- initialData: REAL data put into the CACHE as if it were fetched (persisted, shared by all observers). Respects staleTime (use initialDataUpdatedAt to say how old it is). Good when you truly have the data already (from a list query, SSR props).
+- placeholderData: FAKE/temporary data shown while the real query is pending; NOT stored in the cache; isPlaceholderData = true; the query always fetches. Good for skeleton-like previews or keeping previous page data while the next page loads.
+EXAMPLE:
+    // initialData from another cached query (list -> detail)
+    useQuery({
+      queryKey: ["todo", id],
+      queryFn: () => getTodo(id),
+      initialData: () => queryClient.getQueryData<Todo[]>(["todos"])?.find(t => t.id === id),
+      initialDataUpdatedAt: () => queryClient.getQueryState(["todos"])?.dataUpdatedAt,
+    });
+
+    // placeholder preview from the list
+    useQuery({
+      queryKey: ["todo", id],
+      queryFn: () => getTodo(id),
+      placeholderData: () => queryClient.getQueryData<Todo[]>(["todos"])?.find(t => t.id === id),
+    });
+
+
+------------------------------------------------------------------------------
+Q16. [Intermediate] How do you implement paginated queries without flashing a loading state? (placeholderData: keepPreviousData)
+ANSWER:
+Each page is a different key (["projects", page]). Normally changing page shows "pending" again. With placeholderData: keepPreviousData (v5; keepPreviousData: true in v4), the previous page's data stays visible while the next page loads; isPlaceholderData tells you it is old data (disable "Next" or dim the list). Prefetch the next page for instant navigation.
+EXAMPLE:
+    import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+    function Projects() {
+      const [page, setPage] = useState(1);
+      const queryClient = useQueryClient();
+      const { data, isPending, isPlaceholderData, isFetching } = useQuery({
+        queryKey: ["projects", page],
+        queryFn: () => getProjects(page),
+        placeholderData: keepPreviousData,
+      });
+      useEffect(() => {
+        if (data?.hasMore) queryClient.prefetchQuery({ queryKey: ["projects", page + 1], queryFn: () => getProjects(page + 1) });
+      }, [data, page, queryClient]);
+      if (isPending) return <Spinner />;
+      return (
+        <>
+          <ul style={{ opacity: isPlaceholderData ? 0.5 : 1 }}>{data.items.map(p => <li key={p.id}>{p.name}</li>)}</ul>
+          <button onClick={() => setPage(p => Math.max(p - 1, 1))} disabled={page === 1}>Previous</button>
+          <button onClick={() => setPage(p => p + 1)} disabled={isPlaceholderData || !data.hasMore}>Next</button>
+          {isFetching && <span>Loading...</span>}
+        </>
+      );
+    }
+
+
+------------------------------------------------------------------------------
+Q17. [Intermediate] How do retries work? How do you customise retry and retryDelay?
+ANSWER:
+Failed queries retry 3 times by default on the client (0 on the server) with EXPONENTIAL BACKOFF (1s, 2s, 4s... capped at 30s). failureCount/failureReason show progress; status stays "pending" during retries, then "error".
+Customise per query or globally: retry: false | number | (failureCount, error) => boolean; retryDelay: number | (attempt, error) => ms. Mutations do NOT retry by default (retry: 0).
+EXAMPLE:
+    useQuery({
+      queryKey: ["user", id],
+      queryFn: () => getUser(id),
+      retry: (failureCount, error) => {
+        if (error instanceof HttpError && error.status === 404) return false;   // do not retry "not found"
+        return failureCount < 2;
+      },
+      retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 10_000),
+    });
+TIP: In tests set retry: false so error states appear immediately.
+
+
+------------------------------------------------------------------------------
+Q18. [Intermediate] What is structural sharing?
+ANSWER:
+When new data arrives, React Query compares it with the old data deeply and KEEPS the old object references for parts that did not change (replaceEqualDeep). So if a refetch returns identical data, data === previousData and components using it (or memoized values depending on it) do not re-render. Only changed branches get new references. Works for JSON-compatible data; disable with structuralSharing: false or provide a custom function for huge/non-JSON data.
+
+
+------------------------------------------------------------------------------
+Q19. [Advanced] What are tracked queries / notifyOnChangeProps? How does React Query minimise re-renders?
+ANSWER:
+useQuery returns a result object with getters; React Query TRACKS which properties your component actually reads (e.g. only data and isPending) and re-renders only when THOSE change, not on every isFetching flip. This is the default (notifyOnChangeProps: "tracked" behaviour). Do not destructure with rest spread (const { ...rest } = useQuery()) because it reads every property and disables the optimisation. You can set notifyOnChangeProps: ["data"] explicitly, or "all".
+Other render optimisations: select, structural sharing, splitting queries per component.
+
+
+------------------------------------------------------------------------------
+Q20. [Intermediate] How do you cancel queries? How does the AbortSignal work?
+ANSWER:
+React Query passes an AbortSignal to queryFn. If you forward it to fetch/axios, the request is cancelled automatically when the query becomes unused (component unmounts or key changes before the request finishes) or when you call queryClient.cancelQueries. Without consuming signal, the request continues and the result is still cached.
+EXAMPLE:
+    useQuery({
+      queryKey: ["search", term],
+      queryFn: async ({ signal }) => (await fetch(`/api/search?q=${term}`, { signal })).json(),
+    });
+    queryClient.cancelQueries({ queryKey: ["search"] });
+    // axios: axios.get(url, { signal })
+This also prevents race conditions in search-as-you-type (each term has its own key anyway).
+
+
+==============================================================================
+SECTION 3: MUTATIONS, INVALIDATION AND OPTIMISTIC UPDATES
+==============================================================================
+
+------------------------------------------------------------------------------
+Q21. [Basic] What is useMutation? What does it return?
+ANSWER:
+useMutation handles CREATE/UPDATE/DELETE operations (side effects on the server). Unlike queries, mutations do not run automatically and are not cached by key: you call mutate (or mutateAsync).
+Returns: mutate(variables, { onSuccess, onError, onSettled }), mutateAsync (returns a promise; you must catch errors), status ("idle" | "pending" | "success" | "error"), isIdle, isPending, isSuccess, isError, data, error, variables, reset(), failureCount, submittedAt.
+Callbacks in options: onMutate (before the request), onSuccess, onError, onSettled (always). Callbacks passed to mutate() run AFTER the hook-level ones and only if the component is still mounted.
+EXAMPLE:
+    const queryClient = useQueryClient();
+    const addTodo = useMutation({
+      mutationFn: (newTodo: { title: string }) =>
+        fetch("/api/todos", { method: "POST", body: JSON.stringify(newTodo), headers: { "Content-Type": "application/json" } })
+          .then(res => { if (!res.ok) throw new Error("Failed"); return res.json() as Promise<Todo>; }),
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: ["todos"] }),
+    });
+
+    <form onSubmit={(e) => { e.preventDefault(); addTodo.mutate({ title }, { onSuccess: () => setTitle("") }); }}>
+      <input value={title} onChange={e => setTitle(e.target.value)} />
+      <button disabled={addTodo.isPending}>{addTodo.isPending ? "Adding..." : "Add"}</button>
+      {addTodo.isError && <p role="alert">{addTodo.error.message}</p>}
+    </form>
+
+
+------------------------------------------------------------------------------
+Q22. [Basic] mutate vs mutateAsync: which should you use?
+ANSWER:
+- mutate: fire-and-forget; errors are handled by onError and the error state; never throws in your code. Preferred in most UI cases.
+- mutateAsync: returns a Promise you can await (sequential operations, combining with other async code, form libraries expecting a promise). You MUST handle rejection (try/catch), otherwise you get unhandled promise rejections.
+EXAMPLE:
+    try {
+      const created = await createProject.mutateAsync(values);
+      router.push(`/projects/${created.id}`);
+    } catch (e) {
+      toast.error("Could not create project");
+    }
+
+
+------------------------------------------------------------------------------
+Q23. [Basic] What is query invalidation? How does invalidateQueries work?
+ANSWER:
+invalidateQueries marks matching queries as STALE and immediately REFETCHES the ones currently ACTIVE (rendered); inactive ones refetch next time they are used. It is the simplest way to sync the UI after a mutation.
+Matching is by key PREFIX by default (fuzzy): ["todos"] matches ["todos"], ["todos", 1], ["todos", { page: 2 }]. Options: exact: true, refetchType: "active" | "inactive" | "all" | "none", predicate: (query) => boolean.
+Return the promise from onSuccess (or await it) to keep the mutation in "pending" until the refetch completes.
+EXAMPLE:
+    useMutation({
+      mutationFn: updateTodo,
+      onSuccess: async (updated) => {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["todos", "list"] }),
+          queryClient.invalidateQueries({ queryKey: ["todos", "detail", updated.id], exact: true }),
+        ]);
+      },
+    });
+    queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] === "todos" && (q.queryKey[1] as any)?.page > 1 });
+
+
+------------------------------------------------------------------------------
+Q24. [Intermediate] Invalidation vs updating the cache directly with setQueryData: when to use which?
+ANSWER:
+- invalidateQueries: refetch from the server. Simple, always correct (server is the source of truth), costs an extra request.
+- setQueryData: write the mutation's RESPONSE straight into the cache (no extra request). Faster, but you must update every affected query (lists, details, counts) correctly. Use when the mutation returns the full updated object.
+Common combination: setQueryData for the detail query + invalidate the lists.
+Rule: setQueryData must be IMMUTABLE (return a new object/array; never mutate the old data).
+EXAMPLE:
+    useMutation({
+      mutationFn: updateTodo,
+      onSuccess: (updated) => {
+        queryClient.setQueryData(["todos", "detail", updated.id], updated);
+        queryClient.setQueryData<Todo[]>(["todos", "list"], (old) => old?.map(t => (t.id === updated.id ? updated : t)));
+      },
+    });
+
+
+------------------------------------------------------------------------------
+Q25. [Advanced] How do you implement optimistic updates? (cache approach with rollback)
+ANSWER:
+Optimistic update = update the UI BEFORE the server responds so it feels instant; roll back if the request fails; re-sync with the server at the end.
+Steps (classic cache approach):
+1. onMutate: cancel outgoing refetches for that key (so they do not overwrite the optimistic value), snapshot the previous data, set the optimistic data, return the snapshot (context).
+2. onError: restore the snapshot from context.
+3. onSettled: invalidate to refetch the real data.
+EXAMPLE:
+    const toggleTodo = useMutation({
+      mutationFn: (todo: Todo) => api.updateTodo({ ...todo, done: !todo.done }),
+      onMutate: async (todo) => {
+        await queryClient.cancelQueries({ queryKey: ["todos"] });
+        const previous = queryClient.getQueryData<Todo[]>(["todos"]);
+        queryClient.setQueryData<Todo[]>(["todos"], (old = []) => old.map(t => (t.id === todo.id ? { ...t, done: !t.done } : t)));
+        return { previous };                                  // becomes "context" in onError/onSettled
+      },
+      onError: (_err, _todo, context) => {
+        queryClient.setQueryData(["todos"], context?.previous);
+        toast.error("Could not update");
+      },
+      onSettled: () => queryClient.invalidateQueries({ queryKey: ["todos"] }),
+    });
+Note: very recent v5 versions also pass an extra context object (with the client) to mutation callbacks; the pattern above still works.
+
+
+------------------------------------------------------------------------------
+Q26. [Intermediate] What is the simpler v5 "optimistic UI via variables" approach?
+ANSWER:
+Instead of editing the cache, render the pending mutation's variables directly in the UI while it is pending. No rollback is needed: if it fails, the optimistic item simply disappears (show an error/retry). Works best when the optimistic UI is in ONE place. For other components, useMutationState with a mutationKey can read pending variables anywhere.
+EXAMPLE:
+    const addTodo = useMutation({
+      mutationKey: ["addTodo"],
+      mutationFn: (title: string) => api.addTodo(title),
+      onSettled: () => queryClient.invalidateQueries({ queryKey: ["todos"] }),
+    });
+    return (
+      <ul>
+        {todos.map(t => <li key={t.id}>{t.title}</li>)}
+        {addTodo.isPending && <li style={{ opacity: 0.5 }}>{addTodo.variables}</li>}
+        {addTodo.isError && <li style={{ color: "red" }}>{addTodo.variables} <button onClick={() => addTodo.mutate(addTodo.variables!)}>Retry</button></li>}
+      </ul>
+    );
+
+    // in another component
+    const pendingTitles = useMutationState({
+      filters: { mutationKey: ["addTodo"], status: "pending" },
+      select: (m) => m.state.variables as string,
+    });
+
+
+------------------------------------------------------------------------------
+Q27. [Intermediate] Explain the order of mutation callbacks and where to put logic.
+ANSWER:
+Order: onMutate -> mutationFn -> onSuccess OR onError -> onSettled (hook options), then the callbacks passed to mutate(): onSuccess/onError -> onSettled.
+Guidelines:
+- Put logic that must ALWAYS run (cache invalidation, logging) in useMutation options (they run even if the component unmounted).
+- Put UI-specific logic (navigate, close modal, reset form, toast) in mutate() callbacks (skipped if the component unmounted; also only the LAST mutate call's callbacks fire if mutate is called several times quickly).
+- Global handling (error toasts for all mutations) in MutationCache callbacks.
+
+
+------------------------------------------------------------------------------
+Q28. [Intermediate] How do you run mutations in sequence or prevent concurrent conflicting mutations? (scope)
+ANSWER:
+By default mutations run in parallel. v5 scope: mutations with the same scope.id run SERIALLY (queued), which prevents race conditions like two quick edits arriving out of order. Alternative: disable the button while isPending, or chain with mutateAsync.
+EXAMPLE:
+    useMutation({ mutationFn: saveDraft, scope: { id: `draft-${docId}` } });
+
+
+------------------------------------------------------------------------------
+Q29. [Intermediate] How do you handle errors globally (toasts, logging, 401 redirect)?
+ANSWER:
+Use the QueryCache and MutationCache callbacks on the QueryClient (they fire once per query/mutation, not per component). Use meta to customise messages per query. For per-component handling use the error state; for error boundaries use throwOnError.
+EXAMPLE:
+    const queryClient = new QueryClient({
+      queryCache: new QueryCache({
+        onError: (error, query) => {
+          if (query.state.data !== undefined) toast.error(`Background update failed: ${error.message}`);   // only if we had data
+          if ((error as HttpError).status === 401) window.location.href = "/login";
+        },
+      }),
+      mutationCache: new MutationCache({
+        onError: (error, _vars, _ctx, mutation) => toast.error((mutation.meta?.errorMessage as string) ?? error.message),
+        onSuccess: (_data, _vars, _ctx, mutation) => {
+          if (mutation.meta?.invalidates) queryClient.invalidateQueries({ queryKey: mutation.meta.invalidates as unknown[] });
+        },
+      }),
+    });
+    useMutation({ mutationFn: deleteUser, meta: { errorMessage: "Could not delete user", invalidates: ["users"] } });
+
+
+==============================================================================
+SECTION 4: QUERYCLIENT METHODS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q30. [Intermediate] What are the most important QueryClient methods?
+ANSWER:
+Reading:
+- getQueryData(key): cached data (or undefined), no fetch.
+- getQueryState(key): data + status + timestamps.
+- fetchQuery(options): fetch (or return fresh cached data) and return a promise of the data; throws on error.
+- ensureQueryData(options): return cached data if present (even if stale), otherwise fetch; great for route loaders.
+- prefetchQuery(options): like fetchQuery but returns void and never throws (warm the cache).
+Writing:
+- setQueryData(key, updater), setQueriesData(filters, updater) for many queries.
+Controlling:
+- invalidateQueries, refetchQueries (refetch regardless of staleness), cancelQueries, resetQueries (back to initial state/initialData and refetch active), removeQueries (delete from cache).
+- isFetching(filters) / isMutating(filters): counts.
+- setQueryDefaults(key, options) / setMutationDefaults(key, options), getDefaultOptions, clear().
+Access in components with useQueryClient().
+EXAMPLE:
+    const queryClient = useQueryClient();
+    const user = await queryClient.ensureQueryData({ queryKey: ["user", id], queryFn: () => getUser(id) });
+    queryClient.removeQueries({ queryKey: ["user", id], exact: true });
+    queryClient.resetQueries({ queryKey: ["todos"] });
+    queryClient.clear();     // e.g. on logout
+
+
+------------------------------------------------------------------------------
+Q31. [Intermediate] What is prefetching? When and how do you prefetch?
+ANSWER:
+Prefetching loads data into the cache BEFORE the user needs it, so the next screen shows instantly. Common triggers: hovering a link, the next page in pagination, in a router loader, on the server (SSR), or in parallel at the top of a page to avoid request waterfalls.
+Set a staleTime on prefetches; otherwise the data is considered stale immediately and may refetch again on mount.
+EXAMPLE:
+    const prefetchProject = (id: number) =>
+      queryClient.prefetchQuery({ queryKey: ["project", id], queryFn: () => getProject(id), staleTime: 60_000 });
+    <Link href={`/projects/${id}`} onMouseEnter={() => prefetchProject(id)} onFocus={() => prefetchProject(id)}>Open</Link>
+
+    // React Router / TanStack Router loader
+    loader: ({ params }) => queryClient.ensureQueryData(projectQuery(params.id)),
+
+
+------------------------------------------------------------------------------
+Q32. [Intermediate] What is queryOptions and why is it useful?
+ANSWER:
+queryOptions (v5) is a helper that defines query key + function + options ONCE and reuses them in useQuery, useSuspenseQuery, prefetchQuery, ensureQueryData, invalidation and getQueryData with full TypeScript inference (the key is "tagged" with the data type, so getQueryData returns the correct type). infiniteQueryOptions does the same for infinite queries (mutationOptions also exists in newer versions).
+EXAMPLE:
+    import { queryOptions } from "@tanstack/react-query";
+    export const projectQuery = (id: number) =>
+      queryOptions({ queryKey: ["projects", id], queryFn: () => getProject(id), staleTime: 60_000 });
+
+    useQuery(projectQuery(5));
+    useSuspenseQuery(projectQuery(5));
+    await queryClient.prefetchQuery(projectQuery(5));
+    const cached = queryClient.getQueryData(projectQuery(5).queryKey);   // typed as Project | undefined
+    useQuery({ ...projectQuery(5), select: (p) => p.name });           // extend with extra options
+
+
+==============================================================================
+SECTION 5: INFINITE QUERIES
+==============================================================================
+
+------------------------------------------------------------------------------
+Q33. [Intermediate] How do infinite queries work? (useInfiniteQuery)
+ANSWER:
+For "Load more" buttons and infinite scroll. The query stores ALL loaded pages: data = { pages: [...], pageParams: [...] }.
+Required in v5: initialPageParam and getNextPageParam(lastPage, allPages, lastPageParam) returning the next param or undefined/null when there are no more pages. Optional getPreviousPageParam for bidirectional lists, maxPages to limit pages kept in memory.
+Returned helpers: fetchNextPage, fetchPreviousPage, hasNextPage, hasPreviousPage, isFetchingNextPage, isFetchingPreviousPage.
+On refetch, pages are refetched SEQUENTIALLY from the first one to keep data consistent.
+EXAMPLE (cursor-based):
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isPending, isError } = useInfiniteQuery({
+      queryKey: ["feed"],
+      queryFn: ({ pageParam, signal }) => fetch(`/api/feed?cursor=${pageParam}`, { signal }).then(r => r.json() as Promise<{ items: Post[]; nextCursor: string | null }>),
+      initialPageParam: "",
+      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+      maxPages: 10,
+    });
+    const posts = data?.pages.flatMap(p => p.items) ?? [];
+    <button onClick={() => fetchNextPage()} disabled={!hasNextPage || isFetchingNextPage}>
+      {isFetchingNextPage ? "Loading more..." : hasNextPage ? "Load more" : "No more posts"}
+    </button>
+Offset-based: initialPageParam: 1, getNextPageParam: (lastPage, allPages, lastPageParam) => lastPage.length ? lastPageParam + 1 : undefined.
+
+
+------------------------------------------------------------------------------
+Q34. [Intermediate] How do you implement infinite scroll with React Query?
+ANSWER:
+Combine useInfiniteQuery with an IntersectionObserver on a sentinel element at the bottom of the list (react-intersection-observer's useInView makes it short). Guard against double fetching with hasNextPage && !isFetchingNextPage. For very long lists add virtualization (TanStack Virtual).
+EXAMPLE:
+    import { useInView } from "react-intersection-observer";
+    const { ref, inView } = useInView({ rootMargin: "200px" });
+    useEffect(() => {
+      if (inView && hasNextPage && !isFetchingNextPage) fetchNextPage();
+    }, [inView, hasNextPage, isFetchingNextPage, fetchNextPage]);
+    return (<>{posts.map(p => <PostCard key={p.id} post={p} />)}<div ref={ref} />{isFetchingNextPage && <Spinner />}</>);
+
+
+------------------------------------------------------------------------------
+Q35. [Advanced] How do you update the cache of an infinite query after a mutation?
+ANSWER:
+Infinite data has the shape { pages, pageParams }; update the right page immutably with setQueryData, or simply invalidate (all loaded pages refetch in order).
+EXAMPLE:
+    queryClient.setQueryData<InfiniteData<{ items: Post[]; nextCursor: string | null }>>(["feed"], (old) =>
+      old && {
+        ...old,
+        pages: old.pages.map(page => ({ ...page, items: page.items.map(p => (p.id === updated.id ? updated : p)) })),
+      });
+    // add a new post at the top
+    queryClient.setQueryData<InfiniteData<FeedPage>>(["feed"], (old) =>
+      old && { ...old, pages: [{ ...old.pages[0], items: [newPost, ...old.pages[0].items] }, ...old.pages.slice(1)] });
+
+
+==============================================================================
+SECTION 6: SUSPENSE AND ERROR BOUNDARIES
+==============================================================================
+
+------------------------------------------------------------------------------
+Q36. [Intermediate] How does React Query work with Suspense? (useSuspenseQuery)
+ANSWER:
+useSuspenseQuery (v5) SUSPENDS the component while data loads (React shows the nearest <Suspense fallback>) and THROWS errors to the nearest Error Boundary. data is therefore ALWAYS defined (typed as T, not T | undefined), so components get simpler. There are also useSuspenseInfiniteQuery and useSuspenseQueries.
+Limitations: no enabled option (conditional fetching is done by rendering conditionally), no placeholderData; multiple useSuspenseQuery calls in ONE component run in SERIES (waterfall) -> use useSuspenseQueries or prefetch them earlier.
+EXAMPLE:
+    function Project({ id }: { id: number }) {
+      const { data } = useSuspenseQuery(projectQuery(id));       // data is Project
+      return <h1>{data.name}</h1>;
+    }
+    <ErrorBoundary fallback={<p>Something went wrong</p>}>
+      <Suspense fallback={<Skeleton />}>
+        <Project id={5} />
+      </Suspense>
+    </ErrorBoundary>
+To avoid showing a fallback again when the key changes, wrap the state update in startTransition.
+
+
+------------------------------------------------------------------------------
+Q37. [Intermediate] How do you use Error Boundaries with React Query and reset them? (throwOnError, QueryErrorResetBoundary)
+ANSWER:
+- throwOnError: true (v4: useErrorBoundary) on useQuery makes errors throw to the nearest Error Boundary (suspense hooks always do). It can be a function: throwOnError: (error) => error.status >= 500 (show 4xx inline, crash to boundary for 5xx).
+- To retry after an error, reset the query errors together with the boundary: QueryErrorResetBoundary (or useQueryErrorResetBoundary) + react-error-boundary's onReset.
+EXAMPLE:
+    import { QueryErrorResetBoundary } from "@tanstack/react-query";
+    import { ErrorBoundary } from "react-error-boundary";
+    <QueryErrorResetBoundary>
+      {({ reset }) => (
+        <ErrorBoundary onReset={reset} fallbackRender={({ resetErrorBoundary, error }) => (
+          <div role="alert">Failed: {error.message} <button onClick={resetErrorBoundary}>Try again</button></div>
+        )}>
+          <Suspense fallback={<Spinner />}><Dashboard /></Suspense>
+        </ErrorBoundary>
+      )}
+    </QueryErrorResetBoundary>
+
+
+==============================================================================
+SECTION 7: SSR AND NEXT.JS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q38. [Intermediate] How do you use React Query with the Next.js App Router? (QueryClient setup)
+ANSWER:
+1. Create a client component Providers with QueryClientProvider.
+2. On the SERVER create a NEW QueryClient per request (never share between users). On the BROWSER reuse ONE client (a module-level singleton), so the cache survives React suspending during the initial render.
+3. Set a default staleTime above 0 (e.g. 60s) to avoid refetching immediately on the client after server prefetching.
+EXAMPLE:
+    // app/get-query-client.ts
+    import { QueryClient, isServer, defaultShouldDehydrateQuery } from "@tanstack/react-query";
+    function makeQueryClient() {
+      return new QueryClient({
+        defaultOptions: {
+          queries: { staleTime: 60 * 1000 },
+          dehydrate: {   // include pending queries so promises can stream to the client
+            shouldDehydrateQuery: (query) => defaultShouldDehydrateQuery(query) || query.state.status === "pending",
+          },
+        },
+      });
+    }
+    let browserQueryClient: QueryClient | undefined;
+    export function getQueryClient() {
+      if (isServer) return makeQueryClient();                    // new client per server request
+      return (browserQueryClient ??= makeQueryClient());         // one client in the browser
+    }
+
+    // app/providers.tsx
+    "use client";
+    import { QueryClientProvider } from "@tanstack/react-query";
+    import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+    import { getQueryClient } from "./get-query-client";
+    export default function Providers({ children }: { children: React.ReactNode }) {
+      const queryClient = getQueryClient();
+      return <QueryClientProvider client={queryClient}>{children}<ReactQueryDevtools /></QueryClientProvider>;
+    }
+
+    // app/layout.tsx
+    <html lang="en"><body><Providers>{children}</Providers></body></html>
+Simpler alternative used by many apps: const [queryClient] = useState(() => new QueryClient(...)) inside Providers (fine when you do not suspend in the initial render).
+
+
+------------------------------------------------------------------------------
+Q39. [Advanced] How do you prefetch on the server and hydrate on the client? (dehydrate + HydrationBoundary)
+ANSWER:
+In a Server Component: create a QueryClient, prefetchQuery the data, then pass dehydrate(queryClient) to <HydrationBoundary state={...}>. Client components inside use the SAME query key with useQuery/useSuspenseQuery and get the data instantly from the hydrated cache (no loading state, HTML already contains the data for SEO). Later the client keeps it fresh (refetch on focus, mutations, etc.).
+EXAMPLE:
+    // app/posts/page.tsx (Server Component)
+    import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+    import { getQueryClient } from "../get-query-client";
+    import { postsQuery } from "@/queries/posts";
+    import Posts from "./posts";
+
+    export default async function PostsPage() {
+      const queryClient = getQueryClient();
+      await queryClient.prefetchQuery(postsQuery());          // await = data in the initial HTML
+      return (
+        <HydrationBoundary state={dehydrate(queryClient)}>
+          <Posts />
+        </HydrationBoundary>
+      );
+    }
+
+    // app/posts/posts.tsx
+    "use client";
+    export default function Posts() {
+      const { data } = useSuspenseQuery(postsQuery());        // already in cache, no spinner
+      return <ul>{data.map(p => <li key={p.id}>{p.title}</li>)}</ul>;
+    }
+Streaming variant: do NOT await prefetchQuery (just call it) and include pending queries in dehydration (shouldDehydrateQuery above); the client receives the promise and Suspense streams the result in. The @tanstack/react-query-next-experimental package (ReactQueryStreamedHydration) is an alternative that streams results of useSuspenseQuery calls made in client components.
+Pages Router (older): prefetch in getServerSideProps/getStaticProps, return dehydratedState in props, wrap pages with HydrationBoundary in _app.
+
+
+------------------------------------------------------------------------------
+Q40. [Intermediate] Do you still need React Query if Next.js Server Components can fetch data?
+ANSWER:
+Not always. Server Components + fetch caching/revalidation + Server Actions + revalidatePath/revalidateTag cover many read-heavy pages without client caching.
+React Query still adds value for:
+- Highly interactive client UIs: dashboards, infinite scroll, filters without full navigation, polling/real-time, optimistic updates.
+- Data that must refresh on the client (window focus, intervals) or after client mutations.
+- Client-only data (user-specific, behind client auth tokens, third-party APIs called from the browser).
+- Offline support, retries, request deduplication across many client components.
+- Mixed approach: prefetch in Server Components, hydrate into React Query, then let the client own updates.
+A good interview answer explains this trade-off instead of "always" or "never".
+
+
+------------------------------------------------------------------------------
+Q41. [Intermediate] What are the common mistakes with SSR/hydration in React Query?
+ANSWER:
+1. Creating a global QueryClient on the server shared by all requests (data leaks between users).
+2. Creating a new QueryClient on every client render (cache lost; infinite refetch loops).
+3. staleTime 0 with SSR: the client refetches immediately after hydration (double request).
+4. Different query keys on server and client (cache miss, loading state shown).
+5. Non-serializable data in the cache (Date objects become strings; class instances lose methods) -> transform with select or use a serializer such as superjson via dehydrate/hydrate serializeData/deserializeData options.
+6. Using queryClient.fetchQuery in Server Components and ALSO rendering the data there and in client components (two sources of truth that can go out of sync after client revalidation): render server data in RSCs OR hydrate into React Query, not both for the same piece of UI.
+7. Not handling errors during prefetch (prefetchQuery never throws; failed queries are not dehydrated by default so the client refetches).
+
+
+==============================================================================
+SECTION 8: OFFLINE, PERSISTENCE, DEVTOOLS AND CONFIG
+==============================================================================
+
+------------------------------------------------------------------------------
+Q42. [Intermediate] What is networkMode? How does React Query behave offline?
+ANSWER:
+networkMode controls what happens without a network connection:
+- "online" (default): queries/mutations do not fire while offline; fetchStatus becomes "paused" and they resume on reconnect.
+- "always": always run (for queryFns that do not need a network: localStorage, IndexedDB, AsyncStorage).
+- "offlineFirst": run the queryFn once (useful with service workers/HTTP cache), then pause retries until online.
+Paused mutations resume when back online (and can be persisted and resumed after a reload with resumePausedMutations).
+
+
+------------------------------------------------------------------------------
+Q43. [Intermediate] How do you persist the React Query cache (localStorage, IndexedDB)?
+ANSWER:
+Use the persistQueryClient plugin with a persister: createSyncStoragePersister (localStorage) or createAsyncStoragePersister (IndexedDB via idb-keyval, AsyncStorage in React Native). Wrap with PersistQueryClientProvider. gcTime must be at least as long as maxAge (otherwise restored data is garbage collected). Use buster to invalidate old caches after deploys, and dehydrateOptions to choose which queries to persist (do not persist sensitive data).
+EXAMPLE:
+    import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+    import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
+    const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: 1000 * 60 * 60 * 24 } } });
+    const persister = createSyncStoragePersister({ storage: window.localStorage });
+    <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: 1000 * 60 * 60 * 24, buster: APP_VERSION }}>
+      <App />
+    </PersistQueryClientProvider>
+
+
+------------------------------------------------------------------------------
+Q44. [Basic] What are React Query Devtools? What can you see?
+ANSWER:
+@tanstack/react-query-devtools shows every query in the cache with its key, status (fresh, fetching, paused, stale, inactive), data, observers count, last updated time, and lets you refetch, invalidate, reset, remove, or trigger loading/error states manually. Included only in development builds by default (tree-shaken in production; a lazy-loaded production version exists). Also shows mutations.
+EXAMPLE:
+    import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+    <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />
+
+
+------------------------------------------------------------------------------
+Q45. [Intermediate] How do you set default options globally or per key? What are the important defaults to remember?
+ANSWER:
+Global: new QueryClient({ defaultOptions: { queries: {...}, mutations: {...} } }). Per key prefix: queryClient.setQueryDefaults(["todos"], { staleTime: 30_000 }); setMutationDefaults(["addTodo"], { mutationFn: addTodo }) (needed to resume persisted mutations).
+Important defaults:
+- staleTime: 0 (data stale immediately).
+- gcTime: 5 minutes in the browser (inactive data removed after 5 min); Infinity on the server.
+- retry: 3 on the client with exponential backoff (0 on server); mutations: 0.
+- refetchOnWindowFocus, refetchOnMount, refetchOnReconnect: true.
+- structuralSharing: true; networkMode: "online".
+- Query results are deduplicated: one request per key at a time.
+
+
+------------------------------------------------------------------------------
+Q46. [Intermediate] How do you get global loading indicators? (useIsFetching, useIsMutating)
+ANSWER:
+useIsFetching(filters?) returns the number of queries currently fetching; useIsMutating(filters?) returns the number of running mutations. Great for a top progress bar or a "Saving..." indicator.
+EXAMPLE:
+    function GlobalSpinner() {
+      const fetching = useIsFetching();
+      const saving = useIsMutating({ mutationKey: ["saveDoc"] });
+      return fetching + saving > 0 ? <TopProgressBar /> : null;
+    }
+
+
+==============================================================================
+SECTION 9: TYPESCRIPT AND TESTING
+==============================================================================
+
+------------------------------------------------------------------------------
+Q47. [Intermediate] How do you type React Query with TypeScript?
+ANSWER:
+Best practice: type the QUERY FUNCTION's return value and let inference flow; avoid passing generics manually (useQuery<TQueryFnData, TError, TData, TQueryKey> has 4 generics and partial specification breaks inference). Use queryOptions for reusable typed options. Error type defaults to Error in v5; change globally with module augmentation (Register). Narrow data by checking isPending/isError/isSuccess (discriminated union) or use useSuspenseQuery for always-defined data.
+EXAMPLE:
+    async function getTodos(): Promise<Todo[]> { /* ... */ }
+    const { data } = useQuery({ queryKey: ["todos"], queryFn: getTodos });     // data: Todo[] | undefined
+    const { data: titles } = useQuery({ queryKey: ["todos"], queryFn: getTodos, select: (t) => t.map(x => x.title) });   // string[] | undefined
+
+    declare module "@tanstack/react-query" {
+      interface Register { defaultError: AxiosError; queryMeta: { errorMessage?: string }; mutationMeta: { errorMessage?: string } }
+    }
+
+    const mutation = useMutation({ mutationFn: (input: NewTodo) => api.addTodo(input) });   // variables typed as NewTodo
+    // Runtime validation: parse responses with Zod inside queryFn so the types are actually true.
+    queryFn: async () => TodoArraySchema.parse(await (await fetch("/api/todos")).json()),
+
+
+------------------------------------------------------------------------------
+Q48. [Intermediate] How do you test components and hooks that use React Query?
+ANSWER:
+1. Create a NEW QueryClient for EACH test (isolated cache) with retry: false (error tests do not wait for retries) and optionally gcTime: Infinity (avoid "Jest did not exit" timers).
+2. Wrap with QueryClientProvider in a custom render / wrapper.
+3. Mock the network with MSW (preferred) so the real queryFn runs; or mock the API module.
+4. Use findBy/waitFor for async results; renderHook for custom hooks.
+EXAMPLE:
+    function createWrapper() {
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } });
+      return ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+    }
+
+    test("useTodos returns data", async () => {
+      const { result } = renderHook(() => useTodos(), { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(result.current.data).toHaveLength(2);
+    });
+
+    test("TodoList shows error", async () => {
+      server.use(http.get("/api/todos", () => new HttpResponse(null, { status: 500 })));
+      render(<TodoList />, { wrapper: createWrapper() });
+      expect(await screen.findByRole("alert")).toHaveTextContent(/failed/i);
+    });
+Tip: you can also pre-seed the cache in tests with queryClient.setQueryData(key, data) to test the success UI without network.
+
+
+==============================================================================
+SECTION 10: COMPARISONS AND ARCHITECTURE
+==============================================================================
+
+------------------------------------------------------------------------------
+Q49. [Intermediate] React Query vs Redux (RTK) vs RTK Query vs SWR vs Apollo?
+ANSWER:
+- Redux/Zustand/Context: CLIENT state managers. You can store server data in them but must build caching, loading, invalidation yourself.
+- React Query: SERVER state cache, framework-agnostic data fetching, query keys, rich features (infinite queries, suspense, persistence, devtools). Works alongside any client-state tool (often Zustand or Context for UI state).
+- RTK Query: similar idea built into Redux Toolkit: endpoints defined in one createApi, tag-based invalidation, cache inside the Redux store. Best if the app already uses Redux.
+- SWR (Vercel): lightweight stale-while-revalidate hooks; fewer features (no built-in mutation lifecycle as rich, simpler cache manipulation, no devtools by default).
+- Apollo/urql/Relay: GraphQL clients with normalized caches (React Query works with GraphQL too but caches by key, not normalized entities).
+Interview line: "React Query replaced most of what we kept in Redux; Redux (or Zustand) is now only for real client state."
+
+
+------------------------------------------------------------------------------
+Q50. [Intermediate] Does React Query replace global state management?
+ANSWER:
+It replaces the SERVER-STATE part (often 70-80% of what used to be in Redux in data-heavy apps). You still need something for true client state (theme, UI toggles, multi-step wizard draft, auth UI state): useState/Context/Zustand/Redux. Avoid copying query data into another store (two sources of truth); read it from the cache with useQuery (or select) wherever needed.
+
+
+------------------------------------------------------------------------------
+Q51. [Intermediate] How do you structure React Query code in a large Next.js application?
+ANSWER:
+- One folder per feature: features/todos/{api.ts (fetchers), queries.ts (key factory + queryOptions), mutations.ts (custom hooks), components/...}.
+- Query key factories and queryOptions as the single source of truth for keys.
+- Custom hooks (useTodos, useAddTodo) wrapping useQuery/useMutation with consistent invalidation.
+- API layer with a shared fetch wrapper (base URL, auth headers, error class with status, Zod validation).
+- Global QueryClient config (staleTime, retry rules, QueryCache/MutationCache error handling).
+- Server prefetching in Server Components + HydrationBoundary for important pages.
+- ESLint @tanstack/eslint-plugin-query (exhaustive-deps, no-rest-destructuring, stable-query-client).
+- Tests with MSW + a fresh QueryClient per test.
+EXAMPLE:
+    // features/todos/queries.ts
+    export const todoKeys = { all: ["todos"] as const, list: (f: Filters) => [...todoKeys.all, "list", f] as const, detail: (id: number) => [...todoKeys.all, "detail", id] as const };
+    export const todosQuery = (f: Filters) => queryOptions({ queryKey: todoKeys.list(f), queryFn: () => api.getTodos(f) });
+    export const todoQuery = (id: number) => queryOptions({ queryKey: todoKeys.detail(id), queryFn: () => api.getTodo(id) });
+    // features/todos/mutations.ts
+    export function useUpdateTodo() {
+      const qc = useQueryClient();
+      return useMutation({
+        mutationFn: api.updateTodo,
+        onSuccess: (todo) => { qc.setQueryData(todoKeys.detail(todo.id), todo); qc.invalidateQueries({ queryKey: [...todoKeys.all, "list"] }); },
+      });
+    }
+
+
+==============================================================================
+SECTION 11: SCENARIO AND CODING QUESTIONS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q52. [Intermediate] Build a search-as-you-type feature with React Query.
+ANSWER:
+Debounce the input, include the debounced term in the key, disable for short terms, keep previous results while typing, and cancel requests with signal.
+EXAMPLE:
+    function useDebounce<T>(value: T, delay = 300) {
+      const [v, setV] = useState(value);
+      useEffect(() => { const t = setTimeout(() => setV(value), delay); return () => clearTimeout(t); }, [value, delay]);
+      return v;
+    }
+    function ProductSearch() {
+      const [term, setTerm] = useState("");
+      const debounced = useDebounce(term.trim());
+      const { data = [], isFetching, isError } = useQuery({
+        queryKey: ["products", "search", debounced],
+        queryFn: ({ signal }) => fetch(`/api/products?q=${encodeURIComponent(debounced)}`, { signal }).then(r => r.json() as Promise<Product[]>),
+        enabled: debounced.length >= 2,
+        placeholderData: keepPreviousData,
+        staleTime: 30_000,
+      });
+      return (
+        <>
+          <input type="search" aria-label="Search products" value={term} onChange={e => setTerm(e.target.value)} />
+          {isFetching && <span>Searching...</span>}
+          {isError && <p role="alert">Search failed</p>}
+          <ul>{data.map(p => <li key={p.id}>{p.name}</li>)}</ul>
+        </>
+      );
+    }
+
+
+------------------------------------------------------------------------------
+Q53. [Intermediate] Build a CRUD list (fetch, create, update, delete) with React Query.
+ANSWER:
+EXAMPLE:
+    const todosKey = ["todos"] as const;
+    export function useTodos() { return useQuery({ queryKey: todosKey, queryFn: api.getTodos }); }
+
+    export function useCreateTodo() {
+      const qc = useQueryClient();
+      return useMutation({ mutationFn: api.createTodo, onSuccess: () => qc.invalidateQueries({ queryKey: todosKey }) });
+    }
+
+    export function useDeleteTodo() {
+      const qc = useQueryClient();
+      return useMutation({
+        mutationFn: api.deleteTodo,
+        onMutate: async (id: number) => {                                 // optimistic delete
+          await qc.cancelQueries({ queryKey: todosKey });
+          const previous = qc.getQueryData<Todo[]>(todosKey);
+          qc.setQueryData<Todo[]>(todosKey, (old = []) => old.filter(t => t.id !== id));
+          return { previous };
+        },
+        onError: (_e, _id, ctx) => qc.setQueryData(todosKey, ctx?.previous),
+        onSettled: () => qc.invalidateQueries({ queryKey: todosKey }),
+      });
+    }
+
+    function TodoList() {
+      const { data: todos, isPending, isError, error } = useTodos();
+      const createTodo = useCreateTodo();
+      const deleteTodo = useDeleteTodo();
+      if (isPending) return <Spinner />;
+      if (isError) return <p role="alert">{error.message}</p>;
+      return (
+        <>
+          <button onClick={() => createTodo.mutate({ title: "New task" })} disabled={createTodo.isPending}>Add</button>
+          <ul>{todos.map(t => <li key={t.id}>{t.title} <button onClick={() => deleteTodo.mutate(t.id)}>Delete</button></li>)}</ul>
+        </>
+      );
+    }
+
+
+------------------------------------------------------------------------------
+Q54. [Intermediate] Implement polling that stops when a job completes.
+ANSWER:
+refetchInterval can be a FUNCTION that receives the query; return false to stop polling.
+EXAMPLE:
+    const { data } = useQuery({
+      queryKey: ["export-job", jobId],
+      queryFn: () => api.getJob(jobId),
+      refetchInterval: (query) => (query.state.data?.status === "done" || query.state.data?.status === "failed" ? false : 2000),
+      refetchIntervalInBackground: false,
+    });
+
+
+------------------------------------------------------------------------------
+Q55. [Advanced] How do you combine React Query with WebSockets / real-time updates?
+ANSWER:
+Keep React Query as the cache and let the socket UPDATE it: on a message either invalidate the related query (simple, refetch) or setQueryData with the pushed data (no extra request). Set staleTime: Infinity for data kept fresh by the socket so it does not refetch on focus.
+EXAMPLE:
+    function useOrderUpdates() {
+      const qc = useQueryClient();
+      useEffect(() => {
+        const ws = new WebSocket("wss://api.example.com/orders");
+        ws.onmessage = (event) => {
+          const msg = JSON.parse(event.data) as { type: "order:updated"; order: Order };
+          qc.setQueryData(["orders", "detail", msg.order.id], msg.order);
+          qc.invalidateQueries({ queryKey: ["orders", "list"] });
+        };
+        return () => ws.close();
+      }, [qc]);
+    }
+
+
+------------------------------------------------------------------------------
+Q56. [Intermediate] Implement a "prefetch on hover + instant detail page" flow (list -> detail).
+ANSWER:
+EXAMPLE:
+    function ProjectRow({ project }: { project: ProjectSummary }) {
+      const qc = useQueryClient();
+      return (
+        <Link href={`/projects/${project.id}`} onMouseEnter={() => qc.prefetchQuery({ ...projectQuery(project.id), staleTime: 60_000 })}>
+          {project.name}
+        </Link>
+      );
+    }
+    function ProjectDetail({ id }: { id: number }) {
+      const qc = useQueryClient();
+      const { data, isPending } = useQuery({
+        ...projectQuery(id),
+        placeholderData: () => qc.getQueryData<ProjectSummary[]>(["projects"])?.find(p => p.id === id) as Project | undefined,
+      });
+      if (isPending) return <Skeleton />;
+      return <h1>{data?.name}</h1>;
+    }
+
+
+==============================================================================
+SECTION 12: TRICKY AND RAPID-FIRE QUESTIONS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q57. [Basic] Why does my query refetch every time I switch browser tabs?
+ANSWER:
+refetchOnWindowFocus is true and staleTime is 0, so the data is stale and refetches on focus. Increase staleTime (best fix) or set refetchOnWindowFocus: false for that query/globally. In dev, the Devtools panel focus also counts.
+
+
+------------------------------------------------------------------------------
+Q58. [Basic] Why do two components using the same query not make two requests?
+ANSWER:
+Deduplication: React Query keeps one request in flight per query key; all observers share the promise and the cached result.
+
+
+------------------------------------------------------------------------------
+Q59. [Basic] Why is my query not running?
+ANSWER:
+Common reasons: enabled is false (or a dependency is undefined), queryFn is skipToken, the data is fresh (within staleTime) so no refetch, network is offline (fetchStatus "paused"), the key does not change when you expect it to, or there is no QueryClientProvider (error "No QueryClient set").
+
+
+------------------------------------------------------------------------------
+Q60. [Basic] Why does my data not update after a mutation?
+ANSWER:
+You did not invalidate or update the right key (typo or different key shape), invalidated a key that does not prefix-match, mutated the cached object in place in setQueryData (structural sharing keeps the same reference, so React does not re-render), or the mutation's onSuccess did not run (used mutate callbacks on an unmounted component). Use a key factory and immutable updates.
+
+
+------------------------------------------------------------------------------
+Q61. [Intermediate] Should you put the QueryClient inside a component?
+ANSWER:
+Not as const queryClient = new QueryClient() in the component body (recreated every render, cache lost). Create it outside the component, or once via useState(() => new QueryClient()) / the getQueryClient pattern for Next.js. The ESLint rule stable-query-client catches this.
+
+
+------------------------------------------------------------------------------
+Q62. [Intermediate] Can you use React Query without React components (outside hooks)?
+ANSWER:
+Yes: the QueryClient is plain JavaScript. Call queryClient.fetchQuery / ensureQueryData / setQueryData from router loaders, event handlers, websocket handlers, or other modules that import the client instance. The core is @tanstack/query-core.
+
+
+------------------------------------------------------------------------------
+Q63. [Intermediate] Should you copy query data into local state with useState/useEffect?
+ANSWER:
+Usually NO: it creates a second source of truth that does not receive background updates. Derive values during render (or with select). Exception: initializing an EDITABLE FORM from server data (copy once into form state as the initial value, e.g. react-hook-form defaultValues/values, or render the form only after data loads), with staleTime set so refetches do not overwrite user edits.
+
+
+------------------------------------------------------------------------------
+Q64. [Intermediate] What is the difference between refetch, invalidateQueries, refetchQueries and resetQueries?
+ANSWER:
+- refetch() (from useQuery): refetch this one query now (ignores enabled).
+- invalidateQueries: mark matching queries stale and refetch the ACTIVE ones (respects observers).
+- refetchQueries: refetch matching queries now regardless of staleness (can include inactive with type: "all").
+- resetQueries: reset matching queries to their initial state (initialData or pending) and refetch the active ones (shows loading again).
+- removeQueries: remove from cache entirely (no refetch).
+
+
+------------------------------------------------------------------------------
+Q65. [Intermediate] What happens to queries when the component unmounts?
+ANSWER:
+The query becomes INACTIVE (no observers). Its data stays in the cache for gcTime (default 5 min); if a component mounts again in that time it gets the cached data instantly (and refetches if stale). After gcTime it is garbage collected. An in-flight request is cancelled only if the queryFn consumes the AbortSignal; otherwise it finishes and updates the cache.
+
+
+------------------------------------------------------------------------------
+Q66. [Intermediate] What are common React Query mistakes?
+ANSWER:
+1. Missing variables in the query key (shows stale/wrong data for a new id).
+2. Not throwing on HTTP errors with fetch (errors treated as success).
+3. Recreating the QueryClient on every render.
+4. Copying query data into useState/Redux.
+5. Using staleTime 0 everywhere and complaining about refetches (or Infinity everywhere and complaining about stale data).
+6. Mutating cached data in setQueryData instead of returning new objects.
+7. Manually passing generics instead of typing the queryFn.
+8. Forgetting to cancel queries in optimistic updates (refetch overwrites optimistic data).
+9. Unhandled mutateAsync rejections.
+10. Sharing a QueryClient between server requests in SSR; not setting staleTime when hydrating.
+11. Using onSuccess/onError on useQuery (removed in v5) to set state.
+12. Destructuring the query result with rest spread (breaks tracked re-render optimisation).
+
+
+==============================================================================
+APPENDIX 1: QUICK REVISION: "DIFFERENCE BETWEEN" CHEAT SHEET
+==============================================================================
+
+- server state vs client state ...... cached copy of remote data vs UI data owned by the app
+- useQuery vs useMutation ........... read + cache vs write, manual trigger
+- status vs fetchStatus ............. data state (pending/error/success) vs request state (fetching/paused/idle)
+- isPending vs isLoading vs isFetching ... no data yet / no data AND fetching / any request running
+- staleTime vs gcTime ............... how long data is fresh vs how long unused data stays in memory
+- v4 cacheTime vs v5 gcTime ......... same thing, renamed
+- initialData vs placeholderData .... real cached data vs temporary fake data (not cached)
+- keepPreviousData (v4) vs placeholderData: keepPreviousData (v5)
+- enabled vs skipToken .............. boolean flag vs type-safe disable via queryFn
+- useQuery vs useQueries vs useSuspenseQuery ... one / dynamic many / suspends, data always defined
+- select vs transforming in queryFn . per-component view, cache unchanged vs changes what is cached
+- mutate vs mutateAsync ............. callbacks, never throws vs promise, must catch
+- invalidateQueries vs setQueryData . refetch from server vs write cache directly
+- cache optimistic vs variables optimistic ... edit cache + rollback vs render pending variables
+- prefetchQuery vs fetchQuery vs ensureQueryData ... warm cache, no throw / returns data, throws / cached-or-fetch
+- refetch vs refetchQueries vs resetQueries ... one query now / many now / back to initial + refetch
+- useQuery vs useInfiniteQuery ...... single result vs pages + pageParams
+- throwOnError vs error state ....... crash to Error Boundary vs handle inline
+- QueryCache callbacks vs mutate callbacks ... global once per query vs per-call UI logic
+- React Query vs RTK Query .......... standalone, query keys vs Redux-integrated, tags
+- React Query vs SWR ................ feature-rich vs minimal
+- server prefetch + HydrationBoundary vs client-only fetch ... data in initial HTML vs loading spinner on client
+- new QueryClient per request (server) vs singleton (browser)
+
+
+==============================================================================
+APPENDIX 2: LAST-DAY REVISION CHECKLIST
+==============================================================================
+
+1. Server vs client state, problems with useEffect fetching, setup (QueryClient, Provider, Devtools), v5 changes.
+2. useQuery: returned fields, status vs fetchStatus, isPending vs isLoading vs isFetching.
+3. Query keys (include all variables, key factories, prefix matching), queryFn (throw on !res.ok, signal).
+4. staleTime vs gcTime, defaults, automatic refetch triggers and how to control them.
+5. enabled/skipToken, dependent and parallel queries, useQueries combine, select, initialData vs placeholderData, pagination with keepPreviousData, retries, structural sharing, tracked props, cancellation.
+6. useMutation: mutate vs mutateAsync, callbacks order, invalidation vs setQueryData, optimistic updates (cache + rollback, variables), scope, global error handling.
+7. QueryClient methods, prefetching, queryOptions.
+8. Infinite queries (initialPageParam, getNextPageParam, maxPages), infinite scroll, updating infinite cache.
+9. Suspense hooks, throwOnError, QueryErrorResetBoundary.
+10. Next.js: getQueryClient pattern, prefetch + dehydrate + HydrationBoundary, streaming, when you do not need React Query, SSR mistakes.
+11. Offline/networkMode, persistence, defaults, useIsFetching, TypeScript (Register, queryOptions), testing (fresh client, retry false, MSW).
+12. Be ready to WRITE: CRUD hooks with optimistic delete, search with debounce, paginated table, infinite feed, polling, server prefetch page.
+
+==============================================================================
+ END OF React_Query_2027  -  Good luck with your interviews!
+==============================================================================
