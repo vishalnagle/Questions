@@ -1,0 +1,1404 @@
+==============================================================================
+ TailwindCSS_2027  -  TAILWIND CSS INTERVIEW QUESTIONS AND ANSWERS (BASIC TO ADVANCED)
+ For: Frontend / Next.js developers with 4+ years of experience
+ Total questions: 92
+==============================================================================
+
+HOW TO USE THIS FILE
+  - Each item is: the QUESTION (with level tag), then the ANSWER, then an EXAMPLE,
+    then an optional TIP. Read the question, answer it aloud, then check the answer.
+  - Level tags: [Basic] must know, [Intermediate] asked in most 3-6 year rounds,
+    [Advanced] asked for senior/mid-senior roles and deep-dive follow-ups.
+  - Search by keyword (Ctrl+F), e.g. "group", "v4", "@theme", "tailwind-merge".
+  - Tip for answering in interviews: Definition -> Why it matters -> Small example
+    -> Pitfall / real project experience.
+
+TABLE OF CONTENTS
+  Section  1: TAILWIND BASICS AND PHILOSOPHY  (Q1 - Q17)
+  Section  2: RESPONSIVE DESIGN  (Q18 - Q23)
+  Section  3: STATES AND VARIANTS  (Q24 - Q31)
+  Section  4: ARBITRARY VALUES AND DYNAMIC CLASSES  (Q32 - Q37)
+  Section  5: CUSTOMIZATION AND CONFIGURATION  (Q38 - Q47)
+  Section  6: DARK MODE AND THEMING  (Q48 - Q51)
+  Section  7: REUSABILITY, @APPLY AND COMPONENT PATTERNS  (Q52 - Q59)
+  Section  8: ANIMATIONS, TRANSITIONS AND EFFECTS  (Q60 - Q63)
+  Section  9: PERFORMANCE, PRODUCTION AND TOOLING  (Q64 - Q69)
+  Section 10: TAILWIND WITH NEXT.JS AND REACT  (Q70 - Q73)
+  Section 11: ACCESSIBILITY WITH TAILWIND  (Q74 - Q74)
+  Section 12: SCENARIO AND CODING QUESTIONS  (Q75 - Q81)
+  Section 13: TRICKY AND RAPID-FIRE QUESTIONS  (Q82 - Q92)
+  Appendix 1: QUICK REVISION: v3 vs v4 AND "DIFFERENCE BETWEEN" CHEAT SHEET
+  Appendix 2: LAST-DAY REVISION CHECKLIST
+
+==============================================================================
+SECTION 1: TAILWIND BASICS AND PHILOSOPHY
+==============================================================================
+
+------------------------------------------------------------------------------
+Q1. [Basic] What is Tailwind CSS?
+ANSWER:
+Tailwind is a UTILITY-FIRST CSS framework. Instead of writing your own class names and CSS rules, you style elements by combining small, single-purpose classes directly in the markup: flex, p-4, text-lg, bg-blue-600, rounded-lg.
+At build time Tailwind scans your source files and generates CSS ONLY for the classes you actually used, so the final CSS is very small.
+Analogy: traditional CSS is like cooking a custom dish for every guest; Tailwind is like a buffet of ready ingredients you combine on the plate.
+EXAMPLE:
+    <button class="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700">
+      Save
+    </button>
+    Equivalent plain CSS: .btn { border-radius:.5rem; background:#2563eb; padding:.5rem 1rem; font-weight:600; color:#fff } .btn:hover { background:#1d4ed8 }
+
+
+------------------------------------------------------------------------------
+Q2. [Basic] What does "utility-first" mean? How is it different from Bootstrap or traditional CSS?
+ANSWER:
+- Utility-first: tiny classes that each do ONE thing (mt-4 = margin-top: 1rem). You build designs by composing them.
+- Component frameworks (Bootstrap, MUI): give ready-made components (.btn, .card, .navbar) with a fixed look; customising means overriding their CSS.
+- Traditional/semantic CSS: you name things (.profile-card) and write rules in a separate file.
+Tailwind does not give you components or a "look"; it gives you a design system (spacing, colours, fonts) and lets you build any design. Sites built with Bootstrap tend to look alike; Tailwind sites do not.
+
+
+------------------------------------------------------------------------------
+Q3. [Basic] What are the advantages of Tailwind?
+ANSWER:
+1. No naming: no time wasted inventing class names like .card-wrapper-inner.
+2. Tiny production CSS: only used classes are generated, and CSS stops growing as the project grows (classes are reused).
+3. Consistency: spacing, colours and font sizes come from a fixed scale (design tokens), so no random values like 13px/17px.
+4. Speed: style without switching files; responsive and state variants (md:, hover:, dark:) are built in.
+5. Safe changes: styles are local to the element, so changing one does not break another page (no global side effects / dead CSS).
+6. Works great with component frameworks (React/Next.js): the component IS the reusable unit.
+7. Zero runtime: plain static CSS, so it works with React Server Components (unlike runtime CSS-in-JS).
+8. Excellent tooling: IntelliSense, Prettier class sorting.
+
+
+------------------------------------------------------------------------------
+Q4. [Basic] What are the disadvantages/criticisms of Tailwind and how do you handle them?
+ANSWER:
+1. "Ugly" long class lists -> extract components (React components), use cva/tailwind-variants for variants, format with prettier-plugin-tailwindcss.
+2. Learning curve for class names -> IntelliSense extension, docs; names map closely to CSS.
+3. Mixing styles with markup ("separation of concerns") -> in component-based apps the component is the concern.
+4. Dynamic class names are not detected (bg-${color}-500) -> use full class names in a map.
+5. Class conflicts when merging props (p-2 vs p-4) -> tailwind-merge.
+6. Harder for designers/devs who do not know Tailwind, and large HTML size (compressed well by gzip/brotli since classes repeat).
+7. Very complex selectors/animations can be awkward -> use arbitrary variants, @utility, or a small CSS file.
+
+
+------------------------------------------------------------------------------
+Q5. [Basic] Is Tailwind the same as inline styles? Why is it better?
+ANSWER:
+No. Inline styles (style="...") cannot do:
+- media queries (responsive), hover/focus/other states, pseudo-elements (::before), dark mode;
+- design constraints (any value allowed, so inconsistency);
+- reuse/caching (inline styles repeat per element; Tailwind classes are defined once in a cached CSS file);
+- specificity: inline styles are very hard to override; Tailwind classes have low single-class specificity.
+EXAMPLE:
+    <div style="padding:16px">...</div>      // no hover, no responsive
+    <div class="p-4 hover:bg-gray-100 md:p-8 dark:bg-gray-900">...</div>
+
+
+------------------------------------------------------------------------------
+Q6. [Basic] How does Tailwind generate CSS? What is the JIT engine?
+ANSWER:
+Tailwind reads your source files as PLAIN TEXT, finds anything that looks like a class name, and generates CSS only for valid utilities it finds.
+- JIT (Just-In-Time) engine (default since v3): generates classes on demand as you write them, instead of generating a huge file and purging it later (v2 approach with PurgeCSS). Benefits: fast builds, every variant available (no config to enable), arbitrary values like w-[37px].
+- v4 uses a new engine ("Oxide", parts written in Rust) with Lightning CSS: full builds are several times faster and incremental builds are in microseconds.
+Important consequence: Tailwind does NOT run your code. It only sees complete strings in the files.
+
+
+------------------------------------------------------------------------------
+Q7. [Basic] How do you install Tailwind in a Next.js project?
+ANSWER:
+create-next-app asks "Would you like to use Tailwind CSS?" and sets everything up. Manual setup (v4):
+EXAMPLE:
+    npm install tailwindcss @tailwindcss/postcss postcss
+
+    // postcss.config.mjs
+    export default { plugins: { "@tailwindcss/postcss": {} } };
+
+    /* app/globals.css */
+    @import "tailwindcss";
+
+    // app/layout.tsx
+    import "./globals.css";
+v3 setup (older projects): npm i -D tailwindcss postcss autoprefixer; npx tailwindcss init -p; set content paths in tailwind.config.js; and put in CSS:
+    @tailwind base;
+    @tailwind components;
+    @tailwind utilities;
+Other integrations in v4: @tailwindcss/vite (Vite plugin, fastest), @tailwindcss/cli.
+
+
+------------------------------------------------------------------------------
+Q8. [Basic] What are the main categories of Tailwind utilities?
+ANSWER:
+- Layout: block, flex, grid, hidden, container, relative/absolute/fixed/sticky, inset-0, top-4, z-10, overflow-hidden, columns.
+- Flexbox & Grid: flex-row, flex-col, items-center, justify-between, gap-4, flex-1, grow, shrink-0, grid-cols-3, col-span-2, place-items-center.
+- Spacing: p-4, px-2, py-1, pt-0, m-4, mx-auto, -mt-2 (negative), space-x-4.
+- Sizing: w-full, w-1/2, h-screen, min-h-dvh, max-w-md, size-10 (width+height).
+- Typography: text-sm..text-9xl, font-bold, leading-6, tracking-wide, text-center, truncate, line-clamp-3, uppercase, underline.
+- Backgrounds/colours: bg-white, bg-linear-to-r (v4) / bg-gradient-to-r (v3), from-blue-500, text-gray-700.
+- Borders: border, border-2, border-gray-200, rounded-lg, divide-y, ring-2, outline.
+- Effects: shadow-md, opacity-50, blur-sm, mix-blend-multiply.
+- Transforms/transitions/animation: scale-105, rotate-45, translate-x-2, transition, duration-300, ease-in-out, animate-spin.
+- Interactivity: cursor-pointer, select-none, pointer-events-none, scroll-smooth, snap-x.
+- Accessibility: sr-only, not-sr-only, forced-color-adjust-auto.
+
+
+------------------------------------------------------------------------------
+Q9. [Basic] Explain the Tailwind spacing scale. What does p-4 mean?
+ANSWER:
+Spacing is based on a unit of 0.25rem (4px when root font-size is 16px). The number multiplies the unit:
+p-1 = 0.25rem (4px), p-2 = 0.5rem (8px), p-4 = 1rem (16px), p-8 = 2rem (32px), p-px = 1px, p-0.5 = 2px.
+The same scale drives margin, padding, gap, width, height, inset, translate, space-*.
+In v4 the scale is generated from ONE variable (--spacing: 0.25rem), so ANY integer works: mt-17, w-29, grid-cols-15 are valid without config. (In v3 only the predefined steps existed unless you extended the theme or used arbitrary values.)
+Directions: p (all), px (left+right), py (top+bottom), pt/pr/pb/pl, ps/pe (logical start/end), same for m. Negative: -mt-4.
+EXAMPLE:
+    <div class="mx-auto mt-8 max-w-3xl px-4 py-6">...</div>
+
+
+------------------------------------------------------------------------------
+Q10. [Basic] How do width and height utilities work? (w-full, w-screen, w-1/2, size-*, h-dvh, max-w-*)
+ANSWER:
+- w-full = 100% of parent; w-screen = 100vw; w-auto; w-fit (fit-content); w-min / w-max.
+- Fractions: w-1/2, w-2/3, w-1/4 (percent).
+- Spacing scale: w-64 = 16rem.
+- size-10 = width AND height 2.5rem (avatars, icons).
+- Height: h-screen (100vh), h-dvh / h-svh / h-lvh (dynamic/small/large viewport, better on mobile), min-h-screen, min-h-dvh.
+- Max width containers: max-w-sm, max-w-md, max-w-lg ... max-w-7xl, max-w-prose (65ch), max-w-screen-lg (v3).
+EXAMPLE:
+    <img class="size-12 rounded-full object-cover" src="me.jpg" alt="Me">
+    <main class="mx-auto min-h-dvh max-w-7xl px-4">...</main>
+
+
+------------------------------------------------------------------------------
+Q11. [Basic] What is the container class in Tailwind?
+ANSWER:
+container sets width: 100% and a max-width equal to the current breakpoint's min-width. It does NOT center itself or add padding by default, so you usually add mx-auto px-4.
+v3: configure center/padding in tailwind.config.js (theme.container: { center: true, padding: "1rem" }).
+v4: those options were removed; customise with @utility:
+EXAMPLE:
+    <div class="container mx-auto px-4">...</div>
+
+    /* v4 */
+    @utility container { margin-inline: auto; padding-inline: 1rem; }
+Many teams simply use max-w-7xl mx-auto px-4 instead.
+
+
+------------------------------------------------------------------------------
+Q12. [Basic] How do you use Flexbox and Grid with Tailwind?
+ANSWER:
+EXAMPLE:
+    <!-- navbar -->
+    <nav class="flex items-center justify-between gap-4 p-4">
+      <a href="/" class="font-bold">Logo</a>
+      <ul class="flex gap-6">...</ul>
+    </nav>
+
+    <!-- sidebar + content -->
+    <div class="flex">
+      <aside class="w-64 shrink-0">Sidebar</aside>
+      <main class="min-w-0 flex-1">Content</main>     <!-- min-w-0 prevents overflow from long text -->
+    </div>
+
+    <!-- grid -->
+    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">...</div>
+    <div class="col-span-2 row-span-3">Wide item</div>
+    <div class="grid place-items-center min-h-dvh">Centered</div>
+
+    <!-- intrinsic responsive grid with an arbitrary value -->
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">...</div>
+Flex shorthands: flex-1 (1 1 0%), flex-auto (1 1 auto), flex-none (none), flex-initial (0 1 auto), grow, shrink-0, basis-1/3.
+
+
+------------------------------------------------------------------------------
+Q13. [Basic] How do you center a div in Tailwind?
+ANSWER:
+EXAMPLE:
+    <div class="flex items-center justify-center min-h-dvh">...</div>
+    <div class="grid place-items-center min-h-dvh">...</div>
+    <div class="mx-auto w-80">horizontal only</div>
+    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">absolute center</div>
+    <div class="absolute inset-0 m-auto size-40">fixed-size absolute center</div>
+
+
+------------------------------------------------------------------------------
+Q14. [Basic] How do colours work in Tailwind? What is the opacity modifier?
+ANSWER:
+The default palette has names (slate, gray, zinc, neutral, stone, red, orange, amber, yellow, lime, green, emerald, teal, cyan, sky, blue, indigo, violet, purple, fuchsia, pink, rose) with shades 50, 100-900, 950. Plus black, white, transparent, current (currentColor), inherit.
+Use with any colour utility: bg-, text-, border-, ring-, outline-, divide-, fill-, stroke-, from-/via-/to- (gradients), shadow-, accent-, caret-, decoration-, placeholder-.
+Opacity modifier: add /number: bg-black/50, text-blue-600/75, bg-sky-500/[.15].
+v4: the palette is defined in OKLCH (more vivid on modern screens) and the modifier uses color-mix(). The old bg-opacity-50 / text-opacity-* utilities are removed (deprecated in v3).
+EXAMPLE:
+    <div class="bg-black/60 text-white">Overlay</div>
+    <svg class="size-5 fill-current text-emerald-500">...</svg>
+
+
+------------------------------------------------------------------------------
+Q15. [Basic] How do typography utilities work?
+ANSWER:
+- Size: text-xs, text-sm, text-base, text-lg, text-xl ... text-9xl. Size with line-height modifier: text-sm/6 (font-size small, line-height 1.5rem).
+- Weight: font-thin ... font-normal, font-medium, font-semibold, font-bold, font-black.
+- Family: font-sans, font-serif, font-mono (customisable).
+- Line height: leading-none, leading-tight, leading-6, leading-relaxed. Letter spacing: tracking-tight, tracking-wide.
+- Alignment/transform: text-left/center/right/justify, text-start, uppercase, capitalize, italic.
+- Decoration: underline, line-through, no-underline, decoration-2, decoration-wavy, underline-offset-4.
+- Overflow: truncate (single-line ellipsis), line-clamp-3 (multi-line), text-ellipsis, whitespace-nowrap, break-words, break-all, text-wrap / text-balance / text-pretty.
+- Lists: list-disc, list-inside.
+EXAMPLE:
+    <h1 class="text-4xl font-bold tracking-tight text-balance text-gray-900 md:text-6xl">Title</h1>
+    <p class="line-clamp-3 text-base/7 text-gray-600">Long text...</p>
+
+
+------------------------------------------------------------------------------
+Q16. [Basic] How do borders, rounded corners, rings, outlines and shadows work?
+ANSWER:
+- border (1px), border-2, border-t, border-x, border-gray-200, border-dashed, divide-y (borders between children).
+- rounded-sm/md/lg/xl/2xl/3xl/full, rounded-t-lg, rounded-s-lg.
+- ring-2 ring-blue-500 ring-offset-2: box-shadow based outline (does not change layout). inset-ring (v4).
+- outline-2 outline-offset-2 outline-blue-600 (real CSS outline; better for focus in forced-colors mode).
+- shadow-xs/sm/md/lg/xl/2xl, shadow-none, shadow-blue-500/50 (coloured), inset-shadow (v4), drop-shadow-md (filter).
+v4 RENAMES (very common interview question about upgrading):
+    v3 shadow-sm -> v4 shadow-xs       v3 shadow -> v4 shadow-sm
+    v3 rounded-sm -> v4 rounded-xs     v3 rounded -> v4 rounded-sm
+    v3 blur-sm -> v4 blur-xs           v3 blur -> v4 blur-sm
+    v3 outline-none -> v4 outline-hidden (outline-none now really sets outline-style: none)
+    v3 ring (3px, blue) -> v4 ring is 1px currentColor; use ring-3 for old look
+    Default border colour changed from gray-200 to currentColor (always set a border colour).
+
+
+------------------------------------------------------------------------------
+Q17. [Basic] How do you hide elements and make screen-reader-only text?
+ANSWER:
+- hidden = display:none; block/flex to show again (often responsive: hidden md:block).
+- invisible = visibility:hidden (keeps space); visible.
+- opacity-0 (still clickable).
+- sr-only: visually hidden but read by screen readers; not-sr-only to undo (e.g. focus:not-sr-only for skip links).
+EXAMPLE:
+    <button><svg aria-hidden="true" class="size-5">...</svg><span class="sr-only">Close menu</span></button>
+    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2">Skip to content</a>
+
+
+==============================================================================
+SECTION 2: RESPONSIVE DESIGN
+==============================================================================
+
+------------------------------------------------------------------------------
+Q18. [Basic] How does responsive design work in Tailwind? What are the default breakpoints?
+ANSWER:
+Prefix a utility with a breakpoint name to apply it from that width UP. Tailwind is MOBILE-FIRST: unprefixed classes apply to all sizes; prefixes are min-width media queries.
+Default breakpoints:
+    sm   40rem (640px)     @media (width >= 40rem)
+    md   48rem (768px)
+    lg   64rem (1024px)
+    xl   80rem (1280px)
+    2xl  96rem (1536px)
+EXAMPLE:
+    <div class="text-sm md:text-base lg:text-lg">...</div>
+    <div class="flex flex-col md:flex-row">...</div>
+    <img class="w-full md:w-1/2">
+Common mistake: using sm: to target phones. "sm:" means "640px and ABOVE". To style mobile, use the unprefixed class and override at larger breakpoints.
+
+
+------------------------------------------------------------------------------
+Q19. [Intermediate] How do you target only a range or only below a breakpoint? (max-* variants)
+ANSWER:
+Use max-* variants (max-width queries) and stack them for ranges.
+EXAMPLE:
+    <div class="max-md:hidden">hidden below 768px</div>
+    <div class="md:max-xl:flex">flex only between md and xl</div>
+    <div class="min-[900px]:grid max-[1200px]:gap-2">arbitrary breakpoints</div>
+v3.2+ supports max-* and min-[...]. Older v3 required custom screens like { 'max-md': { max: '767px' } }.
+
+
+------------------------------------------------------------------------------
+Q20. [Intermediate] How do you customise breakpoints?
+ANSWER:
+v4 (CSS):
+    @theme {
+      --breakpoint-xs: 30rem;
+      --breakpoint-3xl: 120rem;
+      --breakpoint-2xl: initial;     /* remove one */
+    }
+v3 (JS config):
+    module.exports = { theme: { screens: { xs: "480px", ...defaultTheme.screens, "3xl": "1920px" } } };
+Note: put custom breakpoints in rem (v4 sorts breakpoints by value; mixing units causes ordering problems).
+
+
+------------------------------------------------------------------------------
+Q21. [Intermediate] What are container queries in Tailwind?
+ANSWER:
+They style children based on the PARENT CONTAINER's width instead of the viewport, so a card adapts whether it is in a narrow sidebar or a wide main column.
+v4: built in. Mark the parent with @container and use @sm:, @md:, @lg: ... (container sizes: @3xs 16rem up to @7xl 80rem), @max-md:, arbitrary @[500px]:, named containers @container/card and @lg/card:. Container units cqw are available: w-[50cqw].
+v3: needed the @tailwindcss/container-queries plugin (same syntax).
+EXAMPLE:
+    <div class="@container">
+      <div class="flex flex-col @md:flex-row @md:gap-6">
+        <img class="w-full @md:w-48" src="..." alt="...">
+        <p class="text-sm @lg:text-base">...</p>
+      </div>
+    </div>
+
+    <div class="@container/main"> ... <div class="@lg/main:grid-cols-3">...</div></div>
+
+
+------------------------------------------------------------------------------
+Q22. [Basic] How do you build a responsive navbar that shows a hamburger on mobile?
+ANSWER:
+EXAMPLE (React/Next.js):
+    "use client";
+    import { useState } from "react";
+    export function Navbar() {
+      const [open, setOpen] = useState(false);
+      return (
+        <header className="sticky top-0 z-50 border-b border-gray-200 bg-white/80 backdrop-blur">
+          <nav className="mx-auto flex max-w-7xl items-center justify-between p-4">
+            <a href="/" className="text-lg font-bold">Logo</a>
+            <button className="md:hidden" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
+              <span className="sr-only">Toggle menu</span>Menu
+            </button>
+            <ul id="menu" className={`${open ? "flex" : "hidden"} absolute inset-x-0 top-16 flex-col gap-4 bg-white p-4
+                                      md:static md:flex md:flex-row md:p-0`}>
+              <li><a href="/about" className="hover:text-blue-600">About</a></li>
+              <li><a href="/blog" className="hover:text-blue-600">Blog</a></li>
+            </ul>
+          </nav>
+        </header>
+      );
+    }
+
+
+------------------------------------------------------------------------------
+Q23. [Intermediate] How do you handle responsive typography and spacing (fluid) in Tailwind?
+ANSWER:
+Options:
+1. Breakpoint steps: text-2xl md:text-4xl lg:text-6xl.
+2. Arbitrary clamp(): text-[clamp(1.5rem,1rem+3vw,3rem)].
+3. Theme tokens with clamp (v4):
+    @theme { --text-fluid-xl: clamp(1.5rem, 1rem + 3vw, 3rem); }
+    <h1 class="text-fluid-xl">
+4. Container query units inside @container: text-[5cqw].
+Always keep a rem part in clamp so browser zoom still works.
+
+
+==============================================================================
+SECTION 3: STATES AND VARIANTS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q24. [Basic] What are variants (modifiers) in Tailwind? Give common examples.
+ANSWER:
+A variant is a prefix that applies a utility only under a condition: a state, pseudo-element, media query, or parent/sibling state. Syntax: variant:utility.
+- Interaction: hover:, focus:, focus-visible:, focus-within:, active:, visited:, disabled:, enabled:.
+- Form state: checked:, required:, invalid:, user-invalid:, placeholder-shown:, read-only:, indeterminate:, autofill:, open: (details/dialog).
+- Structure: first:, last:, odd:, even:, only:, empty:, nth-3:, nth-[3n+1]: (v4).
+- Pseudo-elements: before:, after:, placeholder:, file:, marker:, selection:, first-line:, first-letter:, backdrop:.
+- Media/environment: sm:..2xl:, max-md:, dark:, motion-safe:, motion-reduce:, contrast-more:, print:, portrait:, landscape:, forced-colors:, pointer-coarse:/pointer-fine: (v4.1).
+- Attribute: aria-expanded:, aria-checked:, data-[state=open]:, rtl:, ltr:.
+EXAMPLE:
+    <button class="bg-blue-600 hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50">
+    <li class="border-b last:border-b-0 odd:bg-gray-50">
+    <input class="placeholder:text-gray-400 invalid:border-red-500">
+
+
+------------------------------------------------------------------------------
+Q25. [Basic] How do you stack multiple variants? Does order matter?
+ANSWER:
+Variants can be chained: dark:md:hover:bg-gray-700 = in dark mode, at md and up, on hover.
+v4: variants are applied LEFT TO RIGHT (like CSS nesting), so order matters in a few cases (e.g. *:first: vs first:*:). v3 applied them right to left. For common ones (dark:, md:, hover:) the result is the same.
+EXAMPLE:
+    <a class="text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white md:text-lg">
+
+
+------------------------------------------------------------------------------
+Q26. [Intermediate] What are group and peer? How do named groups work?
+ANSWER:
+- group: style a CHILD based on the state of a PARENT. Add "group" to the parent and use group-hover:, group-focus:, group-open:, group-has-[...]: etc. on children.
+- peer: style an element based on the state of a previous SIBLING. Add "peer" to the sibling and use peer-checked:, peer-invalid:, peer-focus:, peer-placeholder-shown: on a LATER sibling (CSS ~ combinator only looks forward).
+- Named groups/peers: group/item and group-hover/item: when groups are nested.
+EXAMPLE:
+    <a href="#" class="group block rounded-lg p-4 hover:bg-blue-600">
+      <h3 class="font-semibold group-hover:text-white">Title</h3>
+      <p class="text-gray-500 group-hover:text-blue-100">Description</p>
+    </a>
+
+    <label>
+      <input type="email" class="peer border" required>
+      <p class="hidden text-sm text-red-600 peer-[&:user-invalid]:block">Enter a valid email</p>
+    </label>
+
+    <!-- custom toggle switch with peer -->
+    <label class="relative inline-flex cursor-pointer">
+      <input type="checkbox" class="peer sr-only">
+      <span class="h-6 w-11 rounded-full bg-gray-300 transition peer-checked:bg-blue-600
+                   after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:transition
+                   peer-checked:after:translate-x-5"></span>
+    </label>
+
+    <ul><li class="group/item"> ... <div class="group/edit"> <span class="group-hover/item:visible group-hover/edit:text-blue-500"> ...
+
+
+------------------------------------------------------------------------------
+Q27. [Intermediate] What is the has-* variant? What about not-*, in-*, *: and **: ?
+ANSWER:
+- has-[selector]: style an element based on its descendants (CSS :has). has-checked:, has-[img]:, has-[:focus]:. Also group-has-*, peer-has-*.
+- not-*: (v4) negate a variant or selector: not-first:, not-hover:, not-[.active]:, not-supports-grid:.
+- in-*: (v4) like group-* but without needing a "group" class on the parent: in-focus:, in-data-[open]:.
+- *: (v3.4+) apply to all DIRECT children: *:p-2. **: (v4) apply to all descendants.
+EXAMPLE:
+    <label class="rounded-lg border p-4 has-checked:border-blue-600 has-checked:bg-blue-50">
+      <input type="radio" name="plan"> Pro plan
+    </label>
+    <ul class="*:rounded-full *:border *:px-3 *:py-1">  <li>React</li><li>Next.js</li> </ul>
+    <li class="not-last:border-b">
+
+
+------------------------------------------------------------------------------
+Q28. [Intermediate] How do you style based on data-* and aria-* attributes? (Radix/shadcn style)
+ANSWER:
+Headless libraries (Radix UI, Headless UI, shadcn/ui) expose state as attributes like data-state="open" or aria-expanded="true". Tailwind can target them directly, so no JS class toggling is needed.
+EXAMPLE:
+    <div data-state="open" class="data-[state=open]:animate-in data-[state=closed]:hidden">
+    <button aria-expanded="true" class="aria-expanded:bg-gray-100 aria-[sort=ascending]:rotate-180">
+    v4 shorthand for boolean data attributes: data-active:bg-blue-600  (matches [data-active])
+    Built-in aria variants: aria-checked, aria-disabled, aria-expanded, aria-hidden, aria-pressed, aria-readonly, aria-required, aria-selected.
+
+
+------------------------------------------------------------------------------
+Q29. [Intermediate] How do you style pseudo-elements (::before, ::after, placeholder, file input, marker, selection)?
+ANSWER:
+Use before: and after: variants. Tailwind automatically adds content: var(--tw-content) (empty string) so you do not need content-[''] for an empty box (you need content-['text'] for text).
+EXAMPLE:
+    <span class="relative after:absolute after:-right-3 after:text-red-500 after:content-['*']">Email</span>
+    <input class="placeholder:italic placeholder:text-gray-400">
+    <input type="file" class="file:mr-4 file:rounded-full file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:text-blue-700">
+    <ul class="list-disc marker:text-sky-400">...</ul>
+    <p class="selection:bg-fuchsia-300 selection:text-fuchsia-900">...</p>
+
+
+------------------------------------------------------------------------------
+Q30. [Intermediate] Does hover: behave differently on mobile in v4?
+ANSWER:
+Yes. In v4, hover: is wrapped in @media (hover: hover), so hover styles apply only on devices with a real hover pointer (mouse/trackpad). This stops "sticky hover" on touch devices where tapping triggers hover and it stays stuck.
+If you need the old behaviour, override the variant:
+    @custom-variant hover (&:hover);
+
+
+------------------------------------------------------------------------------
+Q31. [Basic] How do you use motion-safe/motion-reduce and other accessibility variants?
+ANSWER:
+- motion-reduce: applies when the user has "reduce motion" enabled; motion-safe: only when they have not.
+- contrast-more: / contrast-less: for prefers-contrast.
+- forced-colors: for Windows High Contrast mode.
+- print: for print styles.
+EXAMPLE:
+    <div class="motion-safe:animate-bounce">...</div>
+    <button class="transition motion-reduce:transition-none hover:-translate-y-0.5">...</button>
+    <nav class="print:hidden">...</nav>
+
+
+==============================================================================
+SECTION 4: ARBITRARY VALUES AND DYNAMIC CLASSES
+==============================================================================
+
+------------------------------------------------------------------------------
+Q32. [Basic] What are arbitrary values? When should you use them?
+ANSWER:
+Square brackets let you use a one-off value that is not in the theme: w-[372px], top-[117px], bg-[#1da1f2], grid-cols-[200px_1fr], text-[clamp(1rem,2vw,2rem)].
+Use underscores for spaces: grid-cols-[1fr_auto_1fr], shadow-[0_35px_60px_-15px_rgba(0,0,0,0.3)]. Escape a real underscore with \_.
+Type hints when ambiguous: text-[length:var(--size)] vs text-[color:var(--c)].
+Use them for one-offs (pixel-perfect design details); if you repeat the same value often, add it to the theme instead.
+EXAMPLE:
+    <div class="h-[calc(100dvh-4rem)] max-w-[72ch] bg-[url('/hero.png')] bg-cover">
+
+
+------------------------------------------------------------------------------
+Q33. [Intermediate] How do you use CSS variables in classes? (v3 vs v4 syntax)
+ANSWER:
+v4 shorthand with PARENTHESES: bg-(--brand-color), w-(--sidebar-width), fill-(--icon).
+v3 syntax: bg-[--brand-color] (v4 still allows bg-[var(--brand-color)]).
+Combined with inline style for runtime values (a great pattern for dynamic values):
+EXAMPLE:
+    <div style={{ "--progress": `${percent}%` }} className="h-2 w-(--progress) rounded bg-green-500" />
+
+
+------------------------------------------------------------------------------
+Q34. [Intermediate] What are arbitrary properties and arbitrary variants?
+ANSWER:
+- Arbitrary property: write any CSS property that Tailwind has no utility for: [mask-type:luminance], [scrollbar-gutter:stable], [--scroll-offset:56px]. Works with variants: hover:[mask-type:alpha].
+- Arbitrary variant: a custom selector inline with &: [&:nth-child(3)]:underline, [&>svg]:size-4, [&_p]:mt-2 (descendant p), [@supports(display:grid)]:grid, [@media(min-width:900px)]:flex.
+EXAMPLE:
+    <ul class="[&>li]:py-2 [&>li:not(:last-child)]:border-b">
+    <div class="[&_a]:text-blue-600 [&_a:hover]:underline">rich text from CMS</div>
+
+
+------------------------------------------------------------------------------
+Q35. [Advanced] Why don't dynamic class names like `bg-${color}-500` work? How do you fix it?
+ANSWER:
+Tailwind scans source files as plain text and only generates classes for complete class strings it finds. It never executes your code, so "bg-" + color + "-500" never appears as a full class name, and its CSS is never generated (works in dev by luck if the class exists elsewhere, then breaks).
+Fixes:
+1. Map props to COMPLETE class names:
+    const colors = { red: "bg-red-500 text-white", green: "bg-green-500 text-white" };
+    <span className={colors[color]} />
+2. Use CSS variables for truly dynamic values: style={{ "--c": color }} className="bg-(--c)".
+3. Safelist the classes (last resort): v4 @source inline("bg-{red,green,blue}-500"); v3 safelist in config.
+4. Use inline style for values from a database (e.g. user-picked hex colour).
+This is one of the MOST asked Tailwind interview questions.
+
+
+------------------------------------------------------------------------------
+Q36. [Intermediate] What is safelisting and when do you need it?
+ANSWER:
+Forcing Tailwind to generate classes that do not appear in scanned files, e.g. classes stored in a CMS/database or built at runtime.
+v4 (4.1+):
+    @source inline("underline");
+    @source inline("{hover:,}bg-red-{50,{100..900..100},950}");     /* brace expansion */
+    @source not inline("container");                                /* exclude */
+v3:
+    module.exports = { safelist: ["bg-red-500", { pattern: /bg-(red|green)-(100|500)/, variants: ["hover"] }] };
+Prefer a mapping object in code over large safelists (they bloat CSS).
+
+
+------------------------------------------------------------------------------
+Q37. [Intermediate] Which files does Tailwind scan? How do you configure content/sources?
+ANSWER:
+v3: you must list the files in content: ["./app/**/*.{js,ts,jsx,tsx,mdx}", "./components/**/*.{js,ts,jsx,tsx}"]. A missing path = missing styles in production (classic bug).
+v4: AUTOMATIC source detection: scans the project, ignoring files in .gitignore, node_modules, binary files, CSS files and lock files. Add extra sources explicitly, e.g. a UI library in node_modules or a monorepo package:
+    @import "tailwindcss";
+    @source "../node_modules/@my-company/ui";
+    @source "../../packages/ui/src";
+    @source not "../legacy";
+    @import "tailwindcss" source("../src");     /* set base path */
+    @import "tailwindcss" source(none);          /* disable auto detection */
+
+
+==============================================================================
+SECTION 5: CUSTOMIZATION AND CONFIGURATION
+==============================================================================
+
+------------------------------------------------------------------------------
+Q38. [Intermediate] How do you customise the theme in Tailwind v4? What is @theme?
+ANSWER:
+v4 is CSS-FIRST: no tailwind.config.js needed. You define design tokens as CSS variables inside @theme. Each variable NAMESPACE creates utilities automatically and is also exposed as a normal CSS variable on :root.
+Namespaces: --color-* (bg-, text-, border-...), --font-* (font-), --text-* (text- size), --font-weight-*, --tracking-*, --leading-*, --breakpoint-*, --container-*, --spacing (and --spacing-*), --radius-*, --shadow-*, --inset-shadow-*, --drop-shadow-*, --blur-*, --perspective-*, --aspect-*, --ease-*, --animate-*.
+EXAMPLE:
+    @import "tailwindcss";
+    @theme {
+      --color-brand-500: oklch(0.62 0.19 255);
+      --color-brand-600: oklch(0.55 0.2 255);
+      --font-display: "Satoshi", sans-serif;
+      --breakpoint-3xl: 120rem;
+      --radius-card: 1.25rem;
+      --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
+    }
+    -> generates bg-brand-500, text-brand-600, font-display, 3xl:, rounded-card, ease-snappy
+    and you can use var(--color-brand-500) in any CSS or inline style.
+
+
+------------------------------------------------------------------------------
+Q39. [Intermediate] How do you extend vs override the default theme? (v3 and v4)
+ANSWER:
+v4:
+- Extend: just add new variables in @theme (defaults stay).
+- Override one value: redefine it (--color-blue-500: ...).
+- Remove a whole namespace: --color-*: initial; then define your own colours. Remove everything: --*: initial.
+v3:
+- theme.extend.colors adds to defaults; theme.colors (outside extend) REPLACES all defaults.
+EXAMPLE:
+    /* v4: only my own colours */
+    @theme { --color-*: initial; --color-white: #fff; --color-primary: #0a74da; --color-ink: #111; }
+
+    // v3
+    module.exports = {
+      content: ["./app/**/*.{ts,tsx}"],
+      theme: { extend: { colors: { brand: { 500: "#0a74da" } }, spacing: { 128: "32rem" } } },
+    };
+
+
+------------------------------------------------------------------------------
+Q40. [Intermediate] What is the difference between @theme and @theme inline? What about :root variables?
+ANSWER:
+- Variables in :root are just CSS variables; they do NOT create utilities.
+- @theme variables create utilities AND are output as CSS variables.
+- @theme inline: use when a theme variable REFERENCES another variable (e.g. a font from next/font or a shadcn token). The utility then uses the value directly instead of var(--theme-name), so the reference resolves in the right scope.
+EXAMPLE (Next.js + next/font + shadcn-style tokens):
+    :root { --background: #fff; --foreground: #111; }
+    .dark { --background: #0a0a0a; --foreground: #ededed; }
+    @theme inline {
+      --color-background: var(--background);
+      --color-foreground: var(--foreground);
+      --font-sans: var(--font-geist-sans);
+    }
+    -> <body class="bg-background text-foreground font-sans">  (switches automatically in .dark)
+
+
+------------------------------------------------------------------------------
+Q41. [Intermediate] How do you add custom fonts with Next.js and Tailwind?
+ANSWER:
+Load with next/font (self-hosted, no layout shift) and expose a CSS variable; map it into the theme.
+EXAMPLE:
+    // app/layout.tsx
+    import { Inter, JetBrains_Mono } from "next/font/google";
+    const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+    const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono-jb" });
+    export default function RootLayout({ children }) {
+      return <html lang="en" className={`${inter.variable} ${mono.variable}`}><body className="font-sans">{children}</body></html>;
+    }
+
+    /* globals.css (v4) */
+    @theme inline { --font-sans: var(--font-inter); --font-mono: var(--font-mono-jb); }
+
+    // v3: theme.extend.fontFamily = { sans: ["var(--font-inter)", ...defaultTheme.fontFamily.sans] }
+
+
+------------------------------------------------------------------------------
+Q42. [Intermediate] Can you still use tailwind.config.js in v4? How do you migrate from v3?
+ANSWER:
+Yes, for compatibility: load it with @config "../tailwind.config.js"; in CSS (some options like corePlugins, safelist and separator are not supported). Recommended: move to CSS-first.
+Migration steps:
+1. Run the official upgrade tool: npx @tailwindcss/upgrade (needs Node 20+); it updates dependencies, config to CSS, and renames classes in templates.
+2. Replace @tailwind base/components/utilities with @import "tailwindcss".
+3. Switch PostCSS plugin to @tailwindcss/postcss (remove autoprefixer and postcss-import: built in).
+4. Review renamed utilities (shadow-sm->shadow-xs, rounded-sm->rounded-xs, outline-none->outline-hidden, ring width 3px->1px), default border colour (now currentColor), removed opacity utilities (use /50), flex-grow-* -> grow-*, flex-shrink-* -> shrink-*, overflow-ellipsis -> text-ellipsis, bg-gradient-to-* -> bg-linear-to-*.
+5. Important modifier moves to the END (bg-red-500!), prefix syntax changes (tw:flex), variant order is left-to-right, theme() -> var(--...).
+6. Check browser support: v4 needs Safari 16.4+, Chrome 111+, Firefox 128+ (uses @property, color-mix, cascade layers). If you must support older browsers, stay on v3.4.
+
+
+------------------------------------------------------------------------------
+Q43. [Intermediate] What are the biggest changes in Tailwind v4 compared to v3?
+ANSWER:
+1. New high-performance engine (much faster builds), Lightning CSS built in (no autoprefixer/postcss-import).
+2. CSS-first configuration with @theme, @utility, @variant, @custom-variant, @source, @plugin, @reference.
+3. Automatic content detection (no content array).
+4. One-line setup: @import "tailwindcss".
+5. All theme values exposed as native CSS variables.
+6. Built on modern CSS: real cascade layers, @property, color-mix(), logical properties.
+7. Dynamic utility values: any spacing number, grid-cols-15, data-* boolean variants without config.
+8. Container queries built in (@container, @md:).
+9. OKLCH colour palette (P3 wide gamut).
+10. 3D transforms (rotate-x-*, perspective-*), gradients: bg-linear-45, bg-radial, bg-conic, interpolation modifiers (bg-linear-to-r/oklch).
+11. New variants: starting: (@starting-style), not-*, in-*, nth-*, inert:, **:, descendant variants; field-sizing utilities; color-scheme utilities; inset-shadow and inset-ring.
+12. v4.1 added text-shadow-*, mask-* utilities, coloured drop-shadows, pointer-fine/pointer-coarse, user-valid:/user-invalid:, noscript:, safe alignment (justify-center-safe), @source inline/not.
+13. Renamed scale names and changed defaults (see migration question).
+
+
+------------------------------------------------------------------------------
+Q44. [Intermediate] What do the CSS directives do? (@import, @theme, @source, @utility, @variant, @custom-variant, @apply, @reference, @config, @plugin, @layer)
+ANSWER:
+- @import "tailwindcss": loads Tailwind (theme, base/preflight, utilities layers).
+- @theme: define design tokens -> utilities.
+- @source: add/exclude files to scan or inline safelist.
+- @utility: create a custom utility that works with all variants.
+- @variant: apply a Tailwind variant inside your own CSS (@variant dark { ... }).
+- @custom-variant: create a new variant (e.g. a theme selector).
+- @apply: inline existing utilities into a custom CSS rule.
+- @reference: import theme/variants into a separate stylesheet (CSS Modules, Vue/Svelte <style>) WITHOUT duplicating CSS output, so @apply works there.
+- @config / @plugin: load a legacy JS config / JS plugin.
+- @layer base / components: add your own CSS into Tailwind's cascade layers.
+- Functions: --alpha(var(--color-x) / 50%), --spacing(4) (v4); theme() (v3, deprecated in v4).
+v3 directives: @tailwind base|components|utilities|variants, @layer, @apply, @config, theme(), screen().
+
+
+------------------------------------------------------------------------------
+Q45. [Intermediate] How do you create custom utilities and variants?
+ANSWER:
+v4:
+EXAMPLE:
+    /* simple utility: works with hover:, md:, dark: automatically */
+    @utility content-auto { content-visibility: auto; }
+    @utility scrollbar-hidden { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+
+    /* functional utility with values: tab-2, tab-4, tab-[12] */
+    @theme { --tab-size-2: 2; --tab-size-4: 4; }
+    @utility tab-* { tab-size: --value(--tab-size-*, integer, [integer]); }
+
+    /* custom variants */
+    @custom-variant theme-midnight (&:where([data-theme="midnight"] *));
+    @custom-variant hocus (&:hover, &:focus-visible);
+    <button class="hocus:bg-blue-700 theme-midnight:bg-black">
+v3: put custom classes inside @layer utilities { ... } or write a JS plugin with addUtilities/matchUtilities/addVariant.
+
+
+------------------------------------------------------------------------------
+Q46. [Intermediate] What are plugins? Which official plugins are commonly used?
+ANSWER:
+Plugins add utilities, components, variants or base styles using JavaScript.
+Official:
+- @tailwindcss/typography: the prose classes to style rich HTML you do not control (Markdown, CMS, blog posts): prose, prose-lg, dark:prose-invert, prose-a:text-blue-600.
+- @tailwindcss/forms: a reset that makes form controls easy to style with utilities.
+- @tailwindcss/container-queries: built into v4 (only needed in v3).
+- @tailwindcss/aspect-ratio and line-clamp: no longer needed (native aspect-* and line-clamp-* utilities).
+Loading: v4 @plugin "@tailwindcss/typography"; v3 plugins: [require("@tailwindcss/typography")].
+Popular community: daisyUI (component classes), tailwindcss-animate / tw-animate-css (used by shadcn/ui), tailwind-scrollbar.
+EXAMPLE:
+    <article class="prose prose-slate lg:prose-lg dark:prose-invert max-w-none"
+             dangerouslySetInnerHTML={{ __html: sanitizedHtml }} />
+
+
+------------------------------------------------------------------------------
+Q47. [Intermediate] What is a prefix and when would you use it? How does the important option work?
+ANSWER:
+- Prefix: avoid class collisions when Tailwind is added to a project that already has CSS (e.g. Bootstrap) or embedded widgets. v4: @import "tailwindcss" prefix(tw); classes look like tw:flex tw:hover:bg-red-500 (prefix comes first, like a variant). v3: prefix: "tw-" -> tw-flex hover:tw-bg-red-500.
+- Important: force utilities to win against other CSS. Per class: v4 bg-red-500! (v3 !bg-red-500). Globally: v4 @import "tailwindcss" important; v3 important: true or important: "#app" (selector strategy, raises specificity instead of !important).
+
+
+==============================================================================
+SECTION 6: DARK MODE AND THEMING
+==============================================================================
+
+------------------------------------------------------------------------------
+Q48. [Basic] How does dark mode work in Tailwind?
+ANSWER:
+Use the dark: variant. By default it follows the operating system setting (prefers-color-scheme: dark).
+EXAMPLE:
+    <div class="bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100">...</div>
+
+
+------------------------------------------------------------------------------
+Q49. [Intermediate] How do you build a manual dark mode toggle (class or data attribute)?
+ANSWER:
+Switch dark: from the media query to a selector, then toggle the class/attribute on <html> with JS and save the choice.
+v4:
+    @custom-variant dark (&:where(.dark, .dark *));
+    /* or data attribute */
+    @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+v3:
+    module.exports = { darkMode: "class" };   // or ["selector", "[data-theme='dark']"] (v3.4.1+)
+Toggle:
+    document.documentElement.classList.toggle("dark");
+    localStorage.theme = document.documentElement.classList.contains("dark") ? "dark" : "light";
+Avoid the flash of wrong theme in Next.js: set the class BEFORE paint with a small inline script in <head> (or use the next-themes library: <ThemeProvider attribute="class">), and add suppressHydrationWarning to <html> because the server cannot know the user's theme.
+EXAMPLE (inline script):
+    <script dangerouslySetInnerHTML={{ __html: `
+      document.documentElement.classList.toggle("dark",
+        localStorage.theme === "dark" || (!("theme" in localStorage) && matchMedia("(prefers-color-scheme: dark)").matches));` }} />
+
+
+------------------------------------------------------------------------------
+Q50. [Intermediate] How do you avoid writing dark: on every element? (semantic colour tokens)
+ANSWER:
+Define semantic tokens as CSS variables that change with the theme, and map them into the Tailwind theme. Then components use bg-surface / text-muted and never need dark:. This is how shadcn/ui works.
+EXAMPLE:
+    :root { --surface: oklch(1 0 0); --text: oklch(0.2 0 0); --muted: oklch(0.55 0 0); --primary: oklch(0.6 0.2 255); }
+    .dark { --surface: oklch(0.18 0 0); --text: oklch(0.96 0 0); --muted: oklch(0.7 0 0); }
+    @theme inline {
+      --color-surface: var(--surface); --color-text: var(--text);
+      --color-muted: var(--muted); --color-primary: var(--primary);
+    }
+    <div class="bg-surface text-text"><p class="text-muted">...</p><button class="bg-primary">...</button></div>
+Bonus: multiple brands/themes = different variable sets ([data-theme="brand-b"]).
+
+
+------------------------------------------------------------------------------
+Q51. [Intermediate] How do you support multiple themes or white-label brands in Tailwind?
+ANSWER:
+Same token idea, one variable set per theme selector; switch the attribute on <html> (or per section). Optionally add custom variants for theme-specific tweaks.
+EXAMPLE:
+    [data-theme="ocean"] { --primary: oklch(0.6 0.15 230); }
+    [data-theme="forest"] { --primary: oklch(0.55 0.15 150); }
+    @custom-variant ocean (&:where([data-theme=ocean] *));
+    <button class="bg-primary ocean:rounded-full">Buy</button>
+Use color-scheme utilities (scheme-light, scheme-dark in v4) so native scrollbars/inputs match.
+
+
+==============================================================================
+SECTION 7: REUSABILITY, @APPLY AND COMPONENT PATTERNS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q52. [Intermediate] What is @apply? When should you use it and when not?
+ANSWER:
+@apply copies Tailwind utilities into a custom CSS rule.
+EXAMPLE:
+    @layer components {
+      .btn-primary { @apply rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700; }
+    }
+Use it for: styles you cannot reach with classes (third-party HTML, markdown output, a CMS widget), very small global primitives, or legacy templates without components.
+Avoid overusing it: it brings back naming, global CSS, larger CSS, and loses the main benefits. The Tailwind team recommends extracting COMPONENTS (React/Vue) or loops instead.
+v4 notes: @apply works with variants and custom @utility classes; in CSS Modules or Vue/Svelte <style> blocks you must add @reference "../app/globals.css"; first (otherwise "Cannot apply unknown utility class").
+
+
+------------------------------------------------------------------------------
+Q53. [Intermediate] How do you avoid repeating long class lists? (reusability strategies)
+ANSWER:
+In order of preference:
+1. Extract a component: <Button variant="primary">; the classes live in ONE place.
+2. Loops/map in JSX for repeated items (the classes appear once in code).
+3. Variant helpers: cva / tailwind-variants to manage variants and sizes.
+4. Multi-cursor editing for small duplications in one file.
+5. @apply or @utility for non-component contexts.
+Not recommended: creating a giant global CSS file of @apply classes (rebuilding Bootstrap).
+
+
+------------------------------------------------------------------------------
+Q54. [Intermediate] What are clsx, tailwind-merge and the cn() helper? Why do you need tailwind-merge?
+ANSWER:
+- clsx (or classnames): join class names conditionally: clsx("p-4", isActive && "bg-blue-600", { "opacity-50": disabled }).
+- tailwind-merge (twMerge): resolves CONFLICTING Tailwind classes so the last one wins. Without it, "p-2 p-4" keeps both, and which one wins depends on CSS order in the generated file, NOT order in the class attribute. twMerge("p-2 p-4") -> "p-4"; twMerge("px-2 py-1 p-3") -> "p-3".
+- cn(): the common helper (popularised by shadcn/ui) combining both, used to let parent components override component defaults through a className prop.
+EXAMPLE:
+    // lib/utils.ts
+    import { clsx, type ClassValue } from "clsx";
+    import { twMerge } from "tailwind-merge";
+    export function cn(...inputs: ClassValue[]) { return twMerge(clsx(inputs)); }
+
+    function Button({ className, ...props }) {
+      return <button className={cn("rounded-md bg-blue-600 px-4 py-2 text-white", className)} {...props} />;
+    }
+    <Button className="bg-red-600 px-8" />     // red and px-8 win, cleanly
+Note: tailwind-merge must know custom theme values (configure extendTailwindMerge for custom classes) and adds a little JS; on servers it is fine.
+
+
+------------------------------------------------------------------------------
+Q55. [Advanced] What is cva (class-variance-authority)? How do you build a Button with variants?
+ANSWER:
+cva defines base classes plus typed variants, sizes and default/compound variants in one object. It gives clean props and TypeScript types (VariantProps). tailwind-variants (tv) is an alternative with slots and built-in merging.
+EXAMPLE:
+    import { cva, type VariantProps } from "class-variance-authority";
+    import { cn } from "@/lib/utils";
+
+    const buttonVariants = cva(
+      "inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50",
+      {
+        variants: {
+          variant: {
+            primary: "bg-blue-600 text-white hover:bg-blue-700",
+            outline: "border border-gray-300 bg-transparent hover:bg-gray-100",
+            ghost: "hover:bg-gray-100",
+            destructive: "bg-red-600 text-white hover:bg-red-700",
+          },
+          size: { sm: "h-8 px-3 text-sm", md: "h-10 px-4", lg: "h-12 px-6 text-lg", icon: "size-10" },
+        },
+        compoundVariants: [{ variant: "outline", size: "lg", class: "border-2" }],
+        defaultVariants: { variant: "primary", size: "md" },
+      }
+    );
+
+    type Props = React.ButtonHTMLAttributes<HTMLButtonElement> & VariantProps<typeof buttonVariants>;
+    export function Button({ className, variant, size, ...props }: Props) {
+      return <button className={cn(buttonVariants({ variant, size }), className)} {...props} />;
+    }
+    <Button variant="outline" size="lg">Cancel</Button>
+
+
+------------------------------------------------------------------------------
+Q56. [Intermediate] What is shadcn/ui and how does it relate to Tailwind?
+ANSWER:
+shadcn/ui is NOT an npm component library: it is a CLI that COPIES component source code into your project (components/ui/button.tsx), built with Tailwind + Radix UI (accessible headless primitives) + cva + cn(). You own and edit the code. Theming is done through CSS variables (--primary, --background...) mapped with @theme inline, and dark mode with a .dark class.
+Related: Headless UI (by the Tailwind team), Radix UI, React Aria (behaviour + accessibility, you add Tailwind styles); daisyUI and Flowbite (component class libraries on top of Tailwind); Tailwind Plus/UI (paid official templates/components).
+
+
+------------------------------------------------------------------------------
+Q57. [Intermediate] How do you organise class names in a readable way? What does prettier-plugin-tailwindcss do?
+ANSWER:
+- prettier-plugin-tailwindcss automatically SORTS classes in the recommended order (layout -> box model -> typography -> visuals -> variants), so everyone writes them consistently and diffs are small. Configure tailwindStylesheet (v4) or tailwindConfig (v3) and tailwindFunctions: ["cn", "cva", "clsx"] to sort inside helpers.
+- Tailwind CSS IntelliSense (VS Code): autocomplete, hover previews of generated CSS, linting conflicts (e.g. "p-2 and p-4 apply the same property"). Add classRegex settings for cn()/cva().
+- Break very long lists across lines or group them with cn("base...", "states...", "responsive...").
+- ESLint plugins (eslint-plugin-tailwindcss / better-tailwindcss) can flag invalid or conflicting classes.
+
+
+------------------------------------------------------------------------------
+Q58. [Basic] How do you add custom CSS or base styles alongside Tailwind?
+ANSWER:
+Put it in the right layer so the cascade stays predictable:
+EXAMPLE:
+    @import "tailwindcss";
+    @layer base {
+      h1 { @apply text-3xl font-bold; }
+      a { color: var(--color-blue-600); }
+      html { scroll-behavior: smooth; }
+    }
+    @layer components {
+      .card { background: var(--color-white); border-radius: var(--radius-xl); padding: --spacing(6); }
+    }
+Because layers are ordered theme < base < components < utilities, a utility class on the element always beats your component class (<div class="card p-2"> -> p-2 wins). Unlayered CSS beats all layers, so be careful with plain CSS written outside a layer.
+
+
+------------------------------------------------------------------------------
+Q59. [Intermediate] What is Preflight?
+ANSWER:
+Preflight is Tailwind's base reset (built on modern-normalize), injected in the base layer. It: removes default margins (h1, p, etc.), makes headings unstyled (same size as text), removes list bullets (ul, ol list-style: none), sets box-sizing: border-box everywhere, makes img/video/svg display: block with max-width: 100%, resets borders to 0 solid (so "border" only needs a width), makes buttons/inputs inherit fonts, and (v4) gives buttons cursor: default.
+Consequences: headings look plain and lists have no bullets until you style them (use prose for rich text, list-disc for lists). Safari note: list-style: none removes list semantics in VoiceOver; add role="list" if needed.
+Disable/replace: in v4 import the layers separately and leave out preflight:
+    @layer theme, base, components, utilities;
+    @import "tailwindcss/theme.css" layer(theme);
+    @import "tailwindcss/utilities.css" layer(utilities);
+
+
+==============================================================================
+SECTION 8: ANIMATIONS, TRANSITIONS AND EFFECTS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q60. [Basic] How do transitions work in Tailwind?
+ANSWER:
+- transition (common properties: colours, opacity, shadow, transform), transition-colors, transition-opacity, transition-transform, transition-all, transition-none.
+- duration-150/300/500, ease-linear/in/out/in-out, delay-100.
+- Combine with state variants.
+EXAMPLE:
+    <button class="transition-colors duration-200 ease-out hover:bg-blue-700">...</button>
+    <div class="transition hover:-translate-y-1 hover:shadow-lg">Card lift</div>
+    <img class="transition duration-300 group-hover:scale-110">
+
+
+------------------------------------------------------------------------------
+Q61. [Basic] What built-in animations exist and how do you add custom keyframes?
+ANSWER:
+Built-in: animate-spin (loaders), animate-ping (notification badge), animate-pulse (skeletons), animate-bounce, animate-none.
+Custom (v4): define --animate-* and the @keyframes inside @theme.
+EXAMPLE:
+    @theme {
+      --animate-fade-in: fade-in 0.3s ease-out;
+      @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    }
+    <div class="animate-fade-in motion-reduce:animate-none">...</div>
+v3: theme.extend.keyframes and theme.extend.animation in tailwind.config.js.
+Arbitrary: animate-[wiggle_1s_ease-in-out_infinite].
+
+
+------------------------------------------------------------------------------
+Q62. [Intermediate] How do you animate elements entering (e.g. dialog/popover open) in Tailwind v4?
+ANSWER:
+Use the starting: variant (CSS @starting-style) plus transition-discrete for display changes, or the open: variant for details/dialog/popover.
+EXAMPLE:
+    <div popover id="menu" class="opacity-100 transition-all transition-discrete starting:open:opacity-0 starting:open:scale-95">...</div>
+    <dialog class="opacity-0 open:opacity-100 transition-discrete duration-300 backdrop:bg-black/50">...</dialog>
+Libraries: tw-animate-css (used by shadcn) gives animate-in / fade-in / slide-in-from-top utilities; Framer Motion (Motion) for complex animations.
+
+
+------------------------------------------------------------------------------
+Q63. [Intermediate] How do transforms, gradients, filters and other visual effects work?
+ANSWER:
+- Transforms: scale-105, -rotate-6, translate-x-4, skew-y-3, origin-top-left; v4 3D: rotate-x-12, perspective-distant, transform-3d, backface-hidden.
+- Gradients: v4 bg-linear-to-r (alias of v3 bg-gradient-to-r), bg-linear-45, bg-radial, bg-conic, with from-sky-500 via-indigo-500 to-pink-500 and stops from-10%.
+- Gradient text: bg-linear-to-r from-pink-500 to-violet-500 bg-clip-text text-transparent.
+- Filters: blur-md, brightness-110, grayscale, backdrop-blur-sm (glass effect), drop-shadow-lg.
+- Others: opacity-75, mix-blend-multiply, mask-* (v4.1), text-shadow-* (v4.1), aspect-video, object-cover, ring and shadow colours.
+EXAMPLE:
+    <h1 class="bg-linear-to-r from-indigo-500 to-pink-500 bg-clip-text text-5xl font-extrabold text-transparent">Hello</h1>
+    <div class="rounded-2xl border border-white/20 bg-white/10 p-6 backdrop-blur-md">Glass card</div>
+
+
+==============================================================================
+SECTION 9: PERFORMANCE, PRODUCTION AND TOOLING
+==============================================================================
+
+------------------------------------------------------------------------------
+Q64. [Intermediate] How does Tailwind keep production CSS small? How big is it usually?
+ANSWER:
+It generates CSS only for classes found in your source, then minifies (Lightning CSS in v4). Classes are shared, so a whole app often ships well under 10-30 KB compressed, and the size grows slowly (a new page reuses existing classes). In v2 this was done by PurgeCSS; since v3 the JIT engine never generates unused CSS in the first place.
+Large HTML due to class names compresses very well with gzip/brotli (repeated strings).
+Pitfalls that increase size: huge safelists, scanning folders with lots of unrelated text, many arbitrary one-off values.
+
+
+------------------------------------------------------------------------------
+Q65. [Intermediate] Classes work in development but disappear in production. Why?
+ANSWER:
+Common causes:
+1. Dynamically built class names (bg-${color}-500) - not detected.
+2. The file is not scanned: missing content path (v3), or a component in node_modules/monorepo package not added with @source (v4), or a file ignored by .gitignore.
+3. Classes coming from a database/CMS - need safelisting.
+4. Typos/invalid classes (IntelliSense shows no preview).
+5. CSS order/conflicts that differ between dev and prod (e.g. Next.js CSS chunk order, conflicting classes without tailwind-merge).
+6. CSS file not imported in the root layout.
+Debug: search the generated CSS, check IntelliSense hover, check the scanner paths.
+
+
+------------------------------------------------------------------------------
+Q66. [Intermediate] Is Tailwind good for performance (Core Web Vitals) and React Server Components?
+ANSWER:
+Yes:
+- Zero runtime JS: styles are static CSS, so no style serialisation on render (unlike styled-components/Emotion), which helps INP and TTFB.
+- Works in Server Components (no "use client" needed for styling).
+- One small cacheable CSS file; Next.js loads it in <head> so no FOUC.
+- Tailwind cannot fix: large images, fonts, heavy JS; still use next/image, next/font, etc.
+Watch out: very large HTML (thousands of repeated nodes with long class lists) - extract components and virtualise lists.
+
+
+------------------------------------------------------------------------------
+Q67. [Intermediate] How do you use Tailwind with CSS Modules, Sass or other CSS in Next.js?
+ANSWER:
+- Tailwind + CSS Modules: possible; in v4 add @reference "../../app/globals.css"; at the top of the module so @apply and theme variables work (no duplicated CSS). Usually you do not need modules if you use Tailwind.
+- Sass/Less/Stylus: NOT supported with v4 (Tailwind itself acts as the preprocessor: variables, nesting, imports). v3 could be combined but was discouraged.
+- Plain CSS: add to globals.css inside @layer base/components.
+- Third-party component CSS: import normally; override with utilities, layers or the library's className props.
+
+
+------------------------------------------------------------------------------
+Q68. [Intermediate] How do you use Tailwind in a monorepo or shared design system?
+ANSWER:
+- Create a shared package (e.g. @acme/ui) with components and a shared theme CSS file (theme.css containing @theme tokens).
+- Each app: @import "tailwindcss"; @import "@acme/ui/theme.css"; and @source "../../packages/ui/src"; so the app scans the package's classes.
+- v3: shared preset (presets: [require("@acme/tailwind-preset")]) and content paths including the package.
+- Use consistent tooling (same Tailwind version, Prettier plugin, tailwind-merge config).
+
+
+------------------------------------------------------------------------------
+Q69. [Advanced] What browser support does Tailwind v4 have and what if you must support old browsers?
+ANSWER:
+v4 targets Safari 16.4+, Chrome 111+, Firefox 128+ because it relies on cascade layers, registered custom properties (@property) and color-mix(). For older browsers (e.g. old corporate/IE-like environments or old iOS devices), stay on v3.4, which works in much older browsers.
+Tailwind adds vendor prefixes and transpiles modern syntax (nesting, media range syntax) automatically through Lightning CSS.
+
+
+==============================================================================
+SECTION 10: TAILWIND WITH NEXT.JS AND REACT
+==============================================================================
+
+------------------------------------------------------------------------------
+Q70. [Intermediate] How do you set up global styles, layouts and fonts in Next.js App Router with Tailwind?
+ANSWER:
+EXAMPLE:
+    // app/layout.tsx
+    import "./globals.css";
+    import { Geist } from "next/font/google";
+    const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
+    export default function RootLayout({ children }: { children: React.ReactNode }) {
+      return (
+        <html lang="en" className={geist.variable} suppressHydrationWarning>
+          <body className="min-h-dvh bg-background font-sans text-foreground antialiased">{children}</body>
+        </html>
+      );
+    }
+    /* app/globals.css */
+    @import "tailwindcss";
+    :root { --background: #fff; --foreground: #171717; }
+    @media (prefers-color-scheme: dark) { :root { --background: #0a0a0a; --foreground: #ededed; } }
+    @theme inline { --color-background: var(--background); --color-foreground: var(--foreground); --font-sans: var(--font-geist-sans); }
+
+
+------------------------------------------------------------------------------
+Q71. [Intermediate] How do you handle conditional and dynamic styling in React components with Tailwind?
+ANSWER:
+1. Conditional classes with cn()/clsx: cn("px-4", isActive ? "bg-blue-600 text-white" : "bg-gray-100").
+2. Variants with cva.
+3. State via data attributes (CSS-only, works in Server Components): <div data-active={isActive} className="data-[active=true]:bg-blue-600">.
+4. Runtime values via CSS variables: style={{ "--w": `${pct}%` }} className="w-(--w)".
+5. Never build partial class names from variables.
+EXAMPLE:
+    const statusClasses = { success: "bg-green-100 text-green-800", error: "bg-red-100 text-red-800", pending: "bg-yellow-100 text-yellow-800" } as const;
+    export const Badge = ({ status }: { status: keyof typeof statusClasses }) =>
+      <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", statusClasses[status])}>{status}</span>;
+
+
+------------------------------------------------------------------------------
+Q72. [Intermediate] How do you style content from a CMS/Markdown (MDX) in Next.js?
+ANSWER:
+Use @tailwindcss/typography: wrap the rendered HTML in prose and customise with element modifiers (prose-headings:, prose-a:, prose-img:, prose-code:). For MDX you can also map components (h2 -> styled component). Sanitize untrusted HTML before dangerouslySetInnerHTML.
+EXAMPLE:
+    <article className="prose prose-zinc max-w-none dark:prose-invert prose-headings:scroll-mt-20 prose-a:text-blue-600 prose-img:rounded-xl">
+      <MDXContent />
+    </article>
+
+
+------------------------------------------------------------------------------
+Q73. [Advanced] Why might Tailwind classes conflict or appear in the wrong order in Next.js, and how do you fix it?
+ANSWER:
+Classes in the class attribute do NOT have an order: the winner is decided by which rule comes later in the generated CSS (Tailwind sorts utilities by a fixed internal order) and by specificity. So "p-4 p-2" -> result depends on the stylesheet, not on your writing order.
+Also, in Next.js, global CSS from different imports (component libraries, CSS Modules) can load in different orders between dev and prod.
+Fixes: tailwind-merge for overridable components, avoid conflicting classes, put other CSS into @layer base/components, keep one global CSS entry, use the important modifier (!) only as a last resort.
+
+
+==============================================================================
+SECTION 11: ACCESSIBILITY WITH TAILWIND
+==============================================================================
+
+------------------------------------------------------------------------------
+Q74. [Intermediate] How do you build accessible UIs with Tailwind?
+ANSWER:
+Tailwind only styles; accessibility comes from HTML and behaviour. Practices:
+- Semantic elements (button, a, nav, main, label) - Tailwind does not change semantics.
+- Visible focus: focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 (never remove outlines without a replacement; outline-hidden in v4 keeps an outline in forced-colors mode).
+- sr-only text for icon buttons; not-sr-only for skip links.
+- Colour contrast: pick shades with enough contrast (e.g. text-gray-500 on white may fail small text; prefer gray-600/700).
+- motion-reduce: for animations; contrast-more:, forced-colors: variants.
+- Touch targets: min size-11 (44px) / at least 24px.
+- Style ARIA states with aria-*: and data-*: variants (keeps state and style in sync).
+- Use headless libraries (Radix, Headless UI, React Aria) for complex widgets (dialogs, menus, comboboxes).
+- Lint with eslint-plugin-jsx-a11y and test with axe.
+EXAMPLE:
+    <button class="inline-flex size-11 items-center justify-center rounded-md hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-blue-600" aria-label="Open menu">
+      <svg aria-hidden="true" class="size-6">...</svg>
+    </button>
+
+
+==============================================================================
+SECTION 12: SCENARIO AND CODING QUESTIONS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q75. [Intermediate] Build a responsive product card with Tailwind.
+ANSWER:
+EXAMPLE:
+    <article class="group overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:shadow-lg dark:border-gray-800 dark:bg-gray-900">
+      <div class="aspect-square overflow-hidden bg-gray-100">
+        <img src="/shoe.jpg" alt="Running shoe" class="size-full object-cover transition duration-300 group-hover:scale-105" />
+      </div>
+      <div class="flex flex-col gap-2 p-4">
+        <h3 class="line-clamp-1 font-semibold text-gray-900 dark:text-white">Running Shoe X</h3>
+        <p class="line-clamp-2 text-sm text-gray-600 dark:text-gray-400">Lightweight shoe for daily runs.</p>
+        <div class="mt-auto flex items-center justify-between pt-2">
+          <span class="text-lg font-bold">$59</span>
+          <button class="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">Add to cart</button>
+        </div>
+      </div>
+    </article>
+    Grid of cards: <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">...</div>
+
+
+------------------------------------------------------------------------------
+Q76. [Intermediate] Build a dashboard layout: fixed sidebar on desktop, drawer on mobile, scrollable content.
+ANSWER:
+EXAMPLE:
+    <div class="flex h-dvh">
+      <aside class="fixed inset-y-0 left-0 z-40 w-64 -translate-x-full border-r bg-white transition-transform
+                    data-[open=true]:translate-x-0 lg:static lg:translate-x-0" data-open={open}>
+        <nav class="flex flex-col gap-1 p-4">...</nav>
+      </aside>
+      <div class="flex min-w-0 flex-1 flex-col">
+        <header class="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-white/80 px-4 backdrop-blur">
+          <button class="lg:hidden" aria-label="Open sidebar" onClick={() => setOpen(true)}>Menu</button>
+        </header>
+        <main class="flex-1 overflow-y-auto p-6">
+          <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-4">...</div>
+        </main>
+      </div>
+    </div>
+
+
+------------------------------------------------------------------------------
+Q77. [Intermediate] Build an accessible form with Tailwind (labels, errors, focus states).
+ANSWER:
+EXAMPLE:
+    <form class="mx-auto max-w-md space-y-5">
+      <div>
+        <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
+        <input id="email" name="email" type="email" required aria-describedby="email-error"
+          class="peer mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-base shadow-xs
+                 placeholder:text-gray-400 focus:border-blue-500 focus:outline-2 focus:outline-blue-500/30
+                 user-invalid:border-red-500" placeholder="you@example.com" />
+        <p id="email-error" class="mt-1 hidden text-sm text-red-600 peer-user-invalid:block">Please enter a valid email.</p>
+      </div>
+      <label class="flex items-center gap-2 text-sm">
+        <input type="checkbox" class="size-4 rounded accent-blue-600" /> Remember me
+      </label>
+      <button type="submit" class="w-full rounded-lg bg-blue-600 py-2.5 font-semibold text-white hover:bg-blue-700 disabled:opacity-50">Sign in</button>
+    </form>
+Note: text-base (16px) on inputs prevents iOS Safari from zooming in on focus.
+
+
+------------------------------------------------------------------------------
+Q78. [Intermediate] Build a modal and a dropdown with Tailwind.
+ANSWER:
+EXAMPLE:
+    <!-- native dialog: top layer, Esc to close, focus trap -->
+    <dialog id="confirm" class="m-auto w-full max-w-md rounded-2xl p-6 shadow-xl backdrop:bg-black/50 backdrop:backdrop-blur-sm">
+      <h2 class="text-lg font-semibold">Delete item?</h2>
+      <p class="mt-2 text-sm text-gray-600">This cannot be undone.</p>
+      <form method="dialog" class="mt-6 flex justify-end gap-3">
+        <button class="rounded-lg border px-4 py-2">Cancel</button>
+        <button value="ok" class="rounded-lg bg-red-600 px-4 py-2 text-white">Delete</button>
+      </form>
+    </dialog>
+
+    <!-- dropdown with details (no JS) -->
+    <details class="relative">
+      <summary class="cursor-pointer list-none rounded-lg border px-3 py-2">Options</summary>
+      <ul class="absolute right-0 z-10 mt-2 w-48 rounded-lg border bg-white p-1 shadow-lg">
+        <li><a class="block rounded px-3 py-2 hover:bg-gray-100" href="/profile">Profile</a></li>
+      </ul>
+    </details>
+For production-grade menus use Radix/Headless UI with data-[state=open]: styles.
+
+
+------------------------------------------------------------------------------
+Q79. [Basic] Build a skeleton loader, a spinner and a notification badge.
+ANSWER:
+EXAMPLE:
+    <!-- skeleton -->
+    <div class="animate-pulse space-y-3 motion-reduce:animate-none">
+      <div class="h-40 rounded-xl bg-gray-200"></div>
+      <div class="h-4 w-3/4 rounded bg-gray-200"></div>
+      <div class="h-4 w-1/2 rounded bg-gray-200"></div>
+    </div>
+    <!-- spinner -->
+    <div class="size-6 animate-spin rounded-full border-2 border-gray-300 border-t-blue-600" role="status"><span class="sr-only">Loading</span></div>
+    <!-- badge with ping -->
+    <span class="relative flex size-3"><span class="absolute inline-flex size-full animate-ping rounded-full bg-red-400 opacity-75"></span><span class="relative inline-flex size-3 rounded-full bg-red-500"></span></span>
+
+
+------------------------------------------------------------------------------
+Q80. [Intermediate] Make a sticky header that becomes blurred, and a horizontal scroll-snap carousel.
+ANSWER:
+EXAMPLE:
+    <header class="sticky top-0 z-50 border-b border-black/5 bg-white/70 backdrop-blur supports-[backdrop-filter]:bg-white/50">...</header>
+
+    <div class="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4 [scrollbar-width:none]">
+      <div class="w-4/5 shrink-0 snap-center sm:w-1/3">Slide 1</div>
+      <div class="w-4/5 shrink-0 snap-center sm:w-1/3">Slide 2</div>
+    </div>
+    Anchor offset for sticky header: <h2 id="faq" class="scroll-mt-20">
+
+
+------------------------------------------------------------------------------
+Q81. [Intermediate] Convert this CSS to Tailwind classes (common live exercise).
+ANSWER:
+    .card {
+      display: flex; flex-direction: column; gap: 1rem;
+      padding: 1.5rem; border-radius: 0.75rem; background: white;
+      box-shadow: 0 1px 3px rgb(0 0 0 / .1);
+      max-width: 28rem; margin: 0 auto;
+    }
+    .card:hover { box-shadow: 0 10px 15px rgb(0 0 0 / .1); }
+    @media (min-width: 768px) { .card { flex-direction: row; padding: 2rem; } }
+EXAMPLE (answer):
+    <div class="mx-auto flex max-w-md flex-col gap-4 rounded-xl bg-white p-6 shadow-sm hover:shadow-lg md:flex-row md:p-8">
+Explain mapping: 1rem gap = gap-4, 1.5rem = p-6, 0.75rem radius = rounded-xl, 28rem = max-w-md.
+
+
+==============================================================================
+SECTION 13: TRICKY AND RAPID-FIRE QUESTIONS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q82. [Basic] Does "sm:" target small screens/phones?
+ANSWER:
+No. sm: means 640px AND WIDER (min-width). Phones are styled with unprefixed classes. To target only small screens use max-sm:.
+
+
+------------------------------------------------------------------------------
+Q83. [Basic] If an element has class="p-2 p-4" or "text-red-500 text-blue-500", which wins?
+ANSWER:
+Not the last one in the attribute! The one defined later in the generated CSS wins (Tailwind's internal order), which you should not rely on. Never put conflicting classes together; use tailwind-merge when merging classes from props.
+
+
+------------------------------------------------------------------------------
+Q84. [Basic] What is the difference between space-x-4 and gap-4?
+ANSWER:
+- gap-4: only for flex/grid containers; native CSS gap; works with wrapping and does not touch children.
+- space-x-4 / space-y-4: adds margin to children (between siblings) via a selector; works in normal block flow too, but breaks with wrapping, hidden children or reversed order. v4 changed its selector to :not(:last-child) with margin-bottom/right for performance.
+Prefer gap for flex/grid layouts; use space-y for simple vertical stacks of blocks.
+
+
+------------------------------------------------------------------------------
+Q85. [Basic] What is the difference between w-screen and w-full, h-screen and h-dvh?
+ANSWER:
+w-full = 100% of the parent; w-screen = 100vw (can cause horizontal scroll because it ignores the vertical scrollbar width). h-screen = 100vh (on mobile includes the area under the browser toolbar, so content is cut); h-dvh = dynamic viewport height that adjusts as mobile toolbars show/hide; h-svh = smallest; min-h-dvh is a good default for full-height pages.
+
+
+------------------------------------------------------------------------------
+Q86. [Basic] What is the difference between ring, border, outline and shadow?
+ANSWER:
+border takes layout space (changes size unless box-sizing accounts for it); ring is a box-shadow so it adds no layout space and follows border radius; outline is real CSS outline (no space, best for focus and visible in Windows forced-colors); shadow is a decorative drop shadow. For focus rings in v4 prefer focus-visible:outline-* (ring is not visible in forced-colors mode).
+
+
+------------------------------------------------------------------------------
+Q87. [Basic] What are negative values and fractions? (-mt-4, -translate-x-1/2, w-1/3)
+ANSWER:
+Prefix a dash for negative values: -mt-4 (margin-top: -1rem), -translate-x-1/2, -rotate-45, -z-10, -inset-1. Fractions produce percentages: w-1/3 (33.333%), translate-x-1/2, inset-1/2, basis-1/4.
+
+
+------------------------------------------------------------------------------
+Q88. [Basic] How do you truncate text (single and multi-line)?
+ANSWER:
+truncate = overflow-hidden + text-ellipsis + whitespace-nowrap (needs a width; inside flex add min-w-0 on the item). Multi-line: line-clamp-2 / line-clamp-3 (line-clamp-none to reset).
+EXAMPLE:
+    <div class="flex"><p class="min-w-0 truncate">very long title...</p></div>
+
+
+------------------------------------------------------------------------------
+Q89. [Basic] Tailwind vs Bootstrap vs CSS Modules vs styled-components - when would you choose Tailwind?
+ANSWER:
+- Tailwind: custom designs, component-based apps (React/Next.js), design systems with tokens, RSC compatibility, small CSS, fast iteration.
+- Bootstrap: quick admin panels/prototypes where a standard look is fine and the team prefers ready components.
+- CSS Modules: teams who prefer writing plain CSS with scoping and zero runtime.
+- styled-components/Emotion: highly dynamic props-based styles in client-heavy apps; avoid in Server Components (runtime cost).
+Good answer: "We chose Tailwind for consistency through tokens, no dead CSS, Server Component support, and with cva + tailwind-merge + shadcn/ui our component code stays clean."
+
+
+------------------------------------------------------------------------------
+Q90. [Basic] Does Tailwind work without a build step? What is the Play CDN?
+ANSWER:
+The Play CDN (v4: @tailwindcss/browser script; v3: cdn.tailwindcss.com) generates styles in the browser at runtime. It is for prototypes, demos and learning only, NOT production (large JS, runtime cost, FOUC). Production apps use the build step (PostCSS/Vite/CLI).
+EXAMPLE:
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+
+------------------------------------------------------------------------------
+Q91. [Intermediate] How do you write CSS for things Tailwind has no utility for?
+ANSWER:
+In order: arbitrary property ([mask-type:alpha]), arbitrary variant ([&::-webkit-scrollbar]:hidden), a custom @utility, @layer components/base CSS, or a plain CSS rule using theme variables (var(--color-blue-500), --spacing(4)). Tailwind does not stop you from writing normal CSS.
+
+
+------------------------------------------------------------------------------
+Q92. [Intermediate] What are common mistakes developers make with Tailwind?
+ANSWER:
+1. Building dynamic class names (bg-${x}-500).
+2. Thinking sm: means mobile.
+3. Putting conflicting classes together and expecting the last to win.
+4. Overusing @apply (rebuilding a CSS framework), or overusing arbitrary values instead of theme tokens.
+5. Removing focus outlines (outline-none) without a focus-visible replacement.
+6. Forgetting min-w-0 on flex children (overflow), using w-screen (horizontal scroll), h-screen on mobile.
+7. Not configuring sources for monorepo/library packages (missing classes in prod).
+8. Using low-contrast greys for text.
+9. Huge copy-pasted class strings instead of extracting components.
+10. Mixing v3 docs/classes with a v4 project (renamed utilities, config differences).
+
+
+==============================================================================
+APPENDIX 1: QUICK REVISION: v3 vs v4 AND "DIFFERENCE BETWEEN" CHEAT SHEET
+==============================================================================
+
+- Setup ................. v3 @tailwind base/components/utilities | v4 @import "tailwindcss"
+- Config ................ v3 tailwind.config.js | v4 @theme in CSS (JS config via @config)
+- Content scanning ...... v3 content: [...] | v4 automatic + @source
+- PostCSS plugin ........ v3 tailwindcss + autoprefixer | v4 @tailwindcss/postcss (prefixing built in)
+- Dark mode by class .... v3 darkMode: "class" | v4 @custom-variant dark (&:where(.dark, .dark *))
+- Custom utility ........ v3 @layer utilities / plugin | v4 @utility
+- Important ............. v3 !bg-red-500 | v4 bg-red-500!
+- Prefix ................ v3 tw-flex | v4 tw:flex
+- CSS variable value .... v3 bg-[--x] | v4 bg-(--x)
+- Theme access .......... v3 theme('colors.blue.500') | v4 var(--color-blue-500)
+- Container queries ..... v3 plugin | v4 built in (@container, @md:)
+- Gradients ............. v3 bg-gradient-to-r | v4 bg-linear-to-r (+ bg-radial, bg-conic)
+- Opacity ............... v3 bg-opacity-50 (old) | v4 bg-black/50 only
+- Shadow/radius/blur .... v3 shadow-sm, rounded-sm, blur-sm -> v4 shadow-xs, rounded-xs, blur-xs
+- Outline none .......... v3 outline-none -> v4 outline-hidden
+- Ring default .......... v3 3px blue | v4 1px currentColor (ring-3 for old)
+- Border default colour . v3 gray-200 | v4 currentColor
+- hover on touch ........ v3 always | v4 only on devices with hover
+- Variant order ......... v3 right-to-left | v4 left-to-right
+- Browser support ....... v3 older browsers | v4 Safari 16.4+, Chrome 111+, Firefox 128+
+
+- gap vs space-x ........ flex/grid gap vs margins on children
+- w-full vs w-screen .... 100% parent vs 100vw
+- h-screen vs h-dvh ..... 100vh vs dynamic viewport (mobile-safe)
+- hidden vs invisible vs sr-only ... display none / visibility hidden / visually hidden but readable
+- group vs peer ......... parent state -> child vs previous sibling state -> later sibling
+- has-* vs group-* ...... element based on descendants vs child based on parent state
+- @apply vs component ... CSS reuse (use sparingly) vs JSX reuse (preferred)
+- clsx vs tailwind-merge  conditional joining vs conflict resolution
+- cva vs tailwind-variants  variants API (use with twMerge) vs variants + slots + built-in merge
+- @theme vs :root ....... creates utilities + vars vs only vars
+- @theme vs @theme inline  var reference vs inline value (for vars referencing vars)
+- breakpoint vs container query ... viewport width vs parent width
+- arbitrary value vs theme token ... one-off vs reusable design decision
+- ring vs outline ....... box-shadow (not in forced colors) vs real outline
+- Play CDN vs build ..... prototype only vs production
+
+
+==============================================================================
+APPENDIX 2: LAST-DAY REVISION CHECKLIST
+==============================================================================
+
+1. Explain utility-first, pros/cons, how JIT scanning works, and why it is better than inline styles.
+2. Spacing scale (0.25rem unit), sizing, colours with opacity modifiers, typography, borders/rings/shadows.
+3. Responsive: mobile-first breakpoints, max-*, ranges, container queries (@container, @md:).
+4. Variants: hover/focus-visible/disabled, group/peer (named), has-*, not-*, data-*/aria-*, before/after, dark, motion-reduce.
+5. Arbitrary values/properties/variants, CSS variable syntax bg-(--x), dynamic class name problem + fixes, safelisting.
+6. v4 configuration: @import, @theme (namespaces, inline), @source, @utility, @custom-variant, @reference, @plugin; migration from v3 and renamed classes.
+7. Dark mode: media vs class/data toggle, semantic tokens, no-flash in Next.js (inline script/next-themes, suppressHydrationWarning).
+8. Reusability: components first, cva, clsx + tailwind-merge = cn(), shadcn/ui, Prettier class sorting, when to use @apply.
+9. Next.js: setup with @tailwindcss/postcss, globals.css in root layout, next/font variables, Server Components, typography plugin for MDX.
+10. Performance: tiny CSS, zero runtime, production missing-class debugging, monorepo sources.
+11. Accessibility: semantic HTML, focus-visible outlines, sr-only, contrast, motion-reduce, touch targets.
+12. Be ready to WRITE LIVE: card, navbar with hamburger, dashboard layout, form with errors, modal, toggle switch (peer), button with cva, convert CSS to Tailwind.
+
+==============================================================================
+ END OF TailwindCSS_2027  -  Good luck with your interviews!
+==============================================================================
