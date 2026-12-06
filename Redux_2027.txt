@@ -1,0 +1,1457 @@
+==============================================================================
+ Redux_2027  -  REDUX INTERVIEW QUESTIONS AND ANSWERS (BASIC TO ADVANCED)
+ For: Frontend / Next.js developers with 4+ years of experience
+ Total questions: 79
+==============================================================================
+
+HOW TO USE THIS FILE
+  - Each item is: the QUESTION (with level tag), then the ANSWER, then an EXAMPLE,
+    then an optional TIP. Read the question, answer it aloud, then check the answer.
+  - Level tags: [Basic] must know, [Intermediate] asked in most 3-6 year rounds,
+    [Advanced] asked for senior/mid-senior roles and deep-dive follow-ups.
+  - Search by keyword (Ctrl+F), e.g. "createSlice", "thunk", "RTK Query", "selector".
+  - Tip for answering in interviews: Definition -> Why it matters -> Small example
+    -> Pitfall / real project experience.
+
+TABLE OF CONTENTS
+  Section  1: REDUX FUNDAMENTALS  (Q1 - Q13)
+  Section  2: REDUX TOOLKIT (RTK)  (Q14 - Q22)
+  Section  3: REACT-REDUX: CONNECTING REDUX TO REACT  (Q23 - Q28)
+  Section  4: SELECTORS AND MEMOIZATION  (Q29 - Q32)
+  Section  5: ASYNC LOGIC, THUNKS AND MIDDLEWARE  (Q33 - Q41)
+  Section  6: NORMALIZATION AND ENTITY ADAPTER  (Q42 - Q43)
+  Section  7: RTK QUERY (DATA FETCHING AND CACHING)  (Q44 - Q52)
+  Section  8: REDUX WITH NEXT.JS  (Q53 - Q56)
+  Section  9: PERSISTENCE, PERFORMANCE, CODE SPLITTING AND TESTING  (Q57 - Q62)
+  Section 10: REDUX VS ALTERNATIVES  (Q63 - Q65)
+  Section 11: SCENARIO AND CODING QUESTIONS  (Q66 - Q69)
+  Section 12: TRICKY AND RAPID-FIRE QUESTIONS  (Q70 - Q79)
+  Appendix 1: QUICK REVISION: "DIFFERENCE BETWEEN" CHEAT SHEET
+  Appendix 2: LAST-DAY REVISION CHECKLIST
+
+==============================================================================
+SECTION 1: REDUX FUNDAMENTALS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q1. [Basic] What is Redux? Why do we use it?
+ANSWER:
+Redux is a predictable STATE MANAGEMENT library for JavaScript apps (most used with React). It keeps the global application state in ONE central object called the store. Components read state from the store and change it only by dispatching actions, which are handled by pure functions called reducers.
+Why use it:
+1. One single source of truth for shared state (user, cart, settings) instead of passing props through many levels ("prop drilling").
+2. Predictable updates: state changes only through actions + pure reducers, so the same action always gives the same result.
+3. Easy debugging: Redux DevTools shows every action, the state before/after, and time-travel debugging.
+4. Clear patterns for large teams and complex logic; middleware for side effects, logging, analytics.
+Analogy: the store is a BANK. You cannot walk into the vault and change your balance (state). You fill in a deposit slip (action) and the cashier (reducer) follows strict rules to update the ledger. Every transaction is logged (DevTools).
+TIP: Today "Redux" in interviews usually means Redux Toolkit (RTK), the official, recommended way to write Redux.
+
+
+------------------------------------------------------------------------------
+Q2. [Basic] What are the three core principles of Redux?
+ANSWER:
+1. Single source of truth: the whole app state lives in one store (one object tree).
+2. State is read-only: the only way to change state is to dispatch an action (a plain object describing what happened).
+3. Changes are made with pure functions: reducers take (previousState, action) and return a NEW state, without side effects or mutation.
+EXAMPLE:
+    store.dispatch({ type: "cart/itemAdded", payload: { id: 1 } });   // principle 2
+    function cartReducer(state = [], action) {                        // principle 3
+      if (action.type === "cart/itemAdded") return [...state, action.payload];
+      return state;
+    }
+
+
+------------------------------------------------------------------------------
+Q3. [Basic] Explain the Redux data flow (one-way data flow).
+ANSWER:
+1. The UI shows data from the store.
+2. The user does something (clicks "Add to cart").
+3. The component DISPATCHES an action: { type: "cart/itemAdded", payload }.
+4. The store runs the ROOT REDUCER with the current state and the action.
+5. The reducer returns a NEW state.
+6. The store saves it and notifies subscribers.
+7. Components that use changed data (useSelector) RE-RENDER with the new state.
+    UI --dispatch(action)--> Store --> Reducer(state, action) --> new State --> UI re-renders
+With middleware: dispatch -> middleware chain (thunks, logging, API) -> reducer.
+
+
+------------------------------------------------------------------------------
+Q4. [Basic] What is an action? What is an action creator?
+ANSWER:
+- Action: a PLAIN JavaScript object that describes WHAT HAPPENED. It must have a type (string). Extra data usually goes in payload. Convention ("Flux Standard Action"): { type, payload, error?, meta? }.
+- Action creator: a function that returns an action, so you do not write the object by hand each time and avoid typos.
+Naming convention in RTK: "domain/eventName" in past tense, like "todos/todoAdded" (describe events, not setters).
+EXAMPLE:
+    const action = { type: "todos/todoAdded", payload: { id: 1, text: "Learn Redux" } };
+    const todoAdded = (text) => ({ type: "todos/todoAdded", payload: { id: Date.now(), text } });
+    dispatch(todoAdded("Learn Redux"));
+    // RTK createSlice generates action creators for you: todosSlice.actions.todoAdded(...)
+
+
+------------------------------------------------------------------------------
+Q5. [Basic] What is a reducer? What rules must it follow?
+ANSWER:
+A reducer is a function (state, action) => newState. It decides how state changes for each action. Think of it like Array.reduce: it "reduces" a list of actions over time into the current state.
+Rules:
+1. Calculate the new state ONLY from state and action arguments.
+2. NEVER mutate the existing state; return a new copy (immutable update). (RTK's Immer lets you write "mutating" code safely; see later.)
+3. No side effects: no API calls, no random values (Math.random, Date.now), no timers, no logging inside.
+4. Return the existing state unchanged for unknown actions.
+5. Must have an initial state (state = initialState).
+EXAMPLE (classic):
+    const initialState = { value: 0 };
+    function counterReducer(state = initialState, action) {
+      switch (action.type) {
+        case "counter/incremented": return { ...state, value: state.value + 1 };
+        case "counter/added": return { ...state, value: state.value + action.payload };
+        default: return state;
+      }
+    }
+
+
+------------------------------------------------------------------------------
+Q6. [Basic] What is the store? What methods does it have?
+ANSWER:
+The store holds the state tree, runs reducers and notifies listeners. There is normally ONE store per app.
+Methods:
+- getState(): returns the current state.
+- dispatch(action): sends an action; the only way to trigger a state change.
+- subscribe(listener): registers a callback called after every dispatch; returns an unsubscribe function.
+- replaceReducer(nextReducer): swap the root reducer (code splitting / hot reload).
+EXAMPLE:
+    import { configureStore } from "@reduxjs/toolkit";
+    const store = configureStore({ reducer: { counter: counterReducer } });
+    const unsubscribe = store.subscribe(() => console.log(store.getState()));
+    store.dispatch({ type: "counter/incremented" });
+    unsubscribe();
+
+
+------------------------------------------------------------------------------
+Q7. [Basic] What is dispatch?
+ANSWER:
+dispatch is the store method that sends an action to the reducers (passing through middleware first). In React you get it from the useDispatch hook. With the thunk middleware, dispatch can also accept FUNCTIONS (thunks) for async logic, and returns whatever the thunk returns (e.g. a Promise).
+EXAMPLE:
+    const dispatch = useDispatch();
+    <button onClick={() => dispatch(increment())}>+</button>
+
+
+------------------------------------------------------------------------------
+Q8. [Basic] Why must Redux state be immutable? Why not just mutate it?
+ANSWER:
+1. Change detection: React-Redux and selectors compare old and new values by REFERENCE (===). If you mutate the same object, the reference does not change, so components do NOT re-render and memoized selectors return stale data.
+2. Predictability and debugging: each state is a snapshot; DevTools time-travel needs old states to stay unchanged.
+3. Pure functions are easier to test.
+EXAMPLE:
+    // WRONG (mutation): UI will not update
+    case "todos/added": state.push(action.payload); return state;
+    // RIGHT (classic)
+    case "todos/added": return [...state, action.payload];
+    // RIGHT (RTK with Immer)
+    todoAdded(state, action) { state.push(action.payload); }   // safe: Immer creates a copy
+
+
+------------------------------------------------------------------------------
+Q9. [Basic] How do you update nested state immutably (without Immer)?
+ANSWER:
+Copy EVERY level from the root down to the changed field with spread operators. This is error-prone, which is why RTK uses Immer.
+EXAMPLE:
+    // state = { user: { profile: { address: { city: "Pune" } } } }
+    return {
+      ...state,
+      user: {
+        ...state.user,
+        profile: {
+          ...state.user.profile,
+          address: { ...state.user.profile.address, city: "Mumbai" },
+        },
+      },
+    };
+    Arrays: add [...arr, x]; remove arr.filter(i => i.id !== id); update arr.map(i => i.id === id ? { ...i, done: true } : i).
+
+
+------------------------------------------------------------------------------
+Q10. [Basic] What is combineReducers? How is state split into slices?
+ANSWER:
+combineReducers merges several "slice reducers" into one ROOT reducer. Each slice reducer manages its own part (key) of the state object and only receives that part.
+EXAMPLE:
+    import { combineReducers } from "@reduxjs/toolkit";
+    const rootReducer = combineReducers({ user: userReducer, cart: cartReducer, ui: uiReducer });
+    // state shape: { user: {...}, cart: {...}, ui: {...} }
+    // configureStore({ reducer: { user, cart, ui } }) calls combineReducers automatically.
+Every action is passed to EVERY slice reducer; each decides whether to respond (this is how two slices can react to the same action, e.g. logout clears user and cart).
+
+
+------------------------------------------------------------------------------
+Q11. [Intermediate] What is Flux? How is Redux different from Flux?
+ANSWER:
+Flux is Facebook's pattern for one-way data flow: Action -> Dispatcher -> Store(s) -> View.
+Redux is inspired by Flux but simpler:
+- Redux has a SINGLE store (Flux has multiple stores).
+- No dispatcher: the store's dispatch and reducers replace it.
+- State updates are pure functions (reducers) returning new state; Flux stores mutate themselves.
+- Redux borrowed reducers from functional programming (Elm architecture).
+
+
+------------------------------------------------------------------------------
+Q12. [Intermediate] What are the disadvantages of Redux? When should you NOT use it?
+ANSWER:
+Disadvantages (mostly of classic Redux): boilerplate (action types, creators, switch statements), indirection (many files), learning curve (middleware, thunks, immutability), overkill for small apps, risk of putting ALL state in Redux (including form and server data).
+RTK removed most boilerplate; RTK Query removed manual data-fetching code.
+Do not use Redux when: the app is small; state is local to one component (useState); data is mainly server cache (use React Query/RTK Query/SWR or Next.js server components); only a few rarely changing global values (theme, locale) where Context is enough.
+Use Redux when: lots of shared client state used in many places, complex update logic, frequent updates from many sources, large teams needing consistent patterns, need for DevTools/time-travel, or an existing Redux codebase.
+
+
+------------------------------------------------------------------------------
+Q13. [Basic] What kind of state should go in Redux and what should not?
+ANSWER:
+Put in Redux: GLOBAL client state shared across many components (authenticated user info, cart, feature flags, UI state like an open modal shared across routes, multi-step wizard data, notifications, normalized cached entities).
+Keep out of Redux:
+- Local UI state of a single component (input value, dropdown open) -> useState.
+- Form state -> react-hook-form / local state (unless needed globally).
+- Server data cache -> RTK Query / React Query (a special kind of state with caching, refetching, loading flags).
+- Non-serializable values: Promises, class instances, functions, DOM nodes, Map/Set, Date objects (store ISO strings or timestamps).
+- URL state (filters, page) -> the URL / searchParams is the source of truth in Next.js.
+Rule from Redux docs: "Does other parts of the app care about this data? Do you need to derive data from it, persist/restore it, or debug it with time travel?" If not, keep it local.
+
+
+==============================================================================
+SECTION 2: REDUX TOOLKIT (RTK)
+==============================================================================
+
+------------------------------------------------------------------------------
+Q14. [Basic] What is Redux Toolkit and why is it the recommended way to write Redux?
+ANSWER:
+Redux Toolkit (@reduxjs/toolkit) is the OFFICIAL, opinionated toolset for writing Redux. The legacy createStore is marked deprecated in favour of RTK's configureStore.
+It solves the classic complaints:
+1. configureStore: one call sets up the store with good defaults (thunk middleware, DevTools, dev-only checks for mutation and non-serializable values).
+2. createSlice: reducers + action creators + action types in one place, no switch statements, no constants.
+3. Immer built in: write "mutating" update code that is actually immutable.
+4. createAsyncThunk: standard async request lifecycle (pending/fulfilled/rejected).
+5. createEntityAdapter: normalized state helpers.
+6. createSelector (Reselect): memoized selectors.
+7. RTK Query: data fetching and caching, no hand-written thunks/loading flags.
+8. First-class TypeScript support.
+EXAMPLE:
+    npm install @reduxjs/toolkit react-redux
+
+
+------------------------------------------------------------------------------
+Q15. [Basic] Explain configureStore and its options.
+ANSWER:
+configureStore wraps createStore with defaults:
+- reducer: an object of slice reducers (auto-combined) or a single root reducer.
+- middleware: a CALLBACK receiving getDefaultMiddleware to add/customise middleware (in RTK 2 it must be a callback, not an array).
+- devTools: true by default (disabled with devTools: process.env.NODE_ENV !== "production" if you want).
+- preloadedState: initial state (SSR hydration, restored state).
+- enhancers: callback with getDefaultEnhancers.
+Default middleware: redux-thunk; in development also immutability check and serializability check (warn when you mutate state or put non-serializable values in actions/state); action creator check.
+EXAMPLE:
+    import { configureStore } from "@reduxjs/toolkit";
+    import counterReducer from "./features/counter/counterSlice";
+    import { api } from "./services/api";
+
+    export const store = configureStore({
+      reducer: { counter: counterReducer, [api.reducerPath]: api.reducer },
+      middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(api.middleware, logger),
+    });
+    export type RootState = ReturnType<typeof store.getState>;
+    export type AppDispatch = typeof store.dispatch;
+
+
+------------------------------------------------------------------------------
+Q16. [Basic] What is createSlice? Show a complete example.
+ANSWER:
+createSlice takes a name, initialState and reducer functions, and automatically generates:
+- action creators (slice.actions.xxx),
+- action types ("name/reducerName"),
+- the slice reducer (slice.reducer).
+Reducers are written with Immer, so you can "mutate" the draft state or return a new value.
+EXAMPLE:
+    import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+
+    type CounterState = { value: number; step: number };
+    const initialState: CounterState = { value: 0, step: 1 };
+
+    const counterSlice = createSlice({
+      name: "counter",
+      initialState,
+      reducers: {
+        incremented(state) { state.value += state.step; },            // "mutating" via Immer
+        decremented(state) { state.value -= state.step; },
+        incrementedByAmount(state, action: PayloadAction<number>) { state.value += action.payload; },
+        reset: () => initialState,                                     // returning new state is also allowed
+      },
+    });
+
+    export const { incremented, decremented, incrementedByAmount, reset } = counterSlice.actions;
+    export default counterSlice.reducer;
+    // incremented() -> { type: "counter/incremented", payload: undefined }
+
+
+------------------------------------------------------------------------------
+Q17. [Intermediate] What is Immer and how does it work inside RTK? What are its rules/gotchas?
+ANSWER:
+Immer lets you write code that LOOKS like mutation on a "draft" object (a Proxy). Immer records the changes and produces a brand-new immutable state, copying only the changed parts (structural sharing); unchanged parts keep the same references.
+Rules/gotchas:
+1. Either mutate the draft OR return a new value, NOT both in the same reducer.
+2. Reassigning the state variable does nothing: state = newValue is wrong; use return newValue.
+3. Arrow function shorthand returns the expression: (state) => state.value++ returns a number (bug). Use braces: (state) => { state.value++ }.
+4. Immer works only inside createSlice/createReducer reducers (and produce()). Outside, objects are frozen in dev and mutation throws.
+5. To log a draft, use current(state) (console.log of a Proxy is unreadable).
+6. Performance: Immer is fast enough for most apps; for huge arrays updated very often, measure.
+EXAMPLE:
+    import { current } from "@reduxjs/toolkit";
+    todoToggled(state, action: PayloadAction<string>) {
+      const todo = state.items.find(t => t.id === action.payload);
+      if (todo) todo.completed = !todo.completed;
+      console.log(current(state));
+    }
+    clearAll() { return []; }      // returning new state (when state is an array)
+    // WRONG: clearAll(state) { state = []; }
+
+
+------------------------------------------------------------------------------
+Q18. [Intermediate] What is extraReducers? How is it different from reducers?
+ANSWER:
+- reducers: define actions that BELONG to this slice; createSlice generates their action creators.
+- extraReducers: let a slice RESPOND to actions defined ELSEWHERE (another slice's actions, createAsyncThunk lifecycle actions, RTK Query matchers, a global logout action). No action creators are generated.
+RTK 2 requires the BUILDER callback syntax (the old object syntax was removed): addCase, addMatcher, addDefaultCase.
+EXAMPLE:
+    import { createSlice, isAnyOf } from "@reduxjs/toolkit";
+    import { logout } from "../auth/authSlice";
+    import { fetchCart, addToCart } from "./cartThunks";
+
+    const cartSlice = createSlice({
+      name: "cart",
+      initialState: { items: [] as Item[], status: "idle" as "idle" | "loading" | "failed" },
+      reducers: {},
+      extraReducers: (builder) => {
+        builder
+          .addCase(fetchCart.pending, (state) => { state.status = "loading"; })
+          .addCase(fetchCart.fulfilled, (state, action) => { state.status = "idle"; state.items = action.payload; })
+          .addCase(logout, () => ({ items: [], status: "idle" }))      // reset on another slice's action
+          .addMatcher(isAnyOf(fetchCart.rejected, addToCart.rejected), (state) => { state.status = "failed"; });
+      },
+    });
+Order rule: all addCase calls first, then addMatcher, then addDefaultCase.
+
+
+------------------------------------------------------------------------------
+Q19. [Intermediate] What is "prepare" in createSlice reducers?
+ANSWER:
+A prepare callback customises the action payload before it reaches the reducer: generate ids, timestamps, or accept several arguments. Keeps reducers pure (no Date.now/random inside the reducer itself).
+EXAMPLE:
+    import { nanoid } from "@reduxjs/toolkit";
+    todoAdded: {
+      reducer(state, action: PayloadAction<{ id: string; text: string; createdAt: string }>) {
+        state.push(action.payload);
+      },
+      prepare(text: string) {
+        return { payload: { id: nanoid(), text, createdAt: new Date().toISOString() } };
+      },
+    },
+    dispatch(todoAdded("Buy milk"));
+
+
+------------------------------------------------------------------------------
+Q20. [Intermediate] What are createAction and createReducer?
+ANSWER:
+Lower-level RTK utilities (createSlice uses them internally).
+- createAction(type): creates an action creator; its toString/type equals the type string, and it has .match(action) as a type guard.
+- createReducer(initialState, builder => ...): reducer with the builder API and Immer.
+Useful for shared actions used by many slices (e.g. a global "app/reset").
+EXAMPLE:
+    import { createAction, createReducer } from "@reduxjs/toolkit";
+    export const resetApp = createAction("app/reset");
+    export const loggedIn = createAction<{ userId: string }>("auth/loggedIn");
+    const reducer = createReducer({ userId: null as string | null }, (builder) => {
+      builder.addCase(loggedIn, (state, action) => { state.userId = action.payload.userId; })
+             .addCase(resetApp, () => ({ userId: null }));
+    });
+    if (loggedIn.match(someAction)) { someAction.payload.userId; }
+
+
+------------------------------------------------------------------------------
+Q21. [Intermediate] What are slice selectors (the selectors field in createSlice)?
+ANSWER:
+RTK 2 lets you define selectors inside the slice. They receive the SLICE state, and slice.selectors gives versions that accept the ROOT state (using the slice name or reducerPath as the key). Keeps selectors next to the logic they read.
+EXAMPLE:
+    const counterSlice = createSlice({
+      name: "counter",
+      initialState: { value: 0 },
+      reducers: { incremented: (s) => { s.value++; } },
+      selectors: {
+        selectValue: (state) => state.value,
+        selectDoubled: (state) => state.value * 2,
+      },
+    });
+    export const { selectValue, selectDoubled } = counterSlice.selectors;
+    const value = useAppSelector(selectValue);       // takes root state
+
+
+------------------------------------------------------------------------------
+Q22. [Intermediate] How do you reset the whole store (e.g. on logout)?
+ANSWER:
+Option 1: each slice listens to a shared logout action in extraReducers and returns its initialState (explicit, recommended).
+Option 2: a root reducer wrapper that replaces state with undefined on logout, so every slice falls back to its initial state.
+Also clear persisted storage (redux-persist purge) and RTK Query cache (api.util.resetApiState()).
+EXAMPLE:
+    const appReducer = combineReducers({ user: userReducer, cart: cartReducer, [api.reducerPath]: api.reducer });
+    const rootReducer = (state: ReturnType<typeof appReducer> | undefined, action: UnknownAction) => {
+      if (action.type === "auth/logout") state = undefined;
+      return appReducer(state, action);
+    };
+    dispatch(api.util.resetApiState());
+
+
+==============================================================================
+SECTION 3: REACT-REDUX: CONNECTING REDUX TO REACT
+==============================================================================
+
+------------------------------------------------------------------------------
+Q23. [Basic] What is React-Redux? What does the Provider do?
+ANSWER:
+React-Redux is the official binding library between React and Redux. <Provider store={store}> puts the store into React context so any component below can use the hooks (useSelector, useDispatch, useStore). It also manages efficient subscriptions so only components whose selected data changed re-render. React-Redux v9 requires React 18+ and uses useSyncExternalStore internally (safe with concurrent rendering).
+EXAMPLE:
+    import { Provider } from "react-redux";
+    import { store } from "./store";
+    root.render(<Provider store={store}><App /></Provider>);
+
+
+------------------------------------------------------------------------------
+Q24. [Basic] How do useSelector and useDispatch work?
+ANSWER:
+- useSelector(selectorFn): reads data from the store. It runs your selector after every dispatched action and compares the NEW result with the PREVIOUS result using strict equality (===). The component re-renders ONLY if the result changed.
+- useDispatch(): returns the store's dispatch function to send actions.
+- useStore(): returns the store itself (rarely needed; does not subscribe to updates).
+EXAMPLE:
+    import { useSelector, useDispatch } from "react-redux";
+    function Counter() {
+      const count = useSelector((state: RootState) => state.counter.value);
+      const dispatch = useDispatch();
+      return <button onClick={() => dispatch(incremented())}>Count: {count}</button>;
+    }
+
+
+------------------------------------------------------------------------------
+Q25. [Intermediate] Why does my component re-render too often with useSelector? How do you fix it?
+ANSWER:
+Because the selector returns a NEW reference on every call, so === fails and the component re-renders after EVERY action (even unrelated ones). Common causes:
+- Returning a new object/array: useSelector(s => ({ a: s.a, b: s.b })) or s.todos.filter(...) / .map(...).
+- Selecting the whole state or a big slice when you need one field.
+Fixes:
+1. Select the smallest value needed; call useSelector multiple times for primitives.
+2. Use memoized selectors (createSelector) for derived data.
+3. Pass shallowEqual as the equality function when returning a small object.
+4. Normalize state and select by id inside list items (each item component selects its own entity).
+EXAMPLE:
+    // BAD: new array every time
+    const done = useSelector((s: RootState) => s.todos.filter(t => t.done));
+    // GOOD
+    const selectDone = createSelector([(s: RootState) => s.todos], todos => todos.filter(t => t.done));
+    const done2 = useSelector(selectDone);
+    // GOOD for small objects
+    import { shallowEqual } from "react-redux";
+    const { name, email } = useSelector((s: RootState) => ({ name: s.user.name, email: s.user.email }), shallowEqual);
+React-Redux in dev mode warns when a selector returns a different reference for the same input ("Selector unknown returned a different result").
+
+
+------------------------------------------------------------------------------
+Q26. [Intermediate] What is connect() and mapStateToProps / mapDispatchToProps? Hooks vs connect?
+ANSWER:
+connect is the older Higher-Order Component API:
+- mapStateToProps(state, ownProps): returns props from store state.
+- mapDispatchToProps: returns callback props that dispatch actions (object shorthand binds action creators).
+It still works and is supported, but hooks are recommended for new code.
+Hooks vs connect:
+- Hooks: less code, no wrapper components, easier TypeScript, colocated logic.
+- connect: automatically memoizes the wrapped component (like React.memo) and separates presentation from data (useful in class components); more boilerplate.
+EXAMPLE:
+    const mapStateToProps = (state) => ({ count: state.counter.value });
+    const mapDispatchToProps = { incremented };
+    export default connect(mapStateToProps, mapDispatchToProps)(Counter);
+    // inside Counter: props.count, props.incremented()
+
+
+------------------------------------------------------------------------------
+Q27. [Intermediate] How do you create typed hooks for TypeScript (useAppSelector, useAppDispatch)?
+ANSWER:
+Define RootState and AppDispatch from the store, then create pre-typed hooks once and use them everywhere. useAppDispatch knows about thunks (so dispatch(fetchUser()) is typed and returns a Promise). React-Redux 9 has .withTypes().
+EXAMPLE:
+    // store.ts
+    export type RootState = ReturnType<typeof store.getState>;
+    export type AppDispatch = typeof store.dispatch;
+    // hooks.ts
+    import { useDispatch, useSelector, useStore } from "react-redux";
+    export const useAppDispatch = useDispatch.withTypes<AppDispatch>();
+    export const useAppSelector = useSelector.withTypes<RootState>();
+    export const useAppStore = useStore.withTypes<AppStore>();
+    // older style:
+    // export const useAppSelector: TypedUseSelectorHook<RootState> = useSelector;
+    // usage
+    const user = useAppSelector((s) => s.auth.user);    // s is typed
+
+
+------------------------------------------------------------------------------
+Q28. [Intermediate] Should you use Redux state or local React state for forms and UI?
+ANSWER:
+Prefer LOCAL state for form inputs and transient UI (typing in an input dispatches an action on every keystroke, causing work across the app). Store only the final submitted result in Redux if other parts need it, or keep a draft in Redux if it must survive navigation (multi-step wizard). Use react-hook-form for complex forms.
+
+
+==============================================================================
+SECTION 4: SELECTORS AND MEMOIZATION
+==============================================================================
+
+------------------------------------------------------------------------------
+Q29. [Basic] What is a selector? Why use selectors?
+ANSWER:
+A selector is a function that takes the Redux state and returns some piece of data (or derived data): (state) => state.cart.items.
+Benefits:
+1. Encapsulation: components do not need to know the state shape; if the shape changes, update one selector.
+2. Reuse across components and thunks.
+3. Derived data: compute totals, filtered lists, counts instead of storing duplicates (keep state minimal).
+4. Memoization (with createSelector) to avoid recalculation and unnecessary re-renders.
+EXAMPLE:
+    export const selectCartItems = (state: RootState) => state.cart.items;
+    export const selectUser = (state: RootState) => state.auth.user;
+
+
+------------------------------------------------------------------------------
+Q30. [Intermediate] What is createSelector (Reselect)? How does memoization work?
+ANSWER:
+createSelector creates a MEMOIZED selector: it takes "input selectors" and a "result function". It re-runs the result function ONLY when an input selector's result changes (by reference); otherwise it returns the cached result (same reference), so useSelector does not re-render.
+Reselect 5 (RTK 2) uses weakMapMemoize by default (caches many argument combinations, not just the last one). In dev it warns if input selectors return new references (inputStabilityCheck) or if the result function just returns its input (identityFunctionCheck).
+EXAMPLE:
+    import { createSelector } from "@reduxjs/toolkit";
+    const selectItems = (s: RootState) => s.cart.items;
+    const selectTaxRate = (s: RootState) => s.settings.taxRate;
+
+    export const selectSubtotal = createSelector([selectItems], (items) =>
+      items.reduce((sum, i) => sum + i.price * i.qty, 0));
+
+    export const selectTotal = createSelector([selectSubtotal, selectTaxRate], (sub, tax) => sub * (1 + tax));
+    // Compute once; recompute only when items or taxRate change.
+
+
+------------------------------------------------------------------------------
+Q31. [Advanced] How do you write selectors that take arguments (e.g. select by id or filter)?
+ANSWER:
+Add extra input selectors that read the arguments; useSelector passes them via a closure. With weakMapMemoize each argument combination is cached. For per-component instances in lists (older Reselect), create one selector instance per component with useMemo.
+EXAMPLE:
+    const selectTodos = (s: RootState) => s.todos.items;
+    export const selectTodosByStatus = createSelector(
+      [selectTodos, (_: RootState, status: "all" | "done" | "active") => status],
+      (todos, status) => status === "all" ? todos : todos.filter(t => (status === "done" ? t.done : !t.done))
+    );
+    const done = useAppSelector((s) => selectTodosByStatus(s, "done"));
+
+    export const selectTodoById = (s: RootState, id: string) => s.todos.entities[id];   // simple lookup needs no memo
+
+
+------------------------------------------------------------------------------
+Q32. [Intermediate] Common selector mistakes?
+ANSWER:
+1. Memoizing a selector that just returns state.x (no benefit: it is already the same reference).
+2. Doing .map/.filter in a NON-memoized selector used with useSelector (re-renders every action).
+3. Input selectors that return new objects (breaks memoization).
+4. Creating a createSelector INSIDE a component render without useMemo (new cache each render).
+5. Storing derived data in state instead of computing it (data gets out of sync).
+6. Selecting too much state (whole slice) causing extra renders.
+
+
+==============================================================================
+SECTION 5: ASYNC LOGIC, THUNKS AND MIDDLEWARE
+==============================================================================
+
+------------------------------------------------------------------------------
+Q33. [Basic] Why can't reducers do async work? Where do side effects go in Redux?
+ANSWER:
+Reducers must be pure and synchronous (same input -> same output, no side effects) so state is predictable, testable and replayable in DevTools. Side effects (API calls, timers, localStorage, analytics, websockets) go in MIDDLEWARE: thunks (default in RTK), RTK Query, the listener middleware, redux-saga or redux-observable. Components can also call APIs, then dispatch results.
+
+
+------------------------------------------------------------------------------
+Q34. [Basic] What is middleware in Redux? How does it work? Write a custom middleware.
+ANSWER:
+Middleware sits between dispatch and the reducer. Each middleware can inspect, modify, delay, block, log, or dispatch actions, and call next(action) to pass it along. Used for: async (thunk), logging, crash reporting, analytics, API calls, auth token refresh, websockets.
+Signature (curried): store => next => action => { ... }
+EXAMPLE:
+    import type { Middleware } from "@reduxjs/toolkit";
+    export const logger: Middleware = (store) => (next) => (action) => {
+      console.log("dispatching", action);
+      const result = next(action);                 // pass to next middleware / reducer
+      console.log("next state", store.getState());
+      return result;
+    };
+
+    export const analytics: Middleware = () => (next) => (action) => {
+      if (isAction(action) && action.type === "cart/itemAdded") track("add_to_cart");
+      return next(action);
+    };
+
+    configureStore({ reducer, middleware: (gDM) => gDM().concat(logger, analytics) });
+Order matters: middleware runs in the order given.
+
+
+------------------------------------------------------------------------------
+Q35. [Basic] What is a thunk? How does redux-thunk work?
+ANSWER:
+A thunk is a FUNCTION you dispatch instead of an action object. The thunk middleware sees a function and calls it with (dispatch, getState, extraArgument), so you can run async code and dispatch real actions when done. redux-thunk is included by default in configureStore.
+The middleware is tiny:
+    const thunk = ({ dispatch, getState }) => (next) => (action) =>
+      typeof action === "function" ? action(dispatch, getState, extra) : next(action);
+EXAMPLE (manual thunk):
+    export const fetchUser = (id: string) => async (dispatch: AppDispatch, getState: () => RootState) => {
+      if (getState().user.status === "loading") return;
+      dispatch(userLoading());
+      try {
+        const res = await fetch(`/api/users/${id}`);
+        dispatch(userLoaded(await res.json()));
+      } catch (e) {
+        dispatch(userFailed(String(e)));
+      }
+    };
+    dispatch(fetchUser("42"));
+
+
+------------------------------------------------------------------------------
+Q36. [Intermediate] What is createAsyncThunk? Explain pending/fulfilled/rejected.
+ANSWER:
+createAsyncThunk(typePrefix, payloadCreator, options) generates a thunk that:
+1. dispatches "prefix/pending" before the request,
+2. runs your async payloadCreator,
+3. dispatches "prefix/fulfilled" with the returned value as payload, or "prefix/rejected" with the error.
+You handle these in extraReducers. The payloadCreator gets (arg, thunkAPI) with dispatch, getState, extra, requestId, signal (AbortController), rejectWithValue, fulfillWithValue.
+EXAMPLE:
+    import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+
+    export const fetchPosts = createAsyncThunk("posts/fetchAll", async (page: number, { signal, rejectWithValue }) => {
+      const res = await fetch(`/api/posts?page=${page}`, { signal });
+      if (!res.ok) return rejectWithValue({ status: res.status, message: "Failed to load posts" });
+      return (await res.json()) as Post[];
+    });
+
+    type PostsState = { items: Post[]; status: "idle" | "loading" | "succeeded" | "failed"; error?: string };
+    const postsSlice = createSlice({
+      name: "posts",
+      initialState: { items: [], status: "idle" } as PostsState,
+      reducers: {},
+      extraReducers: (builder) => {
+        builder
+          .addCase(fetchPosts.pending, (s) => { s.status = "loading"; s.error = undefined; })
+          .addCase(fetchPosts.fulfilled, (s, a) => { s.status = "succeeded"; s.items = a.payload; })
+          .addCase(fetchPosts.rejected, (s, a) => { s.status = "failed"; s.error = (a.payload as any)?.message ?? a.error.message; });
+      },
+    });
+TIP: Use a status string ("idle" | "loading" | "succeeded" | "failed") instead of several booleans (isLoading, isError) to avoid impossible states.
+
+
+------------------------------------------------------------------------------
+Q37. [Intermediate] How do you handle errors, unwrap, cancellation and conditions in createAsyncThunk?
+ANSWER:
+- rejectWithValue(payload): return a custom, serializable error payload (e.g. server validation errors) available as action.payload in rejected.
+- Thrown errors are serialized into action.error ({ message, name, stack }).
+- unwrap(): dispatch(thunk()).unwrap() returns a Promise that resolves with the payload or THROWS the error, so components can try/catch (dispatched thunks otherwise always resolve with the final action).
+- Cancellation: const promise = dispatch(fetchPosts(1)); promise.abort(); the payloadCreator receives signal to pass to fetch/axios.
+- condition option: skip the thunk (e.g. already loading or cached) by returning false.
+- Typing: createAsyncThunk<Returned, Arg, { state: RootState; rejectValue: MyError }> or createAsyncThunk.withTypes<{ state: RootState; dispatch: AppDispatch; rejectValue: string }>().
+EXAMPLE:
+    const fetchUser = createAsyncThunk("user/fetch", async (id: string) => api.getUser(id), {
+      condition: (id, { getState }) => (getState() as RootState).user.status !== "loading",
+    });
+
+    async function onSave() {
+      try {
+        const saved = await dispatch(saveProfile(data)).unwrap();
+        toast("Saved " + saved.name);
+      } catch (err) {
+        toast.error(String(err));
+      }
+    }
+
+    useEffect(() => {
+      const p = dispatch(fetchPosts(page));
+      return () => p.abort();          // cancel on unmount/page change
+    }, [page, dispatch]);
+
+
+------------------------------------------------------------------------------
+Q38. [Intermediate] What is the "extra argument" in thunks (dependency injection)?
+ANSWER:
+You can inject dependencies (API client, services) into all thunks via getDefaultMiddleware({ thunk: { extraArgument } }). Makes thunks easier to test (inject a mock API).
+EXAMPLE:
+    const store = configureStore({
+      reducer,
+      middleware: (gDM) => gDM({ thunk: { extraArgument: { api } } }),
+    });
+    const fetchUser = createAsyncThunk("user/fetch", async (id: string, { extra }) => (extra as { api: Api }).api.getUser(id));
+
+
+------------------------------------------------------------------------------
+Q39. [Advanced] What is the listener middleware (createListenerMiddleware)?
+ANSWER:
+RTK's lightweight alternative to sagas/observables for REACTIVE side effects: "when this action happens (or state changes in this way), run this effect". Effects get listenerApi with dispatch, getState, getOriginalState, condition(), take(), delay(), fork(), cancelActiveListeners(), signal, unsubscribe().
+Use cases: save to localStorage when settings change, show toasts on success, debounce search, start/stop websockets, cross-slice reactions, analytics.
+EXAMPLE:
+    import { createListenerMiddleware, isAnyOf } from "@reduxjs/toolkit";
+    export const listener = createListenerMiddleware();
+
+    listener.startListening({
+      matcher: isAnyOf(themeChanged, languageChanged),
+      effect: (action, api) => {
+        localStorage.setItem("settings", JSON.stringify((api.getState() as RootState).settings));
+      },
+    });
+
+    // debounce search: cancel previous run, wait 300ms
+    listener.startListening({
+      actionCreator: searchChanged,
+      effect: async (action, api) => {
+        api.cancelActiveListeners();
+        await api.delay(300);
+        await api.dispatch(fetchResults(action.payload));
+      },
+    });
+
+    configureStore({ reducer, middleware: (gDM) => gDM().prepend(listener.middleware) });
+Typed version: listener.startListening.withTypes<RootState, AppDispatch>().
+
+
+------------------------------------------------------------------------------
+Q40. [Advanced] What is redux-saga? Thunk vs saga vs observable vs listener middleware?
+ANSWER:
+redux-saga handles side effects with GENERATOR functions (function*). Sagas "watch" actions and use effects like call (API), put (dispatch), take, takeLatest, takeEvery, fork, race, all, debounce, cancel. Effects are plain objects, so sagas are very testable. Great for complex workflows (cancellation, retries, polling, websockets, sequences).
+Comparison:
+- Thunk: simplest, default in RTK; async functions; good for most request logic; harder for complex orchestration (cancel/race).
+- Saga: powerful for complex async flows; generator learning curve, extra library and boilerplate; less common in new projects.
+- redux-observable: RxJS streams (epics); very powerful but requires RxJS knowledge.
+- Listener middleware: built into RTK, covers many saga use cases (take, condition, cancel, delay, fork) with async/await.
+- RTK Query: for data fetching/caching you usually need none of the above.
+EXAMPLE (saga):
+    import { call, put, takeLatest } from "redux-saga/effects";
+    function* fetchUserSaga(action: ReturnType<typeof fetchUserRequested>) {
+      try {
+        const user: User = yield call(api.getUser, action.payload);
+        yield put(fetchUserSucceeded(user));
+      } catch (e) {
+        yield put(fetchUserFailed(String(e)));
+      }
+    }
+    export function* rootSaga() { yield takeLatest(fetchUserRequested.type, fetchUserSaga); }
+    // takeLatest cancels the previous request if a new one arrives (great for search).
+
+
+------------------------------------------------------------------------------
+Q41. [Intermediate] What is the difference between takeEvery, takeLatest and takeLeading in sagas?
+ANSWER:
+- takeEvery: run the saga for EVERY action (parallel; e.g. logging, each add-to-cart).
+- takeLatest: cancel any running saga and run only for the LATEST action (search-as-you-type, filters).
+- takeLeading: ignore new actions while one is running (prevent double submit/payment).
+
+
+==============================================================================
+SECTION 6: NORMALIZATION AND ENTITY ADAPTER
+==============================================================================
+
+------------------------------------------------------------------------------
+Q42. [Intermediate] What is state normalization? Why normalize Redux state?
+ANSWER:
+Store collections like a DATABASE TABLE: an object of items keyed by id (entities) plus an array of ids for ordering, instead of nested arrays. Reference related items by id rather than nesting copies.
+Benefits:
+1. Each item exists in ONE place (no duplicated data getting out of sync).
+2. O(1) lookups by id: state.posts.entities[id] instead of array.find.
+3. Updating one item does not change references of others (fewer re-renders).
+4. Simpler reducer logic for nested relationships.
+EXAMPLE:
+    // NOT normalized
+    { posts: [{ id: 1, title: "A", author: { id: 9, name: "Sam" }, comments: [{ id: 5, text: "Hi" }] }] }
+    // normalized
+    {
+      posts:    { ids: [1], entities: { 1: { id: 1, title: "A", authorId: 9, commentIds: [5] } } },
+      users:    { ids: [9], entities: { 9: { id: 9, name: "Sam" } } },
+      comments: { ids: [5], entities: { 5: { id: 5, text: "Hi", postId: 1 } } }
+    }
+Library for nested API responses: normalizr.
+
+
+------------------------------------------------------------------------------
+Q43. [Intermediate] What is createEntityAdapter? Show CRUD usage and its selectors.
+ANSWER:
+createEntityAdapter generates a normalized { ids, entities } state plus prebuilt reducer helpers and memoized selectors.
+Helpers: addOne, addMany, setOne, setMany, setAll, upsertOne, upsertMany, updateOne, updateMany, removeOne, removeMany, removeAll.
+Selectors (getSelectors): selectAll, selectById, selectIds, selectEntities, selectTotal.
+Options: selectId (if the key is not "id"), sortComparer (keeps ids sorted).
+EXAMPLE:
+    import { createEntityAdapter, createSlice, type PayloadAction } from "@reduxjs/toolkit";
+    type Todo = { id: string; title: string; done: boolean; createdAt: number };
+
+    const todosAdapter = createEntityAdapter<Todo>({ sortComparer: (a, b) => b.createdAt - a.createdAt });
+
+    const todosSlice = createSlice({
+      name: "todos",
+      initialState: todosAdapter.getInitialState({ status: "idle" as "idle" | "loading" }),
+      reducers: {
+        todoAdded: todosAdapter.addOne,
+        todoRemoved: todosAdapter.removeOne,
+        todoToggled(state, action: PayloadAction<string>) {
+          const t = state.entities[action.payload];
+          if (t) t.done = !t.done;
+        },
+        todoRenamed(state, action: PayloadAction<{ id: string; title: string }>) {
+          todosAdapter.updateOne(state, { id: action.payload.id, changes: { title: action.payload.title } });
+        },
+      },
+      extraReducers: (b) => b.addCase(fetchTodos.fulfilled, (s, a) => { todosAdapter.setAll(s, a.payload); s.status = "idle"; }),
+    });
+
+    export const { selectAll: selectAllTodos, selectById: selectTodoById, selectTotal } =
+      todosAdapter.getSelectors((state: RootState) => state.todos);
+    const todo = useAppSelector((s) => selectTodoById(s, id));
+
+
+==============================================================================
+SECTION 7: RTK QUERY (DATA FETCHING AND CACHING)
+==============================================================================
+
+------------------------------------------------------------------------------
+Q44. [Basic] What is RTK Query? What problems does it solve?
+ANSWER:
+RTK Query is a data fetching and CACHING tool built into Redux Toolkit (@reduxjs/toolkit/query/react). You define API endpoints once and it auto-generates React hooks that handle:
+- loading/error/success states, caching and DEDUPLICATION of identical requests,
+- automatic re-fetching (on mount, focus, reconnect, polling, after mutations via tags),
+- cache lifetime and garbage collection, optimistic updates, pagination/infinite queries, streaming updates,
+- TypeScript types, and code generation from OpenAPI/GraphQL.
+It removes hand-written thunks, loading flags and reducers for server data. Server state (data owned by the backend) is different from client state, and RTK Query treats it as a cache.
+EXAMPLE:
+    // services/api.ts
+    import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+    export const api = createApi({
+      reducerPath: "api",
+      baseQuery: fetchBaseQuery({ baseUrl: "/api" }),
+      tagTypes: ["Post"],
+      endpoints: (build) => ({
+        getPosts: build.query<Post[], void>({ query: () => "posts", providesTags: ["Post"] }),
+        getPost: build.query<Post, string>({ query: (id) => `posts/${id}` }),
+        addPost: build.mutation<Post, Partial<Post>>({
+          query: (body) => ({ url: "posts", method: "POST", body }),
+          invalidatesTags: ["Post"],
+        }),
+      }),
+    });
+    export const { useGetPostsQuery, useGetPostQuery, useAddPostMutation } = api;
+    // store: reducer: { [api.reducerPath]: api.reducer }, middleware: (g) => g().concat(api.middleware)
+
+
+------------------------------------------------------------------------------
+Q45. [Basic] How do you use query and mutation hooks? What do they return?
+ANSWER:
+- Query hook (useGetPostsQuery(arg, options)) runs automatically and returns { data, error, isLoading (first load, no data yet), isFetching (any request in flight, including refetch), isSuccess, isError, isUninitialized, currentData, refetch }.
+- Options: skip (or pass skipToken), pollingInterval, refetchOnMountOrArgChange, refetchOnFocus, refetchOnReconnect, selectFromResult.
+- Lazy query: useLazyGetPostsQuery() returns [trigger, result] to fetch on demand (e.g. on button click).
+- Mutation hook (useAddPostMutation()) returns [trigger, { isLoading, isSuccess, error, data, reset }]; the trigger returns a promise with .unwrap().
+EXAMPLE:
+    function Posts() {
+      const { data: posts = [], isLoading, isFetching, error, refetch } = useGetPostsQuery();
+      const [addPost, { isLoading: isSaving }] = useAddPostMutation();
+      if (isLoading) return <Spinner />;
+      if (error) return <p>Failed to load</p>;
+      return (
+        <>
+          <button disabled={isSaving} onClick={async () => { try { await addPost({ title: "New" }).unwrap(); } catch (e) { alert("Error"); } }}>Add</button>
+          {isFetching && <small>Refreshing...</small>}
+          {posts.map(p => <PostItem key={p.id} post={p} />)}
+        </>
+      );
+    }
+    // conditional fetching
+    const { data } = useGetPostQuery(id ?? skipToken);
+
+
+------------------------------------------------------------------------------
+Q46. [Intermediate] Explain cache tags: providesTags and invalidatesTags.
+ANSWER:
+Tags connect queries and mutations for AUTOMATIC re-fetching:
+- A query PROVIDES tags describing what data it holds.
+- A mutation INVALIDATES tags; any active query providing a matching tag re-fetches automatically.
+Use specific ids plus a "LIST" tag so adding an item refreshes the list, and editing one item refreshes only that item and the list.
+EXAMPLE:
+    getPosts: build.query<Post[], void>({
+      query: () => "posts",
+      providesTags: (result = []) => [
+        ...result.map(({ id }) => ({ type: "Post" as const, id })),
+        { type: "Post" as const, id: "LIST" },
+      ],
+    }),
+    getPost: build.query<Post, string>({ query: (id) => `posts/${id}`, providesTags: (r, e, id) => [{ type: "Post", id }] }),
+    addPost: build.mutation<Post, Partial<Post>>({ query: (body) => ({ url: "posts", method: "POST", body }), invalidatesTags: [{ type: "Post", id: "LIST" }] }),
+    updatePost: build.mutation<Post, Pick<Post, "id"> & Partial<Post>>({
+      query: ({ id, ...patch }) => ({ url: `posts/${id}`, method: "PATCH", body: patch }),
+      invalidatesTags: (r, e, { id }) => [{ type: "Post", id }],
+    }),
+
+
+------------------------------------------------------------------------------
+Q47. [Intermediate] How does RTK Query caching work? What is keepUnusedDataFor and deduplication?
+ANSWER:
+- Each endpoint + argument combination is one cache entry (e.g. getPost("1")).
+- Many components using the same query share ONE request and ONE cache entry (deduplication) and are counted as subscribers.
+- When the last subscriber unmounts, the data is kept for keepUnusedDataFor seconds (default 60) and then removed; if a component mounts again within that time, cached data shows instantly.
+- Re-fetch triggers: tag invalidation, refetch(), polling, refetchOnMountOrArgChange (boolean or seconds), refetchOnFocus / refetchOnReconnect (need setupListeners(store.dispatch)).
+EXAMPLE:
+    import { setupListeners } from "@reduxjs/toolkit/query";
+    setupListeners(store.dispatch);
+    useGetPostsQuery(undefined, { pollingInterval: 30000, refetchOnMountOrArgChange: 120 });
+
+
+------------------------------------------------------------------------------
+Q48. [Advanced] How do you do optimistic updates and pessimistic updates in RTK Query?
+ANSWER:
+- Optimistic: update the cache IMMEDIATELY before the server responds (feels instant); undo if it fails. Use onQueryStarted + api.util.updateQueryData, which returns a patch result with undo().
+- Pessimistic: wait for the server response, then update the cache with the returned data (no refetch needed).
+EXAMPLE:
+    toggleLike: build.mutation<void, { id: string }>({
+      query: ({ id }) => ({ url: `posts/${id}/like`, method: "POST" }),
+      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+        const patch = dispatch(api.util.updateQueryData("getPosts", undefined, (draft) => {
+          const post = draft.find(p => p.id === id);
+          if (post) post.liked = !post.liked;
+        }));
+        try { await queryFulfilled; } catch { patch.undo(); }     // rollback on error
+      },
+    }),
+    // pessimistic
+    async onQueryStarted(arg, { dispatch, queryFulfilled }) {
+      const { data: updated } = await queryFulfilled;
+      dispatch(api.util.updateQueryData("getPost", updated.id, (draft) => { Object.assign(draft, updated); }));
+    }
+
+
+------------------------------------------------------------------------------
+Q49. [Intermediate] How do you add auth headers, handle 401 token refresh and customise baseQuery?
+ANSWER:
+- prepareHeaders in fetchBaseQuery adds headers (e.g. a token from state).
+- Wrap baseQuery to retry after refreshing a token on 401 (use a mutex like async-mutex to avoid parallel refreshes).
+- queryFn lets an endpoint run any custom async logic (Firebase, GraphQL client, multiple requests).
+- transformResponse / transformErrorResponse reshape data; retry() wraps baseQuery with retries.
+EXAMPLE:
+    const baseQuery = fetchBaseQuery({
+      baseUrl: "/api",
+      credentials: "include",
+      prepareHeaders: (headers, { getState }) => {
+        const token = (getState() as RootState).auth.token;
+        if (token) headers.set("Authorization", `Bearer ${token}`);
+        return headers;
+      },
+    });
+    const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (args, api, extra) => {
+      let result = await baseQuery(args, api, extra);
+      if (result.error?.status === 401) {
+        const refresh = await baseQuery({ url: "/auth/refresh", method: "POST" }, api, extra);
+        if (refresh.data) {
+          api.dispatch(tokenRefreshed(refresh.data as { token: string }));
+          result = await baseQuery(args, api, extra);
+        } else {
+          api.dispatch(logout());
+        }
+      }
+      return result;
+    };
+
+
+------------------------------------------------------------------------------
+Q50. [Intermediate] How do you handle pagination and infinite scrolling in RTK Query?
+ANSWER:
+- Page-based: pass the page as the argument: useGetPostsQuery(page). Each page is cached separately.
+- Infinite scroll: RTK 2.6+ has build.infiniteQuery with initialPageParam and getNextPageParam, and a useXInfiniteQuery hook with fetchNextPage/hasNextPage (like React Query). Older approach: merge pages with serializeQueryArgs + merge + forceRefetch.
+EXAMPLE:
+    getFeed: build.infiniteQuery<Post[], string, number>({
+      infiniteQueryOptions: {
+        initialPageParam: 1,
+        getNextPageParam: (lastPage, allPages, lastPageParam) => (lastPage.length ? lastPageParam + 1 : undefined),
+      },
+      query: ({ queryArg: topic, pageParam }) => `feed?topic=${topic}&page=${pageParam}`,
+    }),
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useGetFeedInfiniteQuery("tech");
+    const posts = data?.pages.flat() ?? [];
+
+
+------------------------------------------------------------------------------
+Q51. [Intermediate] What are other useful RTK Query features? (selectFromResult, prefetch, code splitting, streaming, codegen)
+ANSWER:
+- selectFromResult: subscribe to only part of the result to reduce re-renders.
+- usePrefetch / api.util.prefetch: load data on hover before navigation.
+- api.injectEndpoints: split endpoints across files/features (code splitting).
+- onCacheEntryAdded: streaming updates (open a WebSocket when the cache entry is created, update the cache with updateCachedData, close on removal).
+- api.util.invalidateTags, upsertQueryData, resetApiState, getRunningQueriesThunk (SSR).
+- @rtk-query/codegen-openapi to generate endpoints/types from OpenAPI specs.
+- Endpoint selectors: api.endpoints.getPosts.select()(state) to read cache outside components.
+EXAMPLE:
+    const { post } = useGetPostsQuery(undefined, {
+      selectFromResult: ({ data }) => ({ post: data?.find(p => p.id === id) }),
+    });
+    const prefetchPost = usePrefetch("getPost");
+    <Link href={`/posts/${id}`} onMouseEnter={() => prefetchPost(id)}>Open</Link>
+
+
+------------------------------------------------------------------------------
+Q52. [Intermediate] RTK Query vs React Query (TanStack Query) vs SWR vs createAsyncThunk?
+ANSWER:
+- RTK Query: built into Redux Toolkit, cache lives in the Redux store (visible in DevTools), endpoints defined centrally with tags for invalidation, auto-generated hooks, codegen. Best if you already use Redux.
+- TanStack Query: library-agnostic, no Redux needed, query keys instead of tags, very rich features (infinite queries, devtools, suspense), huge community. Best when you do not need Redux for client state.
+- SWR (Vercel): simple, lightweight stale-while-revalidate fetching; fewer features (mutations/invalidation more manual).
+- createAsyncThunk: manual; you write loading state and caching yourself. Fine for one-off workflows, not for server caching.
+Interview line: "Server state belongs in a cache tool (RTK Query/TanStack Query); Redux slices are for client state."
+
+
+==============================================================================
+SECTION 8: REDUX WITH NEXT.JS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q53. [Intermediate] How do you set up Redux in the Next.js App Router?
+ANSWER:
+Key rules from the official Redux + Next.js guide:
+1. Create the store PER REQUEST, not as a global module variable (a global store on the server would be shared between users and leak data). Export a makeStore() function.
+2. Redux hooks work only in CLIENT components, so the Provider lives in a "use client" StoreProvider component; create the store once per client using useRef (or useState).
+3. React Server Components should NOT read or write the Redux store; fetch data on the server directly and pass it as props (or use it to initialise the store).
+4. Use the store only for global, mutable client data.
+EXAMPLE:
+    // lib/store.ts
+    import { configureStore } from "@reduxjs/toolkit";
+    export const makeStore = () => configureStore({ reducer: { counter: counterReducer, [api.reducerPath]: api.reducer },
+                                                     middleware: (g) => g().concat(api.middleware) });
+    export type AppStore = ReturnType<typeof makeStore>;
+    export type RootState = ReturnType<AppStore["getState"]>;
+    export type AppDispatch = AppStore["dispatch"];
+
+    // app/StoreProvider.tsx
+    "use client";
+    import { useRef } from "react";
+    import { Provider } from "react-redux";
+    import { makeStore, type AppStore } from "@/lib/store";
+    export default function StoreProvider({ children, initialCount }: { children: React.ReactNode; initialCount?: number }) {
+      const storeRef = useRef<AppStore | null>(null);
+      if (!storeRef.current) {
+        storeRef.current = makeStore();
+        if (initialCount !== undefined) storeRef.current.dispatch(initialized(initialCount));   // hydrate from server data
+      }
+      return <Provider store={storeRef.current}>{children}</Provider>;
+    }
+
+    // app/layout.tsx (server component)
+    export default function RootLayout({ children }: { children: React.ReactNode }) {
+      return <html lang="en"><body><StoreProvider>{children}</StoreProvider></body></html>;
+    }
+
+
+------------------------------------------------------------------------------
+Q54. [Intermediate] Why is a global/singleton store dangerous in Next.js (SSR)?
+ANSWER:
+On the server, module-level variables live as long as the server process and are SHARED by all requests. A global store would mix data from different users (user A could see user B's cart or session) and keep stale state. Creating the store inside makeStore() per request (and per client via useRef) isolates each user. Also: different routes may need different initial data; per-route store initialisation can be done in a layout's StoreProvider with props.
+
+
+------------------------------------------------------------------------------
+Q55. [Intermediate] How do you pass server-fetched data into the Redux store in Next.js?
+ANSWER:
+Fetch in a Server Component, pass the data as props to the client StoreProvider (or a client component), and dispatch an initialising action once (inside the useRef guard), or pass preloadedState to makeStore(preloadedState). For RTK Query, you can dispatch upsertQueryData so hooks have the data immediately.
+EXAMPLE:
+    // app/products/page.tsx (server)
+    export default async function Page() {
+      const products = await getProducts();
+      return <ProductsStoreInit products={products}><ProductList /></ProductsStoreInit>;
+    }
+    // client
+    "use client";
+    function ProductsStoreInit({ products, children }) {
+      const store = useAppStore();
+      const initialized = useRef(false);
+      if (!initialized.current) { store.dispatch(productsLoaded(products)); initialized.current = true; }
+      return children;
+    }
+Older Pages Router: next-redux-wrapper with getServerSideProps/getStaticProps and a HYDRATE action.
+
+
+------------------------------------------------------------------------------
+Q56. [Intermediate] Do you still need Redux in a Next.js App Router app?
+ANSWER:
+Often LESS than before:
+- Server Components fetch data on the server -> no global client cache needed for many pages.
+- URL search params hold filters/pagination.
+- Server Actions handle mutations; revalidatePath/revalidateTag refresh data.
+- React Query/RTK Query handle client-side server state.
+- Small global UI state can use Context or Zustand.
+Redux still fits for: complex interactive client apps (dashboards, editors, trading/betting slips, carts with complex rules, real-time data via websockets, offline support), large teams, or existing Redux code. A strong answer explains this trade-off rather than "always Redux".
+
+
+==============================================================================
+SECTION 9: PERSISTENCE, PERFORMANCE, CODE SPLITTING AND TESTING
+==============================================================================
+
+------------------------------------------------------------------------------
+Q57. [Intermediate] How do you persist Redux state (redux-persist)? Any gotchas?
+ANSWER:
+redux-persist saves selected slices to storage (localStorage, sessionStorage, AsyncStorage) and rehydrates them on load. Wrap the root reducer with persistReducer, create persistStore(store), and delay rendering with <PersistGate>.
+Gotchas:
+- Ignore redux-persist's non-serializable actions in the serializability check (FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER).
+- Whitelist only what is needed (do not persist RTK Query cache or sensitive data like tokens in localStorage).
+- Use version + migrate when the state shape changes.
+- Next.js: localStorage does not exist on the server; create the storage only in the browser (or use a noop storage on the server) and avoid hydration mismatch (PersistGate or render after mount).
+- Simpler alternative: a listener middleware that saves specific slices and preloadedState on startup.
+EXAMPLE:
+    import { persistReducer, persistStore, FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER } from "redux-persist";
+    import storage from "redux-persist/lib/storage";
+    const persisted = persistReducer({ key: "root", storage, whitelist: ["cart", "settings"], version: 1 }, rootReducer);
+    export const store = configureStore({
+      reducer: persisted,
+      middleware: (g) => g({ serializableCheck: { ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER] } }),
+    });
+    export const persistor = persistStore(store);
+    <Provider store={store}><PersistGate loading={null} persistor={persistor}><App /></PersistGate></Provider>
+
+
+------------------------------------------------------------------------------
+Q58. [Intermediate] Why must state and actions be serializable?
+ANSWER:
+Redux DevTools (time travel, export/import), persistence (JSON storage), SSR hydration and debugging all assume plain data. Non-serializable values (Promises, functions, class instances, Map/Set, Date, Error objects, DOM nodes) break these features and can cause subtle bugs. RTK's serializableCheck middleware warns in development. Store Dates as ISO strings or timestamps; store ids instead of class instances. You can ignore specific paths/actions if you truly need to.
+
+
+------------------------------------------------------------------------------
+Q59. [Advanced] How do you optimise Redux performance in a large app?
+ANSWER:
+1. Select minimal data; avoid returning new references from selectors; use createSelector for derived data.
+2. Normalize state (entity adapter) and pass IDs to list items; each item selects its own entity (wrap items in React.memo).
+3. Keep frequently changing, local state OUT of Redux (inputs, hover, animation).
+4. Split state into slices so updates touch small parts; avoid deep nested updates.
+5. Use RTK Query selectFromResult for partial subscriptions.
+6. Batch dispatches (React 18 auto-batches; RTK has autoBatchEnhancer for low-priority actions).
+7. Avoid heavy work inside reducers; move it to selectors or the server.
+8. Code-split reducers/endpoints (combineSlices / injectEndpoints).
+9. Profile with React DevTools Profiler and Redux DevTools (actions per second, state size).
+10. Turn off dev checks (immutable/serializable) only if they slow down development with very large state (they are not in production anyway).
+
+
+------------------------------------------------------------------------------
+Q60. [Advanced] How do you code-split or lazy-load reducers? What is combineSlices?
+ANSWER:
+Large apps load slices only when a feature/route is used. RTK 2's combineSlices creates a root reducer that supports INJECTION: slice.injectInto(rootReducer) or rootReducer.inject(slice) at runtime, with typed lazy-loaded state (withLazyLoadedSlices). For RTK Query, api.injectEndpoints adds endpoints from feature files.
+EXAMPLE:
+    // store.ts
+    import { combineSlices, configureStore } from "@reduxjs/toolkit";
+    export interface LazyLoadedSlices {}
+    export const rootReducer = combineSlices(authSlice, api).withLazyLoadedSlices<LazyLoadedSlices>();
+    export const makeStore = () => configureStore({ reducer: rootReducer, middleware: (g) => g().concat(api.middleware) });
+
+    // features/reports/reportsSlice.ts (loaded with the reports route)
+    declare module "@/lib/store" { interface LazyLoadedSlices extends WithSlice<typeof reportsSlice> {} }
+    const injected = reportsSlice.injectInto(rootReducer);
+    export const { selectReports } = injected.selectors;
+Older approach: store.replaceReducer(createRootReducer(asyncReducers)).
+
+
+------------------------------------------------------------------------------
+Q61. [Intermediate] How do you test Redux code (reducers, selectors, thunks, components)?
+ANSWER:
+Redux recommends INTEGRATION tests: render components with a real store and mock the network (MSW), rather than testing implementation details. Unit test complex reducers/selectors as pure functions.
+EXAMPLE:
+    // reducer (pure function)
+    test("adds todo", () => {
+      const state = todosReducer(undefined, todoAdded("Learn"));
+      expect(state.ids).toHaveLength(1);
+    });
+    // selector
+    expect(selectTotal({ cart: { items: [{ price: 10, qty: 2 }] }, settings: { taxRate: 0 } } as RootState)).toBe(20);
+    // thunk with a real store + MSW mocking the API
+    test("fetchPosts stores posts", async () => {
+      const store = makeStore();
+      await store.dispatch(fetchPosts(1));
+      expect(store.getState().posts.items.length).toBeGreaterThan(0);
+    });
+    // component: custom render helper
+    function renderWithProviders(ui: React.ReactElement, { preloadedState = {}, store = makeStore(preloadedState) } = {}) {
+      return { store, ...render(<Provider store={store}>{ui}</Provider>) };
+    }
+    renderWithProviders(<Counter />, { preloadedState: { counter: { value: 5 } } });
+    expect(screen.getByText(/5/)).toBeInTheDocument();
+(makeStore should accept preloadedState for tests.)
+
+
+------------------------------------------------------------------------------
+Q62. [Basic] What is Redux DevTools and what can you do with it?
+ANSWER:
+A browser extension (enabled automatically by configureStore in development) that shows: the list of dispatched actions, payloads, state diffs, the full state tree, time-travel (jump to any earlier state), skip/replay actions, export/import state for bug reports, action trace (where the action was dispatched), and RTK Query cache entries. Disable or sanitise in production (devTools: process.env.NODE_ENV !== "production", actionSanitizer for sensitive data).
+
+
+==============================================================================
+SECTION 10: REDUX VS ALTERNATIVES
+==============================================================================
+
+------------------------------------------------------------------------------
+Q63. [Intermediate] Redux vs Context API. Can Context replace Redux?
+ANSWER:
+Context is a DEPENDENCY INJECTION mechanism (pass a value down without props), not a state manager. Combined with useState/useReducer it can manage simple global state.
+Differences:
+- Re-renders: every consumer of a context re-renders when the context value changes, even if it uses only one field (you must split contexts or memoize). React-Redux lets each component subscribe to exactly the slice it needs (selector-based).
+- Tooling: Redux has DevTools, middleware, time travel; Context has none.
+- Structure: Redux gives standard patterns for complex update logic and async; Context leaves it to you.
+- Context is built in, zero dependencies, perfect for rarely changing values (theme, locale, auth user, feature flags).
+Answer: Context + useReducer can replace Redux for small/medium apps with low-frequency updates; for large apps with frequent updates and complex logic, Redux (or Zustand) scales better.
+
+
+------------------------------------------------------------------------------
+Q64. [Intermediate] Redux vs Zustand vs Jotai vs Recoil vs MobX?
+ANSWER:
+- Redux Toolkit: centralized store, actions/reducers, strict patterns, DevTools, middleware, RTK Query; best for large teams and complex apps; more structure/boilerplate than others.
+- Zustand: tiny hook-based store, no Provider needed, minimal boilerplate, selector subscriptions, middleware (persist, devtools, immer). Very popular for small-to-medium apps.
+- Jotai: ATOMIC state (small independent atoms composed together), React-centric, fine-grained re-renders.
+- Recoil: atom-based from Meta; now archived/unmaintained (do not choose for new projects).
+- MobX: observable/reactive state with automatic tracking, mutable style, less boilerplate, more "magic".
+- Server-state tools (TanStack Query, SWR, RTK Query) are separate from client-state tools.
+EXAMPLE (Zustand for comparison):
+    import { create } from "zustand";
+    const useCart = create<{ items: Item[]; add: (i: Item) => void }>((set) => ({
+      items: [],
+      add: (i) => set((s) => ({ items: [...s.items, i] })),
+    }));
+    const items = useCart((s) => s.items);
+
+
+------------------------------------------------------------------------------
+Q65. [Intermediate] What is the difference between useReducer and Redux?
+ANSWER:
+Both use the reducer pattern (state, action) => newState.
+- useReducer: LOCAL to one component (and its children via props/context); no middleware, no DevTools, no global access; state is lost when the component unmounts.
+- Redux: GLOBAL store outside React; any component can read/dispatch; middleware, DevTools, persistence, selectors with fine-grained subscriptions.
+Use useReducer for complex local state (a form with many fields or a multi-step component); Redux for app-wide shared state.
+
+
+==============================================================================
+SECTION 11: SCENARIO AND CODING QUESTIONS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q66. [Intermediate] Build a shopping cart slice with add, remove, update quantity, and total selectors.
+ANSWER:
+EXAMPLE:
+    type CartItem = { id: string; name: string; price: number; qty: number };
+    type CartState = { items: CartItem[]; coupon: string | null };
+    const initialState: CartState = { items: [], coupon: null };
+
+    const cartSlice = createSlice({
+      name: "cart",
+      initialState,
+      reducers: {
+        itemAdded(state, action: PayloadAction<Omit<CartItem, "qty">>) {
+          const existing = state.items.find(i => i.id === action.payload.id);
+          if (existing) existing.qty += 1;
+          else state.items.push({ ...action.payload, qty: 1 });
+        },
+        itemRemoved(state, action: PayloadAction<string>) {
+          state.items = state.items.filter(i => i.id !== action.payload);
+        },
+        quantityChanged(state, action: PayloadAction<{ id: string; qty: number }>) {
+          const item = state.items.find(i => i.id === action.payload.id);
+          if (!item) return;
+          if (action.payload.qty <= 0) state.items = state.items.filter(i => i.id !== item.id);
+          else item.qty = action.payload.qty;
+        },
+        cartCleared: () => initialState,
+      },
+    });
+    export const { itemAdded, itemRemoved, quantityChanged, cartCleared } = cartSlice.actions;
+
+    const selectItems = (s: RootState) => s.cart.items;
+    export const selectItemCount = createSelector([selectItems], items => items.reduce((n, i) => n + i.qty, 0));
+    export const selectCartTotal = createSelector([selectItems], items => items.reduce((t, i) => t + i.price * i.qty, 0));
+
+
+------------------------------------------------------------------------------
+Q67. [Intermediate] Implement an authentication slice with login thunk, token, and logout.
+ANSWER:
+EXAMPLE:
+    type AuthState = { user: User | null; status: "idle" | "loading" | "failed"; error: string | null };
+    export const login = createAsyncThunk<User, { email: string; password: string }, { rejectValue: string }>(
+      "auth/login",
+      async (credentials, { rejectWithValue }) => {
+        const res = await fetch("/api/login", { method: "POST", body: JSON.stringify(credentials),
+                                               headers: { "Content-Type": "application/json" }, credentials: "include" });
+        if (!res.ok) return rejectWithValue((await res.json()).message ?? "Login failed");
+        return (await res.json()) as User;        // token kept in an HttpOnly cookie, not in Redux/localStorage
+      }
+    );
+    const authSlice = createSlice({
+      name: "auth",
+      initialState: { user: null, status: "idle", error: null } as AuthState,
+      reducers: { logout: (state) => { state.user = null; } },
+      extraReducers: (b) => b
+        .addCase(login.pending, (s) => { s.status = "loading"; s.error = null; })
+        .addCase(login.fulfilled, (s, a) => { s.status = "idle"; s.user = a.payload; })
+        .addCase(login.rejected, (s, a) => { s.status = "failed"; s.error = a.payload ?? "Unknown error"; }),
+      selectors: { selectIsLoggedIn: (s) => s.user !== null },
+    });
+Security note: prefer HttpOnly cookies for tokens; anything in Redux/localStorage is readable by XSS.
+
+
+------------------------------------------------------------------------------
+Q68. [Intermediate] Implement a debounced search with Redux (thunk or listener) and avoid race conditions.
+ANSWER:
+Race condition: older slower responses can arrive after newer ones and overwrite results. Fix by aborting previous requests or ignoring stale ones (compare requestId).
+EXAMPLE (createAsyncThunk + abort):
+    let lastPromise: { abort: () => void } | undefined;
+    function onSearchChange(q: string) {
+      lastPromise?.abort();
+      lastPromise = dispatch(searchProducts(q));       // previous request cancelled
+    }
+    // in the slice: ignore stale results
+    .addCase(searchProducts.fulfilled, (s, a) => {
+      if (a.meta.requestId === s.currentRequestId) s.results = a.payload;
+    })
+    .addCase(searchProducts.pending, (s, a) => { s.currentRequestId = a.meta.requestId; })
+Listener version: cancelActiveListeners() + delay(300) (see the listener middleware question). RTK Query version: useSearchQuery(debouncedTerm) with a useDebounce hook; RTK Query handles stale responses per argument automatically.
+
+
+------------------------------------------------------------------------------
+Q69. [Advanced] How would you structure the Redux code of a large Next.js application?
+ANSWER:
+- Feature folders ("ducks" pattern): features/cart/{cartSlice.ts, cartSelectors.ts, cartThunks.ts, CartView.tsx, cart.test.ts}.
+- lib/store.ts (makeStore, types), lib/hooks.ts (typed hooks), app/StoreProvider.tsx (client).
+- services/api.ts (createApi base) + feature files with injectEndpoints.
+- Slices for client state only; server data via RTK Query or Server Components.
+- Normalized entities with createEntityAdapter; derived data via createSelector.
+- Side effects in thunks or listener middleware, not components (keeps components simple).
+- Shared actions (logout/reset) in a common file to avoid circular imports.
+- Strict TypeScript; tests with MSW + renderWithProviders.
+- Lazy-loaded slices via combineSlices for big feature areas.
+
+
+==============================================================================
+SECTION 12: TRICKY AND RAPID-FIRE QUESTIONS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q70. [Basic] Can you have multiple stores in Redux?
+ANSWER:
+Technically yes, but Redux recommends ONE store per app (single source of truth) and splitting state with slices/combineReducers. Multiple stores complicate DevTools, middleware and cross-state logic. Exceptions: micro-frontends or isolated embedded widgets. (In Next.js you create one store per request/user, which is still one store per app instance.)
+
+
+------------------------------------------------------------------------------
+Q71. [Basic] Is Redux synchronous or asynchronous?
+ANSWER:
+Redux core is SYNCHRONOUS: dispatch runs reducers immediately and the state is updated when dispatch returns. Async behaviour comes from middleware (thunks, sagas, listeners, RTK Query).
+EXAMPLE:
+    dispatch(incremented());
+    console.log(store.getState().counter.value);   // already updated
+
+
+------------------------------------------------------------------------------
+Q72. [Basic] Can you dispatch an action inside a reducer?
+ANSWER:
+No. Reducers must be pure; dispatching inside a reducer throws "Reducers may not dispatch actions." Use middleware, thunks or listeners to dispatch follow-up actions, or let several slices respond to the same action via extraReducers.
+
+
+------------------------------------------------------------------------------
+Q73. [Basic] What happens when an action is dispatched that no reducer handles?
+ANSWER:
+Every reducer receives it, finds no matching case and returns its current state unchanged. The state reference stays the same, so no component re-renders. (That is why the default case must return state.)
+
+
+------------------------------------------------------------------------------
+Q74. [Basic] Why do we need action types as strings? Why "domain/event" naming?
+ANSWER:
+Strings are serializable (DevTools, logging, persistence), readable in logs, and unique keys for reducers to match. The "slice/eventName" convention (auto-generated by createSlice) avoids name collisions between features and describes events ("todos/todoAdded") rather than setters ("SET_TODOS"), which makes the action log tell the story of what happened.
+
+
+------------------------------------------------------------------------------
+Q75. [Intermediate] Should you store derived data (like totals or filtered lists) in Redux?
+ANSWER:
+No. Keep the MINIMAL state and derive the rest with selectors (memoized with createSelector). Storing derived data duplicates information that can go out of sync (e.g. updating items but forgetting to update total).
+
+
+------------------------------------------------------------------------------
+Q76. [Intermediate] What is the difference between isLoading and isFetching in RTK Query?
+ANSWER:
+isLoading is true only for the FIRST request when there is no data yet (show a full spinner). isFetching is true for ANY request in progress, including background re-fetches when cached data is already shown (show a small "refreshing" indicator). Similarly, data keeps the last successful result while currentData is undefined while a new argument is loading.
+
+
+------------------------------------------------------------------------------
+Q77. [Intermediate] What is the difference between getState in thunks and useSelector?
+ANSWER:
+getState() reads the current state ONCE at that moment (no subscription, no re-render), useful in thunks/middleware to decide logic. useSelector subscribes a component so it re-renders when the selected data changes. Never call store.getState() in render to display data (the component will not update).
+
+
+------------------------------------------------------------------------------
+Q78. [Intermediate] What changed in Redux Toolkit 2.0 / React-Redux 9 (2023-2024)?
+ANSWER:
+- extraReducers and createReducer object syntax REMOVED (use the builder callback).
+- configureStore middleware and enhancers options must be callbacks.
+- createStore officially deprecated (still works, marked in editors) in favour of configureStore.
+- New: combineSlices with lazy loading/injection, selectors field in createSlice, create callback syntax in reducers (create.asyncThunk with buildCreateSlice), entity adapter improvements, Reselect 5 with weakMapMemoize, ESM/CJS packaging modernised, Immer 10.
+- Action types must be strings; UnknownAction replaces AnyAction type.
+- React-Redux 9 requires React 18 (useSyncExternalStore), adds .withTypes() for hooks; dev checks for unstable selectors.
+- RTK Query: infinite queries (2.6), better SSR helpers.
+
+
+------------------------------------------------------------------------------
+Q79. [Intermediate] What are common Redux mistakes in real projects?
+ANSWER:
+1. Mutating state outside Immer (or in classic reducers), so the UI does not update.
+2. Putting everything in Redux (form inputs, server cache, URL state).
+3. Non-serializable values in state/actions (Date, class instances, Promises).
+4. Selectors returning new references -> excessive re-renders.
+5. Using a global store in Next.js SSR (data leaks between users).
+6. Business logic and API calls spread across components instead of thunks/listeners.
+7. Storing tokens in Redux/localStorage instead of HttpOnly cookies.
+8. Duplicated data instead of normalization; derived data stored in state.
+9. Not handling loading/error states or race conditions.
+10. Writing classic switch-reducer Redux by hand instead of RTK.
+
+
+==============================================================================
+APPENDIX 1: QUICK REVISION: "DIFFERENCE BETWEEN" CHEAT SHEET
+==============================================================================
+
+- action vs action creator ........ plain object describing an event vs function returning it
+- reducer vs middleware ........... pure state calculation vs side-effect layer around dispatch
+- reducers vs extraReducers ....... own actions (creators generated) vs respond to external actions
+- createSlice vs createReducer .... reducers + actions together vs reducer only
+- thunk vs createAsyncThunk ....... manual async function vs standard pending/fulfilled/rejected lifecycle
+- thunk vs saga vs listener ....... async functions vs generators/effects vs RTK reactive effects
+- takeEvery vs takeLatest vs takeLeading ... all / only last / only first while running
+- rejectWithValue vs throw ........ custom payload vs serialized action.error
+- unwrap() ........................ turns dispatch result into a value-or-throw Promise
+- useSelector vs connect .......... hook subscription vs HOC (mapState/mapDispatch)
+- useSelector vs getState ......... subscribes and re-renders vs one-time read
+- selector vs createSelector ...... plain function vs memoized (recompute only when inputs change)
+- normalized vs nested state ...... entities by id + ids array vs nested copies
+- createEntityAdapter ............. CRUD helpers + selectors for normalized state
+- RTK Query vs createAsyncThunk ... automatic caching/refetching vs manual loading state
+- RTK Query vs TanStack Query ..... Redux-integrated, tags vs standalone, query keys
+- providesTags vs invalidatesTags . query declares data vs mutation triggers refetch
+- isLoading vs isFetching ......... first load only vs any request in flight
+- optimistic vs pessimistic ....... update cache before response (undo on error) vs after response
+- Redux vs Context ................ state manager with selective subscriptions vs value injection (all consumers re-render)
+- Redux vs useReducer ............. global store + middleware vs local component state
+- Redux vs Zustand ................ structured, actions/reducers vs minimal hook store
+- client state vs server state .... owned by UI vs cached copy of backend data
+- global store vs makeStore() ..... shared module singleton (SSR leak) vs per-request store
+- persist vs preloadedState ....... automatic storage sync vs initial state passed once
+- combineReducers vs combineSlices  static root reducer vs supports lazy injection
+
+
+==============================================================================
+APPENDIX 2: LAST-DAY REVISION CHECKLIST
+==============================================================================
+
+1. Explain Redux: store, actions, reducers, dispatch, 3 principles, one-way data flow, immutability.
+2. When to use Redux and what NOT to store (local UI, forms, server cache, URL, non-serializable values).
+3. RTK: configureStore defaults, createSlice, Immer rules, prepare, extraReducers builder, createAction, slice selectors.
+4. React-Redux: Provider, useSelector re-render rules, useDispatch, typed hooks (.withTypes), connect basics.
+5. Selectors: createSelector memoization, selectors with arguments, common mistakes.
+6. Async: middleware signature, custom middleware, thunks, createAsyncThunk lifecycle, rejectWithValue, unwrap, abort, condition.
+7. Listener middleware vs saga (takeLatest), race conditions and cancellation.
+8. Normalization + createEntityAdapter CRUD and selectors.
+9. RTK Query: createApi, hooks and flags, tags, caching (keepUnusedDataFor), optimistic updates, auth/reauth baseQuery, pagination/infinite query.
+10. Next.js: makeStore per request, client StoreProvider with useRef, no store in Server Components, hydrating with server data, when Redux is not needed.
+11. Persistence, serializability, performance tuning, code splitting (combineSlices/injectEndpoints), testing with MSW, DevTools.
+12. Be ready to WRITE: counter, cart slice with selectors, auth login thunk, RTK Query CRUD API with tags, custom logger middleware, Next.js StoreProvider.
+
+==============================================================================
+ END OF Redux_2027  -  Good luck with your interviews!
+==============================================================================
