@@ -1,0 +1,1472 @@
+==============================================================================
+ RTL_2027  -  REACT TESTING LIBRARY INTERVIEW QUESTIONS AND ANSWERS (BASIC TO ADVANCED)
+ For: Frontend / Next.js developers with 4+ years of experience
+ Total questions: 70
+==============================================================================
+
+HOW TO USE THIS FILE
+  - Each item is: the QUESTION (with level tag), then the ANSWER, then an EXAMPLE,
+    then an optional TIP. Read the question, answer it aloud, then check the answer.
+  - Level tags: [Basic] must know, [Intermediate] asked in most 3-6 year rounds,
+    [Advanced] asked for senior/mid-senior roles and deep-dive follow-ups.
+  - Search by keyword (Ctrl+F), e.g. "getByRole", "waitFor", "userEvent", "act".
+  - Tip for answering in interviews: Definition -> Why it matters -> Small example
+    -> Pitfall / real project experience.
+
+TABLE OF CONTENTS
+  Section  1: RTL FUNDAMENTALS AND PHILOSOPHY  (Q1 - Q8)
+  Section  2: QUERIES IN DEPTH  (Q9 - Q20)
+  Section  3: USER-EVENT AND FIREEVENT  (Q21 - Q26)
+  Section  4: ASYNC UTILITIES AND ACT  (Q27 - Q30)
+  Section  5: JEST-DOM MATCHERS  (Q31 - Q33)
+  Section  6: CONFIGURATION AND TEST UTILITIES  (Q34 - Q37)
+  Section  7: TESTING COMMON COMPONENT PATTERNS  (Q38 - Q51)
+  Section  8: RTL WITH NEXT.JS  (Q52 - Q54)
+  Section  9: BEST PRACTICES AND COMMON MISTAKES  (Q55 - Q58)
+  Section 10: SCENARIO AND CODING QUESTIONS  (Q59 - Q62)
+  Section 11: TRICKY AND RAPID-FIRE QUESTIONS  (Q63 - Q70)
+  Appendix 1: QUICK REVISION CHEAT SHEET
+  Appendix 2: LAST-DAY REVISION CHECKLIST
+
+==============================================================================
+SECTION 1: RTL FUNDAMENTALS AND PHILOSOPHY
+==============================================================================
+
+------------------------------------------------------------------------------
+Q1. [Basic] What is React Testing Library (RTL)?
+ANSWER:
+React Testing Library (@testing-library/react) is a lightweight library for testing React components by rendering them into a simulated DOM (jsdom/happy-dom) and interacting with them the way a USER would: finding elements by their role, label or text, clicking, typing, and checking what appears on screen.
+It is NOT a test runner. You use it together with a runner such as Jest or Vitest (runner + assertions) and usually with:
+- @testing-library/dom: the core query engine (a required peer dependency of RTL v16+, install it yourself).
+- @testing-library/user-event: realistic user interactions.
+- @testing-library/jest-dom: readable DOM matchers (toBeInTheDocument, toBeDisabled...).
+EXAMPLE:
+    npm i -D @testing-library/react @testing-library/dom @testing-library/user-event @testing-library/jest-dom
+
+    import { render, screen } from "@testing-library/react";
+    import userEvent from "@testing-library/user-event";
+    import { Counter } from "./Counter";
+
+    test("increments the count", async () => {
+      const user = userEvent.setup();
+      render(<Counter />);
+      await user.click(screen.getByRole("button", { name: /increment/i }));
+      expect(screen.getByText("Count: 1")).toBeInTheDocument();
+    });
+
+
+------------------------------------------------------------------------------
+Q2. [Basic] What is the guiding principle of Testing Library?
+ANSWER:
+"The more your tests resemble the way your software is used, the more confidence they can give you."
+Users do not know about component state, props, hooks or class names. They see text, labels, buttons, headings and they click and type. So RTL:
+- gives queries based on what users (including screen reader users) perceive,
+- does not give access to component instances or internal state,
+- encourages testing BEHAVIOUR (input -> visible output) instead of IMPLEMENTATION.
+Result: tests survive refactors (rename state, switch from useState to useReducer, replace a library) as long as the user experience stays the same.
+Analogy: a restaurant inspector judges the food served to the table, not which pans the chef used. RTL tests the dish, not the kitchen.
+
+
+------------------------------------------------------------------------------
+Q3. [Basic] What is the difference between RTL and Enzyme? Why did the community move to RTL?
+ANSWER:
+- Enzyme: tests implementation details: shallow rendering (one level, children stubbed), wrapper.state(), wrapper.instance().method(), wrapper.find("ClassName"), setProps. Tests often broke on harmless refactors and passed while the UI was broken. No official adapters for React 18/19; effectively unmaintained.
+- RTL: full rendering into a real DOM, user-centric queries, no access to internals, encourages accessible markup, maintained and recommended by the React docs/community.
+EXAMPLE:
+    // Enzyme style (implementation detail)
+    const wrapper = shallow(<Toggle />);
+    wrapper.instance().toggle();
+    expect(wrapper.state("on")).toBe(true);
+
+    // RTL style (behaviour)
+    render(<Toggle />);
+    await user.click(screen.getByRole("switch", { name: /dark mode/i }));
+    expect(screen.getByRole("switch", { name: /dark mode/i })).toBeChecked();
+
+
+------------------------------------------------------------------------------
+Q4. [Basic] What are "implementation details"? Give examples of tests that check them.
+ANSWER:
+Implementation details are things the user of your code does not see or use. Examples:
+- Internal state values (isOpen, count) or the name of a state variable.
+- Which hooks a component uses, how many times it re-renders.
+- Private helper functions inside the component.
+- CSS class names used only for styling, DOM structure (div > div > span).
+- Child component names/props (checking that <Modal> received prop X).
+Two problems: FALSE NEGATIVES (test breaks on refactor while the app works) and FALSE POSITIVES (test passes while the app is broken, e.g. the handler exists but the button is not connected).
+Two "users" of a component: the END USER (sees/clicks the UI) and the DEVELOPER (renders it with props). Tests should only use what these two users use.
+
+
+------------------------------------------------------------------------------
+Q5. [Basic] How does render() work? What does it return?
+ANSWER:
+render(ui, options) creates a container div, appends it to document.body, and renders your component into it (using createRoot, wrapped in act so effects run). It returns:
+- container: the div your component was rendered into.
+- baseElement: the element where queries are bound (document.body by default).
+- rerender(newUi): render again with new props into the same root (tests prop updates).
+- unmount(): unmount the component (test cleanup/effects).
+- asFragment(): a DocumentFragment of the output (snapshots/diffs).
+- debug(): print the DOM.
+- All queries bound to baseElement (getByRole, ...), but prefer screen.
+Options: wrapper (providers), container (custom container element), baseElement, hydrate (test SSR hydration), queries (custom queries).
+RTL automatically CLEANS UP (unmounts and removes the container) after each test if your test runner exposes a global afterEach (Jest, or Vitest with globals: true). No need to call cleanup manually.
+EXAMPLE:
+    const { rerender, unmount, container, asFragment } = render(<Greeting name="Sam" />);
+    expect(screen.getByRole("heading")).toHaveTextContent("Hello, Sam");
+    rerender(<Greeting name="Alex" />);
+    expect(screen.getByRole("heading")).toHaveTextContent("Hello, Alex");
+    unmount();
+    expect(container).toBeEmptyDOMElement();
+
+
+------------------------------------------------------------------------------
+Q6. [Basic] What is screen and why is it recommended?
+ANSWER:
+screen is an object with all queries pre-bound to document.body. Benefits:
+- No need to destructure queries from render (const { getByText } = render(...)) and keep that list up to date.
+- Works for content rendered OUTSIDE the container (portals, modals, toasts appended to body).
+- Includes debug helpers: screen.debug(), screen.logTestingPlaygroundURL().
+EXAMPLE:
+    render(<LoginForm />);
+    screen.getByRole("textbox", { name: /email/i });
+    screen.debug();                                // whole body
+    screen.debug(screen.getByRole("form"));        // one element
+
+
+------------------------------------------------------------------------------
+Q7. [Intermediate] Is RTL only for unit tests? What kind of tests is it best for?
+ANSWER:
+RTL shines at INTEGRATION-style component tests: render a feature (a form with validation, a list with filters, a page section with data fetching mocked by MSW and real providers) and test the user flow. It also works for small unit tests of reusable components and custom hooks (renderHook).
+It does not replace E2E tests (Playwright/Cypress) because jsdom has no real layout, CSS rendering, navigation between real pages, or browser-specific behaviour.
+"Write tests. Not too many. Mostly integration." (testing trophy)
+
+
+------------------------------------------------------------------------------
+Q8. [Intermediate] Which environments and runners can RTL run in? Jest vs Vitest setup differences?
+ANSWER:
+RTL needs a DOM: jsdom (most common) or happy-dom. Runners: Jest (testEnvironment: "jsdom", install jest-environment-jsdom) or Vitest (environment: "jsdom" | "happy-dom"). Browser-based options also exist (Vitest browser mode, Playwright component tests with their own APIs).
+Differences:
+- Jest: globals (describe, test, afterEach) available, so RTL auto-cleanup works; jest-dom import: import "@testing-library/jest-dom".
+- Vitest: enable globals: true for auto-cleanup, or call afterEach(cleanup) yourself; jest-dom import: import "@testing-library/jest-dom/vitest".
+EXAMPLE (vitest.config.ts):
+    export default defineConfig({
+      plugins: [react()],
+      test: { environment: "jsdom", globals: true, setupFiles: ["./vitest.setup.ts"] },
+    });
+    // vitest.setup.ts
+    import "@testing-library/jest-dom/vitest";
+
+
+==============================================================================
+SECTION 2: QUERIES IN DEPTH
+==============================================================================
+
+------------------------------------------------------------------------------
+Q9. [Basic] Explain getBy, queryBy and findBy (and their All variants). What happens with 0, 1 or many matches?
+ANSWER:
+                      0 matches        1 match        >1 matches       Async?
+    getBy...          throws error     returns el     throws error     no
+    queryBy...        returns null     returns el     throws error     no
+    findBy...         rejects          resolves el    rejects          yes (retries up to 1000ms)
+    getAllBy...       throws error     array          array            no
+    queryAllBy...     returns []       array          array            no
+    findAllBy...      rejects          array          array            yes
+When to use:
+- getBy: the element SHOULD be present now (default choice). The thrown error prints the DOM, which helps debugging.
+- queryBy: ONLY to assert that something is NOT present.
+- findBy: the element will appear LATER (after a fetch, timer, lazy load). findBy = waitFor + getBy.
+EXAMPLE:
+    expect(screen.getByRole("button", { name: /save/i })).toBeEnabled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(await screen.findByText(/welcome back/i)).toBeInTheDocument();
+    expect(screen.getAllByRole("row")).toHaveLength(4);
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+
+
+------------------------------------------------------------------------------
+Q10. [Basic] What is the recommended priority of queries?
+ANSWER:
+From the Testing Library docs:
+1. Queries accessible to everyone (they reflect what users and assistive tech see):
+   - getByRole (TOP choice, with the name option)
+   - getByLabelText (form fields)
+   - getByPlaceholderText (only if no label; placeholder is not a label)
+   - getByText (non-interactive content: paragraphs, divs, spans)
+   - getByDisplayValue (current value of input/select/textarea)
+2. Semantic queries:
+   - getByAltText (img, area, input type=image)
+   - getByTitle (title attribute; inconsistently read by screen readers)
+3. Test IDs:
+   - getByTestId (last resort: elements with no accessible way to query, or dynamic text)
+TIP: If you cannot find an element by role or label, it is often a sign the UI is NOT accessible. Fix the markup, not the test.
+
+
+------------------------------------------------------------------------------
+Q11. [Intermediate] How does getByRole work? What is an accessible name? What options does it accept?
+ANSWER:
+getByRole finds elements by their ARIA role (explicit role="..." or IMPLICIT role from the HTML element: <button> -> button, <a href> -> link, <h2> -> heading). The name option matches the ACCESSIBLE NAME, which the browser computes from: aria-labelledby > aria-label > associated <label> > content text (for buttons/links/headings) > alt (images) > title/placeholder (fallbacks).
+Options:
+- name: string | RegExp | function (the accessible name).
+- description: accessible description (aria-describedby).
+- level: heading level (1-6).
+- hidden: true to include elements hidden from the accessibility tree (display:none, aria-hidden). Default false.
+- checked, selected, pressed, expanded, current, busy, value: { now, min, max, text } filter by ARIA states.
+- queryFallbacks: match fallback roles in role="a b".
+EXAMPLE:
+    screen.getByRole("button", { name: "Submit" });
+    screen.getByRole("button", { name: /submit/i });
+    screen.getByRole("heading", { level: 2, name: /pricing/i });
+    screen.getByRole("checkbox", { name: /remember me/i, checked: true });
+    screen.getByRole("tab", { selected: true });
+    screen.getByRole("button", { name: /menu/i, expanded: false });
+    screen.getByRole("button", { pressed: true });                // aria-pressed toggle button
+    screen.getByRole("link", { current: "page" });                 // aria-current="page"
+    screen.getByRole("textbox", { description: /at least 8 characters/i });
+    screen.getByRole("dialog", { name: /delete item/i });
+    // icon button: name comes from aria-label
+    <button aria-label="Close"><svg aria-hidden="true" /></button>  ->  getByRole("button", { name: "Close" })
+
+
+------------------------------------------------------------------------------
+Q12. [Intermediate] What are the implicit roles of common HTML elements? (very useful for getByRole)
+ANSWER:
+    <button>, <input type="button|submit|reset">   button
+    <a href="...">                                  link   (an <a> WITHOUT href has no link role!)
+    <h1>..<h6>                                      heading (use level option)
+    <input type="text|email|tel|url">, <textarea>   textbox
+    <input type="search">                           searchbox
+    <input type="number">                           spinbutton
+    <input type="range">                            slider
+    <input type="checkbox">                         checkbox
+    <input type="radio">                            radio
+    <select> (single, no size)                      combobox
+    <select multiple> or size > 1                   listbox
+    <option>                                        option
+    <ul>, <ol>                                      list
+    <li>                                            listitem
+    <img alt="text">                                img
+    <img alt="">                                    presentation (not found as img)
+    <nav>                                           navigation
+    <main>                                          main
+    <header> (not inside article/section)           banner
+    <footer> (not inside article/section)           contentinfo
+    <aside>                                         complementary
+    <form> WITH an accessible name                  form
+    <section> WITH an accessible name               region
+    <article>                                       article
+    <dialog>                                        dialog
+    <table>, <tr>, <td>, <th scope="col">           table, row, cell, columnheader
+    <fieldset>                                      group
+    <progress>                                      progressbar
+    <hr>                                            separator
+    <details> / <summary>                           group / (summary is commonly exposed as a button-like disclosure)
+    role="alert" / role="status"                    alert / status (live regions)
+    <input type="password">                         NO role (query with getByLabelText)
+TIP: Use logRoles(container) or the error message of a failed getByRole to see every role available in the DOM.
+
+
+------------------------------------------------------------------------------
+Q13. [Basic] How does getByLabelText work? Which label patterns does it support?
+ANSWER:
+It finds form controls by their label text. Supported patterns:
+1. <label for="id"> + <input id="id">.
+2. Wrapping: <label>Email <input /></label>.
+3. aria-labelledby="labelId".
+4. aria-label="Email" on the input.
+Options: selector (when the label is associated with several elements), exact, normalizer.
+Password inputs have no role, so getByLabelText is the right query for them.
+EXAMPLE:
+    <label htmlFor="pwd">Password</label>
+    <input id="pwd" type="password" />
+    screen.getByLabelText("Password");
+    screen.getByLabelText(/password/i, { selector: "input" });
+If the label is not connected (missing htmlFor/id), the query fails with "Found a label with the text of: Password, however no form control was found associated to that label." That is an accessibility bug to fix in the component.
+
+
+------------------------------------------------------------------------------
+Q14. [Intermediate] How does getByText work? What is a TextMatch? How do exact, regex, function matchers and normalizers work?
+ANSWER:
+getByText finds elements whose TEXT CONTENT matches. By default it ignores <script> and <style> (ignore option) and matches the element whose own text matches, which may fail if the text is split across several elements.
+TextMatch can be:
+- a string: full, case-sensitive match after normalization (trim + collapse whitespace). exact: false makes it a case-insensitive SUBSTRING match.
+- a RegExp: /hello/i (most flexible).
+- a function: (content, element) => boolean (for text split across elements).
+normalizer: customise how text is normalized (getDefaultNormalizer({ trim: false, collapseWhitespace: false })).
+EXAMPLE:
+    <p>Hello   World</p>
+    screen.getByText("Hello World");                // OK (whitespace collapsed)
+    screen.getByText("hello world");                // FAILS (case-sensitive)
+    screen.getByText("hello", { exact: false });    // OK (substring, case-insensitive)
+    screen.getByText(/world/i);                     // OK
+
+    // text split across elements: <p>Total: <strong>$40</strong></p>
+    screen.getByText("Total: $40");                 // FAILS (no single element owns all of that text)
+    screen.getByText((_, el) => el?.tagName === "P" && el.textContent === "Total: $40");
+    expect(screen.getByText(/total:/i)).toHaveTextContent("Total: $40");     // simpler alternative
+
+
+------------------------------------------------------------------------------
+Q15. [Basic] When do you use getByDisplayValue, getByAltText, getByTitle and getByPlaceholderText?
+ANSWER:
+- getByDisplayValue: find a filled input/select/textarea by its CURRENT value (e.g. an edit form pre-filled from the server).
+- getByAltText: images by alt text (also area and input type=image).
+- getByTitle: elements with a title attribute (or SVG <title>). Not reliably accessible; use rarely.
+- getByPlaceholderText: only when there is no label (better: add a label).
+EXAMPLE:
+    expect(screen.getByDisplayValue("sam@x.com")).toBeInTheDocument();
+    screen.getByAltText(/company logo/i);
+    screen.getByTitle("Delete");
+    screen.getByPlaceholderText("Search products");
+
+
+------------------------------------------------------------------------------
+Q16. [Basic] When is getByTestId acceptable? How do you change the test id attribute?
+ANSWER:
+Use data-testid only when no user-facing query works: canvas/charts, map containers, a wrapper element whose only purpose is layout, third-party widgets, or text that is dynamic/translated and you do not want to depend on it. Test IDs are invisible to users, so they do not verify accessibility.
+Change the attribute (e.g. existing data-test or data-cy) with configure.
+EXAMPLE:
+    <div data-testid="sales-chart"><canvas /></div>
+    screen.getByTestId("sales-chart");
+    import { configure } from "@testing-library/react";
+    configure({ testIdAttribute: "data-test" });
+
+
+------------------------------------------------------------------------------
+Q17. [Intermediate] What is within() and when do you use it?
+ANSWER:
+within(element) returns all queries scoped to that element. Use it when the same text/role appears many times (rows of a table, cards in a list, a specific form or dialog).
+EXAMPLE:
+    const row = screen.getByRole("row", { name: /sam/i });
+    within(row).getByRole("button", { name: /edit/i });
+
+    const dialog = screen.getByRole("dialog", { name: /confirm delete/i });
+    await user.click(within(dialog).getByRole("button", { name: /delete/i }));
+
+    const cards = screen.getAllByRole("article");
+    expect(within(cards[0]).getByRole("heading")).toHaveTextContent("iPhone 16");
+
+
+------------------------------------------------------------------------------
+Q18. [Intermediate] Why does getByRole find nothing for an element that is on the page? (hidden option, accessibility tree)
+ANSWER:
+getByRole only searches the ACCESSIBILITY TREE by default. Elements are excluded when they (or an ancestor) have display: none, visibility: hidden, the hidden attribute, or aria-hidden="true". Other causes:
+- Wrong implicit role (<a> without href is not a link; <input type="password"> has no role; <img alt=""> is presentation; <section>/<form> need an accessible name to become region/form).
+- The accessible name differs from what you expect (aria-label overrides the text content).
+- The element is rendered asynchronously (use findByRole).
+- jsdom does not apply your CSS files, so CSS that hides things in the browser is NOT applied in tests (only inline styles and style tags).
+Use { hidden: true } to include hidden elements when you intentionally want them.
+EXAMPLE:
+    screen.getByRole("dialog", { hidden: true });
+
+
+------------------------------------------------------------------------------
+Q19. [Advanced] Why can getByRole be slow and what can you do about it?
+ANSWER:
+getByRole computes roles, accessible names and visibility (getComputedStyle) for many elements, which can be slow on very large DOM trees (big tables, long lists) in jsdom.
+Options:
+- Scope with within(container) to search a smaller subtree.
+- Use the name option (helps readability; performance gain is limited).
+- Render less (test smaller units, paginate test data).
+- For specific heavy cases, use getByText/getByLabelText or { hidden: true } (skips visibility checks), or configure({ defaultHidden: true }) globally (trade-off: you lose the visibility check).
+- happy-dom can be faster than jsdom.
+Do not abandon getByRole everywhere because of this; optimise only the slow tests.
+
+
+------------------------------------------------------------------------------
+Q20. [Intermediate] How do you debug queries? (debug, logRoles, prettyDOM, testing playground, suggestions)
+ANSWER:
+- screen.debug(element?, maxLength?): prints the DOM (default limit 7000 characters; raise with DEBUG_PRINT_LIMIT=20000 env var).
+- prettyDOM(element): returns the formatted DOM string.
+- logRoles(container): prints every role and the accessible names found.
+- screen.logTestingPlaygroundURL(): opens the DOM in testing-playground.com, which suggests the best query.
+- configure({ throwSuggestions: true }): fail tests that use a query when a better one is available (temporarily, to learn).
+- Failed get* queries print the DOM and the list of available roles automatically.
+EXAMPLE:
+    import { logRoles, prettyDOM } from "@testing-library/react";
+    const { container } = render(<Nav />);
+    logRoles(container);
+    console.log(prettyDOM(screen.getByRole("navigation"), 3000));
+
+
+==============================================================================
+SECTION 3: USER-EVENT AND FIREEVENT
+==============================================================================
+
+------------------------------------------------------------------------------
+Q21. [Basic] What is user-event? How is it different from fireEvent?
+ANSWER:
+- fireEvent (from RTL) dispatches ONE DOM event: fireEvent.click(el) fires only "click". Real users trigger a SEQUENCE: pointerover, pointerenter, mouseover, pointerdown, mousedown, focus, pointerup, mouseup, click. fireEvent also ignores whether the element is disabled, hidden, or covered by pointer-events: none.
+- user-event (@testing-library/user-event v14) simulates complete USER INTERACTIONS: typing fires keydown/keypress/beforeinput/input/keyup for every character and respects maxLength, selection and cursor position; clicks move focus; disabled elements cannot be clicked; tabbing follows focus order.
+Use user-event by default. Use fireEvent only for events user-event does not cover (scroll, resize, custom events, transitionEnd, media events).
+EXAMPLE:
+    // fireEvent: unrealistic
+    fireEvent.change(input, { target: { value: "hello" } });
+    // user-event: realistic
+    const user = userEvent.setup();
+    await user.type(input, "hello");
+    // fireEvent for events not supported by user-event
+    fireEvent.scroll(window, { target: { scrollY: 800 } });
+    fireEvent.animationEnd(toast);
+
+
+------------------------------------------------------------------------------
+Q22. [Basic] How do you use user-event v14 correctly? Why userEvent.setup() and why await?
+ANSWER:
+1. Call userEvent.setup() at the start of the test (BEFORE render is fine and recommended), which creates a "user" sharing keyboard/pointer state across interactions (e.g. a held Shift key).
+2. ALL user-event methods are ASYNC in v14: always await them. Forgetting await causes assertions to run before the interaction finishes, act warnings and flaky tests.
+3. The direct API (await userEvent.click(el)) still works and calls setup internally, but setup() is the recommended style.
+A common pattern is a setup helper that renders and returns the user.
+EXAMPLE:
+    function setup(jsx: React.ReactElement) {
+      return { user: userEvent.setup(), ...render(jsx) };
+    }
+    test("submits", async () => {
+      const { user } = setup(<NewsletterForm />);
+      await user.type(screen.getByRole("textbox", { name: /email/i }), "sam@x.com");
+      await user.click(screen.getByRole("button", { name: /subscribe/i }));
+      expect(await screen.findByRole("status")).toHaveTextContent(/thanks/i);
+    });
+
+
+------------------------------------------------------------------------------
+Q23. [Intermediate] List the main user-event APIs with examples.
+ANSWER:
+EXAMPLE:
+    const user = userEvent.setup();
+    // pointer
+    await user.click(el);  await user.dblClick(el);  await user.tripleClick(el);
+    await user.hover(el);  await user.unhover(el);
+    await user.pointer({ keys: "[MouseRight]", target: el });          // right click
+    // typing
+    await user.type(input, "Hello");                                  // clicks the input first, then types
+    await user.type(input, "Hello{Enter}");                           // special keys in braces
+    await user.type(input, "abc", { skipClick: true });
+    await user.clear(input);
+    await user.keyboard("{Shift>}A{/Shift}");                         // hold Shift, press A, release
+    await user.keyboard("{Control>}a{/Control}{Backspace}");          // select all + delete
+    await user.keyboard("[ArrowDown][ArrowDown][Enter]");             // key codes in square brackets
+    await user.keyboard("{Escape}");
+    await user.tab();  await user.tab({ shift: true });               // focus navigation
+    // forms
+    await user.selectOptions(screen.getByRole("combobox", { name: /country/i }), "in");      // by value or label
+    await user.selectOptions(listbox, ["red", "blue"]);  await user.deselectOptions(listbox, "red");
+    await user.upload(screen.getByLabelText(/avatar/i), new File(["(img)"], "me.png", { type: "image/png" }));
+    // clipboard
+    await user.click(input); await user.paste("pasted text");
+    await user.copy(); await user.cut();
+Special keys: {Enter}, {Escape}, {Backspace}, {Delete}, {Tab}, {ArrowLeft}, {Home}, {End}, {Space} or " ", {{ to type a literal "{", [[ for a literal "[".
+
+
+------------------------------------------------------------------------------
+Q24. [Intermediate] What user-event setup options are useful? (delay, advanceTimers, pointerEventsCheck, applyAccept)
+ANSWER:
+- delay: ms between actions (default 0; still yields to the event loop). delay: null skips the timer entirely (faster tests; not compatible with some async UI).
+- advanceTimers: function to advance FAKE timers during typing/clicks; REQUIRED when using jest/vi fake timers, otherwise user-event awaits a real timeout that never fires and the test hangs.
+- pointerEventsCheck: check pointer-events CSS (PointerEventsCheckLevel.Never to disable for speed).
+- skipHover: skip hover events before clicks.
+- applyAccept: respect the accept attribute in upload (default true in v14).
+- document, keyboardMap, writeToClipboard, skipAutoClose.
+EXAMPLE:
+    jest.useFakeTimers();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    // Vitest: userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+
+
+------------------------------------------------------------------------------
+Q25. [Intermediate] Why does user.type not work as expected on some inputs? (common gotchas)
+ANSWER:
+- The input is disabled or readOnly: user-event will not type (like a real user). fireEvent would.
+- maxLength is respected (extra characters are dropped).
+- type="number" inputs: typing "abc" gives empty; toHaveValue expects a NUMBER (toHaveValue(42)).
+- Controlled inputs without onChange (React warning) stay unchanged.
+- user.type appends to existing text; use user.clear first, or initialSelectionStart/End options.
+- Special characters { and [ need escaping ({{ and [[).
+- type clicks the element first (may trigger onClick/focus handlers); use skipClick if unwanted.
+- Date inputs: type the value in the yyyy-mm-dd format or use fireEvent.change for exotic inputs.
+EXAMPLE:
+    await user.clear(screen.getByRole("spinbutton", { name: /quantity/i }));
+    await user.type(screen.getByRole("spinbutton", { name: /quantity/i }), "3");
+    expect(screen.getByRole("spinbutton", { name: /quantity/i })).toHaveValue(3);
+
+
+------------------------------------------------------------------------------
+Q26. [Basic] How do you test keyboard accessibility and focus?
+ANSWER:
+Use user.tab() to move focus like a keyboard user, toHaveFocus to check where focus is, and user.keyboard for Enter/Space/Escape/Arrow keys.
+EXAMPLE:
+    test("keyboard users can reach and use the menu", async () => {
+      const user = userEvent.setup();
+      render(<Header />);
+      await user.tab();
+      expect(screen.getByRole("link", { name: /skip to content/i })).toHaveFocus();
+      await user.tab();
+      expect(screen.getByRole("button", { name: /menu/i })).toHaveFocus();
+      await user.keyboard("{Enter}");
+      expect(screen.getByRole("menu")).toBeInTheDocument();
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /menu/i })).toHaveFocus();   // focus returned to trigger
+    });
+
+
+==============================================================================
+SECTION 4: ASYNC UTILITIES AND ACT
+==============================================================================
+
+------------------------------------------------------------------------------
+Q27. [Basic] How do you test UI that updates asynchronously? findBy vs waitFor vs waitForElementToBeRemoved
+ANSWER:
+- findBy* / findAllBy*: wait for an element to APPEAR. Best for "data loaded, now show it".
+- waitFor(callback, options): retries the callback (every 50ms, up to 1000ms by default) until it stops throwing. Use for assertions that are not "element appears": a mock was called, text changed, an element got disabled.
+- waitForElementToBeRemoved(elementOrCallback): wait for something to DISAPPEAR (loading spinner). It throws immediately if the element is not present at the start.
+EXAMPLE:
+    test("loads products", async () => {
+      render(<ProductList />);
+      await waitForElementToBeRemoved(() => screen.queryByText(/loading/i));
+      expect(screen.getAllByRole("listitem")).toHaveLength(3);
+    });
+    test("saves", async () => {
+      const user = userEvent.setup();
+      const onSave = jest.fn();
+      render(<Editor onSave={onSave} />);
+      await user.click(screen.getByRole("button", { name: /save/i }));
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    });
+    expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent(/error/i);   // custom timeout
+
+
+------------------------------------------------------------------------------
+Q28. [Intermediate] What are the rules / common mistakes when using waitFor?
+ANSWER:
+1. Do not perform SIDE EFFECTS inside waitFor (clicks, typing): the callback can run many times.
+       BAD:  await waitFor(() => { user.click(btn); expect(x).toBe(1); });
+2. Put ONE assertion inside (if the first passes and the second fails, you wait the full timeout for the wrong reason). Put other assertions after it.
+3. Do not use an EMPTY callback (await waitFor(() => {})) to "wait a tick"; wait for something specific.
+4. Prefer findBy over waitFor + getBy for elements appearing.
+       BAD:  await waitFor(() => expect(screen.getByText("Sam")).toBeInTheDocument());
+       GOOD: expect(await screen.findByText("Sam")).toBeInTheDocument();
+5. Use queryBy inside waitFor when waiting for absence: await waitFor(() => expect(screen.queryByText(/loading/i)).not.toBeInTheDocument()).
+6. Do not wrap waitFor in act (it already is).
+7. Always await waitFor/findBy.
+Options: timeout (default 1000), interval (default 50), onTimeout(error) to customise the error, mutationObserverOptions. Global default: configure({ asyncUtilTimeout: 2000 }).
+
+
+------------------------------------------------------------------------------
+Q29. [Intermediate] What is act() and why do you see "An update to X inside a test was not wrapped in act(...)"?
+ANSWER:
+act() tells React to finish processing all pending work (state updates, effects, Suspense) before you make assertions, making tests behave like the browser. RTL wraps render, rerender, unmount, fireEvent, user-event, findBy and waitFor in act already, and sets IS_REACT_ACT_ENVIRONMENT for you. So you rarely call act directly.
+The warning means React updated state when no act was active, usually AFTER your assertions finished: a fetch resolved, a timer fired, a promise in useEffect settled. It is a sign your test does not wait for something the user would see.
+Fixes (in order):
+1. Wait for the final UI: await screen.findBy..., await waitFor(...), await waitForElementToBeRemoved(...).
+2. Await all user-event calls.
+3. With fake timers, advance timers inside act: act(() => jest.advanceTimersByTime(1000)).
+4. Make sure async work is cancelled on unmount (AbortController) or mocked.
+5. Only as a last resort, wrap manual async state changes: await act(async () => { await promise; }).
+EXAMPLE:
+    // BAD: ends while the fetch is still pending -> act warning
+    test("shows user", () => { render(<Profile />); });
+    // GOOD
+    test("shows user", async () => { render(<Profile />); expect(await screen.findByText("Sam")).toBeInTheDocument(); });
+
+
+------------------------------------------------------------------------------
+Q30. [Advanced] How do RTL async utilities behave with fake timers?
+ANSWER:
+When Jest fake timers are enabled, waitFor/findBy detect them and ADVANCE the fake clock automatically while polling, so they still work. With user-event, pass advanceTimers to setup. For code that schedules timers after an interaction, advance time inside act. Always restore real timers after the test (afterEach(() => jest.useRealTimers())) and consider running pending timers before cleanup (jest.runOnlyPendingTimers inside act) to avoid leaks between tests.
+EXAMPLE:
+    test("toast disappears after 3 seconds", async () => {
+      jest.useFakeTimers();
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      render(<SaveButton />);
+      await user.click(screen.getByRole("button", { name: /save/i }));
+      expect(screen.getByRole("status")).toHaveTextContent(/saved/i);
+      act(() => { jest.advanceTimersByTime(3000); });
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      jest.useRealTimers();
+    });
+
+
+==============================================================================
+SECTION 5: JEST-DOM MATCHERS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q31. [Basic] What is jest-dom and how do you set it up?
+ANSWER:
+@testing-library/jest-dom adds custom matchers for DOM elements so assertions read like English and give helpful failure messages. Import it ONCE in a setup file (setupFilesAfterEnv for Jest, setupFiles for Vitest). Types come with the package (v6+).
+EXAMPLE:
+    // jest.setup.ts
+    import "@testing-library/jest-dom";
+    // vitest.setup.ts
+    import "@testing-library/jest-dom/vitest";
+
+    expect(button).toBeDisabled();
+    // instead of
+    expect(button.disabled).toBe(true);        // worse error message, misses fieldset/aria cases
+
+
+------------------------------------------------------------------------------
+Q32. [Intermediate] List the jest-dom matchers and when to use each.
+ANSWER:
+Presence/visibility:
+- toBeInTheDocument(): element is attached to the document. (Use with queryBy for absence: expect(queryBy...).not.toBeInTheDocument().)
+- toBeVisible(): in the document AND not hidden by display:none, visibility:hidden, opacity:0, hidden attribute, closed <details>, or a hidden ancestor (only inline/style-tag CSS is known to jsdom).
+- toBeEmptyDOMElement(): no content (ignores comments).
+- toContainElement(el), toContainHTML("<span>x</span>").
+Form state:
+- toBeDisabled() / toBeEnabled(): includes disabled fieldsets (but NOT aria-disabled; check with toHaveAttribute("aria-disabled", "true")).
+- toBeRequired(), toBeInvalid() / toBeValid() (aria-invalid or checkValidity), toBeChecked() (checkbox/radio/role checkbox|switch with aria-checked), toBePartiallyChecked() (indeterminate / aria-checked="mixed").
+- toHaveValue(v): input/select/textarea value (number for type=number, array for select multiple).
+- toHaveDisplayValue(v): the value as displayed (selected option text).
+- toHaveFormValues({ name: value }): all named fields of a form/fieldset at once.
+- toHaveFocus().
+Content/attributes:
+- toHaveTextContent(text | regex, { normalizeWhitespace }): substring match by default for strings.
+- toHaveAttribute(name, value?), toHaveClass("a", "b", { exact }), toHaveStyle({ display: "none" } | "color: red") (only computed inline/style-tag CSS).
+- toHaveAccessibleName(name), toHaveAccessibleDescription(text), toHaveAccessibleErrorMessage(text) (aria-errormessage), toHaveRole("button").
+- toHaveSelection(text): selected text in an input/element.
+EXAMPLE:
+    expect(screen.getByRole("form", { name: /profile/i })).toHaveFormValues({ firstName: "Sam", newsletter: true });
+    expect(screen.getByRole("combobox", { name: /country/i })).toHaveDisplayValue("India");
+    expect(screen.getByRole("button", { name: /close/i })).toHaveAccessibleName("Close");
+    expect(screen.getByLabelText(/email/i)).toHaveAccessibleDescription(/we never share/i);
+    expect(screen.getByRole("alert")).toHaveTextContent(/password is too short/i);
+
+
+------------------------------------------------------------------------------
+Q33. [Intermediate] toBeInTheDocument vs toBeVisible vs not.toBeNull: what is the difference?
+ANSWER:
+- getBy...() already throws if the element is missing, so expect(getBy(...)).toBeInTheDocument() mainly improves readability and intent.
+- toBeInTheDocument checks only that the element is attached to the DOM. A hidden element (display:none) still passes.
+- toBeVisible checks that a user could actually see it (no hiding styles/attributes on it or ancestors).
+- not.toBeNull works but gives worse messages; prefer jest-dom matchers.
+Remember: jsdom does not load your CSS files/CSS Modules/Tailwind, so "hidden via a class" is NOT detected. Use the hidden attribute/inline styles, or verify visual state in E2E tests.
+EXAMPLE:
+    render(<Tooltip text="Info" />);
+    expect(screen.getByRole("tooltip", { hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole("tooltip", { hidden: true })).not.toBeVisible();
+    await user.hover(screen.getByRole("button", { name: /info/i }));
+    expect(screen.getByRole("tooltip")).toBeVisible();
+
+
+==============================================================================
+SECTION 6: CONFIGURATION AND TEST UTILITIES
+==============================================================================
+
+------------------------------------------------------------------------------
+Q34. [Intermediate] How do you create a custom render with providers (test-utils)?
+ANSWER:
+Most real components need providers (Redux, React Query, theme, i18n, router, auth). Build a custom render that wraps the UI with them, using FRESH instances per test, and re-export everything from RTL so tests import from one file. Configure a path alias (e.g. "test-utils") for clean imports.
+EXAMPLE:
+    // test/test-utils.tsx
+    import { render, type RenderOptions } from "@testing-library/react";
+    import userEvent from "@testing-library/user-event";
+    import { Provider } from "react-redux";
+    import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+    import { makeStore, type RootState } from "@/lib/store";
+
+    type ExtendedOptions = Omit<RenderOptions, "queries"> & { preloadedState?: Partial<RootState> };
+
+    export function renderWithProviders(ui: React.ReactElement, { preloadedState, ...options }: ExtendedOptions = {}) {
+      const store = makeStore(preloadedState);
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } });
+      function Wrapper({ children }: { children: React.ReactNode }) {
+        return (
+          <Provider store={store}>
+            <QueryClientProvider client={queryClient}>
+              <ThemeProvider defaultTheme="light">{children}</ThemeProvider>
+            </QueryClientProvider>
+          </Provider>
+        );
+      }
+      return { user: userEvent.setup(), store, queryClient, ...render(ui, { wrapper: Wrapper, ...options }) };
+    }
+    export * from "@testing-library/react";
+
+    // usage
+    const { user, store } = renderWithProviders(<CartButton productId="1" />, { preloadedState: { cart: { items: [] } } });
+    await user.click(screen.getByRole("button", { name: /add to cart/i }));
+    expect(store.getState().cart.items).toHaveLength(1);    // or better: assert the visible cart badge
+
+
+------------------------------------------------------------------------------
+Q35. [Intermediate] What can you configure globally in RTL? (configure options)
+ANSWER:
+configure({ ... }) from @testing-library/react (or dom), usually in the setup file:
+- testIdAttribute: default "data-testid".
+- asyncUtilTimeout: default timeout for findBy/waitFor (1000 ms).
+- throwSuggestions: throw when a better query exists (learning aid).
+- defaultHidden: default value of the hidden option for ByRole.
+- getElementError: customise the "unable to find" error (e.g. shorter output in CI).
+- computedStyleSupportsPseudoElements, reactStrictMode (render inside StrictMode, RTL 14.1+).
+EXAMPLE:
+    import { configure } from "@testing-library/react";
+    configure({ testIdAttribute: "data-test", asyncUtilTimeout: 2000, reactStrictMode: true });
+
+
+------------------------------------------------------------------------------
+Q36. [Intermediate] Which ESLint plugins help write good RTL tests?
+ANSWER:
+- eslint-plugin-testing-library: rules like prefer-screen-queries, prefer-find-by, await-async-queries, await-async-events (await user-event), no-wait-for-side-effects, no-wait-for-multiple-assertions, no-unnecessary-act, no-node-access (avoid container.querySelector), no-container, prefer-presence-queries, prefer-user-event, render-result-naming-convention.
+- eslint-plugin-jest-dom: prefer jest-dom matchers (prefer-to-have-attribute, prefer-enabled-disabled, prefer-in-document, prefer-checked).
+- eslint-plugin-jest / eslint-plugin-vitest: no-focused-tests, valid-expect, no-disabled-tests.
+
+
+------------------------------------------------------------------------------
+Q37. [Intermediate] Should you use container.querySelector in tests? When is it okay?
+ANSWER:
+Avoid it: it queries by CSS selectors (class names, DOM structure), which are implementation details and say nothing about accessibility (ESLint testing-library/no-node-access, no-container). Use screen queries instead.
+Acceptable edge cases: third-party markup you cannot change and that has no accessible attributes, checking that a <meta>/<link> was added to document.head, or elements truly invisible to users (e.g. a hidden iframe). Even then, consider adding an accessible name or data-testid.
+
+
+==============================================================================
+SECTION 7: TESTING COMMON COMPONENT PATTERNS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q38. [Basic] How do you test props, callbacks and prop updates (rerender)?
+ANSWER:
+Pass props like a parent would, use jest.fn() for callbacks, and use rerender to simulate the parent passing new props.
+EXAMPLE:
+    test("calls onSelect with the item id", async () => {
+      const user = userEvent.setup();
+      const onSelect = jest.fn();
+      render(<ProductCard product={{ id: "p1", name: "Shoe", price: 59 }} onSelect={onSelect} />);
+      await user.click(screen.getByRole("button", { name: /select shoe/i }));
+      expect(onSelect).toHaveBeenCalledTimes(1);
+      expect(onSelect).toHaveBeenCalledWith("p1");
+    });
+
+    test("updates when price prop changes", () => {
+      const { rerender } = render(<Price amount={100} />);
+      expect(screen.getByText("$100.00")).toBeInTheDocument();
+      rerender(<Price amount={80} />);
+      expect(screen.getByText("$80.00")).toBeInTheDocument();
+    });
+
+
+------------------------------------------------------------------------------
+Q39. [Basic] How do you test conditional rendering and lists?
+ANSWER:
+EXAMPLE:
+    test("shows empty state when there are no items", () => {
+      render(<Cart items={[]} />);
+      expect(screen.getByText(/your cart is empty/i)).toBeInTheDocument();
+      expect(screen.queryByRole("list")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /checkout/i })).not.toBeInTheDocument();
+    });
+
+    test("renders each item with name and price", () => {
+      render(<Cart items={[{ id: "1", name: "Pen", price: 10 }, { id: "2", name: "Book", price: 25 }]} />);
+      const items = screen.getAllByRole("listitem");
+      expect(items).toHaveLength(2);
+      expect(within(items[0]).getByText("Pen")).toBeInTheDocument();
+      expect(within(items[1]).getByText("$25.00")).toBeInTheDocument();
+      expect(screen.getByText(/total: \$35.00/i)).toBeInTheDocument();
+    });
+
+
+------------------------------------------------------------------------------
+Q40. [Intermediate] How do you test a form end-to-end in RTL (validation, errors, submission, disabled state)?
+ANSWER:
+EXAMPLE:
+    test("validates and submits the contact form", async () => {
+      const user = userEvent.setup();
+      const onSubmit = jest.fn().mockResolvedValue(undefined);
+      render(<ContactForm onSubmit={onSubmit} />);
+
+      const name = screen.getByRole("textbox", { name: /name/i });
+      const email = screen.getByRole("textbox", { name: /email/i });
+      const message = screen.getByRole("textbox", { name: /message/i });
+      const submit = screen.getByRole("button", { name: /send/i });
+
+      // 1. empty submit shows errors (async validation libraries need findBy)
+      await user.click(submit);
+      expect(await screen.findByText(/name is required/i)).toBeInTheDocument();
+      expect(email).toHaveAttribute("aria-invalid", "true");
+      expect(onSubmit).not.toHaveBeenCalled();
+
+      // 2. fill and submit
+      await user.type(name, "Sam");
+      await user.type(email, "sam@x.com");
+      await user.type(message, "Hello there");
+      await user.click(submit);
+
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ name: "Sam", email: "sam@x.com", message: "Hello there" }));
+      expect(await screen.findByRole("status")).toHaveTextContent(/message sent/i);
+    });
+Notes: react-hook-form/Formik validate asynchronously, so use findBy/waitFor after submitting. Test the visible error text and aria-invalid, not the form library's internal state.
+
+
+------------------------------------------------------------------------------
+Q41. [Intermediate] How do you test components that fetch data? (MSW recommended)
+ANSWER:
+Mock at the NETWORK level with MSW so your real fetch/axios/React Query code runs. Test loading, success, empty and error states. Override handlers per test with server.use.
+EXAMPLE:
+    // handlers.ts
+    export const handlers = [http.get("/api/users", () => HttpResponse.json([{ id: 1, name: "Sam" }, { id: 2, name: "Alex" }]))];
+    // setup: server.listen() / resetHandlers() / close()
+
+    test("shows users after loading", async () => {
+      render(<UserList />);
+      expect(screen.getByRole("status")).toHaveTextContent(/loading/i);
+      expect(await screen.findAllByRole("listitem")).toHaveLength(2);
+    });
+    test("shows empty message", async () => {
+      server.use(http.get("/api/users", () => HttpResponse.json([])));
+      render(<UserList />);
+      expect(await screen.findByText(/no users found/i)).toBeInTheDocument();
+    });
+    test("shows error and retries", async () => {
+      server.use(http.get("/api/users", () => new HttpResponse(null, { status: 500 }), { once: true }));
+      const user = userEvent.setup();
+      render(<UserList />);
+      expect(await screen.findByRole("alert")).toHaveTextContent(/failed to load/i);
+      await user.click(screen.getByRole("button", { name: /retry/i }));
+      expect(await screen.findAllByRole("listitem")).toHaveLength(2);    // default handler after the "once" override
+    });
+Alternative without MSW: jest.spyOn(global, "fetch").mockResolvedValue(...) or jest.mock("./api"). Simpler, but couples tests to the HTTP client.
+
+
+------------------------------------------------------------------------------
+Q42. [Intermediate] How do you test modals, dialogs and portals?
+ANSWER:
+Portals render into document.body (or another node); screen queries the whole body, so they are found normally. Query by role "dialog" with its accessible name. If the portal target must exist (document.getElementById("modal-root")), create it in the test or pass a container/baseElement.
+EXAMPLE:
+    test("confirms deletion", async () => {
+      const user = userEvent.setup();
+      const onConfirm = jest.fn();
+      render(<DeleteProject onConfirm={onConfirm} />);
+      await user.click(screen.getByRole("button", { name: /delete project/i }));
+
+      const dialog = screen.getByRole("dialog", { name: /delete this project\?/i });
+      expect(within(dialog).getByRole("button", { name: /cancel/i })).toHaveFocus();   // focus moved into dialog
+      await user.click(within(dialog).getByRole("button", { name: /delete/i }));
+
+      expect(onConfirm).toHaveBeenCalled();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    // portal target
+    beforeEach(() => { const root = document.createElement("div"); root.id = "modal-root"; document.body.appendChild(root); });
+    afterEach(() => { document.getElementById("modal-root")?.remove(); });
+Note: jsdom's support for <dialog>.showModal() may be limited depending on the version; mock HTMLDialogElement.prototype.showModal/close if needed.
+
+
+------------------------------------------------------------------------------
+Q43. [Intermediate] How do you test tabs, accordions, dropdowns and toggles (ARIA widgets)?
+ANSWER:
+Query by their roles and states (aria-selected, aria-expanded, aria-checked, aria-pressed) using getByRole options.
+EXAMPLE:
+    // tabs
+    await user.click(screen.getByRole("tab", { name: /reviews/i }));
+    expect(screen.getByRole("tab", { name: /reviews/i })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel", { name: /reviews/i })).toBeVisible();
+
+    // accordion / disclosure
+    const trigger = screen.getByRole("button", { name: /shipping info/i, expanded: false });
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText(/delivered in 3-5 days/i)).toBeVisible();
+
+    // switch / toggle
+    const toggle = screen.getByRole("switch", { name: /notifications/i });
+    await user.click(toggle);
+    expect(toggle).toBeChecked();
+
+    // combobox / autocomplete
+    await user.type(screen.getByRole("combobox", { name: /city/i }), "Pu");
+    await user.click(await screen.findByRole("option", { name: "Pune" }));
+    expect(screen.getByRole("combobox", { name: /city/i })).toHaveValue("Pune");
+
+
+------------------------------------------------------------------------------
+Q44. [Intermediate] How do you test components using Context, Redux, React Query or a Router?
+ANSWER:
+Render with the REAL providers (custom render) and fresh instances per test. Do not mock the provider or useSelector unless necessary; real providers give real confidence.
+- Context: wrap with the provider and pass the value you need.
+- Redux: makeStore(preloadedState), assert on the UI (or store state if needed).
+- React Query: new QueryClient per test with retry: false (otherwise error tests wait for retries).
+- React Router: MemoryRouter with initialEntries, or createMemoryRouter + RouterProvider.
+- Next.js router: mock next/navigation (see Next.js section).
+EXAMPLE:
+    render(
+      <AuthContext.Provider value={{ user: { name: "Sam", role: "admin" }, logout: jest.fn() }}>
+        <AdminMenu />
+      </AuthContext.Provider>
+    );
+    expect(screen.getByRole("link", { name: /manage users/i })).toBeInTheDocument();
+
+    import { MemoryRouter, Routes, Route } from "react-router";
+    render(
+      <MemoryRouter initialEntries={["/products/42"]}>
+        <Routes><Route path="/products/:id" element={<ProductPage />} /></Routes>
+      </MemoryRouter>
+    );
+    expect(await screen.findByRole("heading", { name: /product 42/i })).toBeInTheDocument();
+
+
+------------------------------------------------------------------------------
+Q45. [Intermediate] How do you test custom hooks with renderHook?
+ANSWER:
+renderHook (exported from @testing-library/react since v13.1; the old @testing-library/react-hooks package is deprecated) renders a hook inside a test component.
+It returns result (result.current is the latest return value), rerender(newProps), unmount(). Wrap updates in act. Use wrapper for providers and initialProps for arguments that change.
+Prefer testing hooks through a component when the hook is only used by one component; use renderHook for reusable hooks.
+EXAMPLE:
+    test("useToggle", () => {
+      const { result } = renderHook(() => useToggle(false));
+      expect(result.current[0]).toBe(false);
+      act(() => result.current[1]());
+      expect(result.current[0]).toBe(true);
+    });
+
+    test("useLocalStorage persists value", () => {
+      const { result, unmount } = renderHook(() => useLocalStorage("theme", "light"));
+      act(() => result.current[1]("dark"));
+      expect(localStorage.getItem("theme")).toBe(JSON.stringify("dark"));
+      unmount();
+      const { result: again } = renderHook(() => useLocalStorage("theme", "light"));
+      expect(again.current[0]).toBe("dark");
+    });
+
+    test("usePagination reacts to new props", () => {
+      const { result, rerender } = renderHook(({ total }) => usePagination({ total, pageSize: 10 }), { initialProps: { total: 25 } });
+      expect(result.current.pageCount).toBe(3);
+      rerender({ total: 5 });
+      expect(result.current.pageCount).toBe(1);
+    });
+
+    test("useProducts (React Query)", async () => {
+      const { result } = renderHook(() => useProducts(), { wrapper: createQueryWrapper() });
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(result.current.data).toHaveLength(3);
+    });
+
+
+------------------------------------------------------------------------------
+Q46. [Intermediate] How do you test Suspense, React.lazy, error boundaries and useEffect cleanup?
+ANSWER:
+EXAMPLE:
+    // lazy + Suspense: wait with findBy
+    const Settings = React.lazy(() => import("./Settings"));
+    render(<Suspense fallback={<p>Loading...</p>}><Settings /></Suspense>);
+    expect(screen.getByText(/loading/i)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /settings/i })).toBeInTheDocument();
+
+    // error boundary
+    const Broken = () => { throw new Error("Boom"); };
+    jest.spyOn(console, "error").mockImplementation(() => {});     // silence expected React error logs
+    render(<ErrorBoundary fallback={<p role="alert">Something went wrong</p>}><Broken /></ErrorBoundary>);
+    expect(screen.getByRole("alert")).toHaveTextContent(/something went wrong/i);
+
+    // effect cleanup on unmount
+    test("removes resize listener on unmount", () => {
+      const removeSpy = jest.spyOn(window, "removeEventListener");
+      const { unmount } = render(<WindowSize />);
+      unmount();
+      expect(removeSpy).toHaveBeenCalledWith("resize", expect.any(Function));
+    });
+
+
+------------------------------------------------------------------------------
+Q47. [Intermediate] How do you test timers, countdowns, debounced inputs and toasts?
+ANSWER:
+Use fake timers + user-event advanceTimers + act around manual time travel.
+EXAMPLE:
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => { act(() => jest.runOnlyPendingTimers()); jest.useRealTimers(); });
+
+    test("countdown reaches zero", () => {
+      render(<Countdown seconds={3} />);
+      expect(screen.getByText("3")).toBeInTheDocument();
+      act(() => { jest.advanceTimersByTime(3000); });
+      expect(screen.getByText(/time is up/i)).toBeInTheDocument();
+    });
+
+    test("search is debounced", async () => {
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      const onSearch = jest.fn();
+      render(<SearchInput onSearch={onSearch} />);
+      await user.type(screen.getByRole("searchbox", { name: /search/i }), "rtl");
+      expect(onSearch).not.toHaveBeenCalled();
+      act(() => { jest.advanceTimersByTime(300); });
+      expect(onSearch).toHaveBeenCalledWith("rtl");
+    });
+
+
+------------------------------------------------------------------------------
+Q48. [Intermediate] How do you test infinite scroll, lazy images or anything using IntersectionObserver?
+ANSWER:
+jsdom has no IntersectionObserver. Mock it and keep a reference to the callback so the test can TRIGGER intersection manually.
+EXAMPLE:
+    let ioCallback: IntersectionObserverCallback;
+    beforeEach(() => {
+      (window as any).IntersectionObserver = jest.fn((cb: IntersectionObserverCallback) => {
+        ioCallback = cb;
+        return { observe: jest.fn(), unobserve: jest.fn(), disconnect: jest.fn() };
+      });
+    });
+
+    test("loads next page when sentinel is visible", async () => {
+      render(<Feed />);
+      expect(await screen.findAllByRole("article")).toHaveLength(10);
+      act(() => { ioCallback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver); });
+      await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(20));
+    });
+Libraries like react-intersection-observer ship test utils (mockAllIsIntersecting) for this.
+
+
+------------------------------------------------------------------------------
+Q49. [Intermediate] How do you test file uploads and drag and drop?
+ANSWER:
+EXAMPLE:
+    test("uploads an avatar and shows preview", async () => {
+      const user = userEvent.setup();
+      global.URL.createObjectURL = jest.fn(() => "blob:preview");         // not in jsdom
+      render(<AvatarUpload />);
+      const file = new File(["(binary)"], "me.png", { type: "image/png" });
+      const input = screen.getByLabelText(/upload avatar/i);
+      await user.upload(input, file);
+      expect((input as HTMLInputElement).files?.[0]).toBe(file);
+      expect(screen.getByRole("img", { name: /avatar preview/i })).toHaveAttribute("src", "blob:preview");
+    });
+
+    test("rejects non-image files", async () => {
+      const user = userEvent.setup({ applyAccept: false });               // let the component's own validation handle it
+      render(<AvatarUpload />);
+      await user.upload(screen.getByLabelText(/upload avatar/i), new File(["x"], "doc.pdf", { type: "application/pdf" }));
+      expect(screen.getByRole("alert")).toHaveTextContent(/only images/i);
+    });
+Drag and drop: user-event has no DnD API; use fireEvent.dragStart/dragEnter/dragOver/drop with a dataTransfer object, or test DnD libraries (dnd-kit) through keyboard interactions (Space, arrow keys), which is also what accessibility requires. Complex DnD is often better tested in E2E.
+
+
+------------------------------------------------------------------------------
+Q50. [Advanced] How do you test React 19 features (form actions, useActionState, useOptimistic, use)?
+ANSWER:
+Treat them like any async UI: interact as the user and wait for the result. RTL v16 supports React 19.
+EXAMPLE:
+    // component uses <form action={formAction}> with useActionState
+    test("shows server validation error", async () => {
+      const user = userEvent.setup();
+      const action = jest.fn(async (_prev: State, formData: FormData) =>
+        formData.get("email") === "" ? { error: "Email is required" } : { ok: true });
+      render(<SubscribeForm action={action} />);
+      await user.click(screen.getByRole("button", { name: /subscribe/i }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(/email is required/i);
+    });
+
+    // useOptimistic: optimistic UI shows immediately, final state after the promise resolves
+    test("likes optimistically", async () => {
+      const user = userEvent.setup();
+      let resolve!: () => void;
+      const likePost = jest.fn(() => new Promise<void>((r) => { resolve = r; }));
+      render(<LikeButton initialLikes={10} likePost={likePost} />);
+      await user.click(screen.getByRole("button", { name: /like/i }));
+      expect(screen.getByText("11 likes")).toBeInTheDocument();      // optimistic
+      await act(async () => resolve());
+      expect(screen.getByText("11 likes")).toBeInTheDocument();      // confirmed
+    });
+
+    // use(promise) inside Suspense: render with a resolved/pending promise and await findBy
+Keep Server Action logic in separate functions so components can receive a mock action in tests.
+
+
+------------------------------------------------------------------------------
+Q51. [Basic] How do you test accessibility with RTL?
+ANSWER:
+1. Using getByRole/getByLabelText already verifies roles, accessible names and label associations.
+2. jest-dom a11y matchers: toHaveAccessibleName, toHaveAccessibleDescription, toHaveAccessibleErrorMessage, toHaveRole.
+3. Keyboard tests with user.tab()/user.keyboard and toHaveFocus.
+4. Automated checks with jest-axe (catches missing labels, invalid ARIA, duplicate ids...).
+Limit: jsdom cannot check colour contrast or real visual layout; use Lighthouse/axe in the browser or Playwright for that.
+EXAMPLE:
+    import { axe, toHaveNoViolations } from "jest-axe";
+    expect.extend(toHaveNoViolations);
+    test("signup form is accessible", async () => {
+      const { container } = render(<SignupForm />);
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+
+==============================================================================
+SECTION 8: RTL WITH NEXT.JS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q52. [Intermediate] How do you set up RTL in a Next.js project?
+ANSWER:
+Use next/jest (SWC transforms, auto mocks for CSS/images/next/font, .env loading) with the jsdom environment and jest-dom in the setup file. Map path aliases in moduleNameMapper. (Vitest setup is also documented by Next.js.)
+EXAMPLE:
+    npm i -D jest jest-environment-jsdom @testing-library/react @testing-library/dom @testing-library/jest-dom @testing-library/user-event
+
+    // jest.config.ts
+    import nextJest from "next/jest.js";
+    const createJestConfig = nextJest({ dir: "./" });
+    export default createJestConfig({
+      testEnvironment: "jsdom",
+      setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
+      moduleNameMapper: { "^@/(.*)$": "<rootDir>/src/$1" },
+    });
+    // jest.setup.ts
+    import "@testing-library/jest-dom";
+
+
+------------------------------------------------------------------------------
+Q53. [Intermediate] How do you test client components that use next/navigation, next/link and next/image?
+ANSWER:
+- next/navigation hooks (useRouter, usePathname, useSearchParams, useParams) need the Next.js app context: MOCK them (or use the next-router-mock package).
+- next/link renders a normal <a href>, so assert with getByRole("link") and toHaveAttribute("href").
+- next/image renders an <img>; with next/jest it usually works; assert by alt text. Mock it if your setup complains about loaders.
+EXAMPLE:
+    const push = jest.fn();
+    let searchParams = new URLSearchParams("q=shoes");
+    jest.mock("next/navigation", () => ({
+      useRouter: () => ({ push, replace: jest.fn(), back: jest.fn(), refresh: jest.fn(), prefetch: jest.fn() }),
+      usePathname: () => "/search",
+      useSearchParams: () => searchParams,
+    }));
+
+    test("updates the URL when filtering", async () => {
+      const user = userEvent.setup();
+      render(<SearchFilters />);
+      expect(screen.getByRole("searchbox", { name: /search/i })).toHaveValue("shoes");
+      await user.click(screen.getByRole("checkbox", { name: /in stock/i }));
+      expect(push).toHaveBeenCalledWith("/search?q=shoes&inStock=true");
+    });
+
+    test("product link points to detail page", () => {
+      render(<ProductCard product={{ id: "42", name: "Shoe" }} />);
+      expect(screen.getByRole("link", { name: /shoe/i })).toHaveAttribute("href", "/products/42");
+    });
+
+
+------------------------------------------------------------------------------
+Q54. [Advanced] Can RTL test Next.js Server Components and Server Actions?
+ANSWER:
+- Async Server Components are NOT fully supported by RTL/Jest: they need the React Server Components runtime (streaming, async rendering on the server). Next.js recommends E2E tests (Playwright/Cypress) for them.
+- Synchronous Server Components (no async, no server-only APIs) render fine with RTL like any component.
+- Practical patterns:
+  1. Keep data fetching in plain functions (lib/getProducts.ts) and unit test them separately.
+  2. Pass the fetched data as props to presentational/client components and test THOSE with RTL.
+  3. For simple async components you can call the component as a function and render the result: render(await ProductsPage()). This works only when no nested async children/Suspense features are involved.
+  4. Server Actions: test the action function directly (node environment, mocked db/revalidatePath); test the client form with a mocked action prop.
+EXAMPLE:
+    // simple async server component workaround
+    jest.mock("@/lib/data", () => ({ getProducts: jest.fn().mockResolvedValue([{ id: "1", name: "Shoe" }]) }));
+    test("renders products", async () => {
+      render(await ProductsPage());
+      expect(screen.getByRole("listitem")).toHaveTextContent("Shoe");
+    });
+
+
+==============================================================================
+SECTION 9: BEST PRACTICES AND COMMON MISTAKES
+==============================================================================
+
+------------------------------------------------------------------------------
+Q55. [Intermediate] What are the most common mistakes developers make with RTL?
+ANSWER:
+(Based on Kent C. Dodds' "Common mistakes with React Testing Library".)
+1. Not using screen; naming the render result "wrapper" (Enzyme habit).
+2. Calling cleanup manually (automatic now).
+3. Using the wrong assertion: expect(button.disabled).toBe(true) instead of expect(button).toBeDisabled().
+4. Wrapping things in act unnecessarily (render/fireEvent/user-event already do).
+5. Using getByTestId (or container.querySelector) instead of getByRole/getByLabelText.
+6. Not using the name option with getByRole (getAllByRole("button")[2]).
+7. Adding aria-*/role attributes to the component just to make tests pass (a real accessibility fix is fine; fake roles are not).
+8. Using fireEvent instead of user-event; forgetting to await user-event.
+9. Using query* to assert PRESENCE (use get*; query* only for absence).
+10. Using waitFor to wait for elements instead of findBy; side effects or multiple assertions inside waitFor; empty waitFor callbacks.
+11. Using get* inside expect(...).not.toBeInTheDocument() (it throws before the assertion).
+12. Snapshot testing large component trees instead of meaningful assertions.
+13. Testing implementation details (state, props passed to children, internal functions).
+14. Mocking too much (child components, hooks under test) so the test checks mocks, not behaviour.
+EXAMPLE:
+    BAD:  expect(screen.getByText("Error")).not.toBeInTheDocument();     // throws if missing
+    GOOD: expect(screen.queryByText("Error")).not.toBeInTheDocument();
+    BAD:  const button = screen.getAllByRole("button")[1];
+    GOOD: const button = screen.getByRole("button", { name: /save draft/i });
+
+
+------------------------------------------------------------------------------
+Q56. [Intermediate] Should you mock child components? When is it acceptable?
+ANSWER:
+By default NO: rendering the real children gives integration confidence and avoids testing implementation details. Acceptable to mock:
+- Heavy or browser-dependent children: charts (canvas), maps, rich text editors, video players.
+- Third-party widgets with network calls or iframes (payment, captcha, analytics).
+- Components already well tested elsewhere when the test is about something else and the child makes setup very expensive.
+EXAMPLE:
+    jest.mock("@/components/SalesChart", () => ({ SalesChart: () => <div data-testid="sales-chart" /> }));
+
+
+------------------------------------------------------------------------------
+Q57. [Intermediate] Should you use snapshot tests with RTL?
+ANSWER:
+Use them sparingly: small, stable outputs (a formatted value, a tiny presentational component, inline snapshots). Large DOM snapshots break on every markup change, get updated without review, and do not express behaviour. Prefer explicit assertions on what matters to the user (text, roles, states). If you snapshot, use asFragment() and toMatchInlineSnapshot for readability.
+
+
+------------------------------------------------------------------------------
+Q58. [Intermediate] How do you decide what to test in a component?
+ANSWER:
+Ask "what would break for a user if this code were wrong?" and test those behaviours:
+1. Renders the important content for given props/data (headings, prices, labels).
+2. User interactions produce the right result (callbacks called with correct data, UI updates, navigation).
+3. All states: loading, empty, error, success, disabled, permission-based.
+4. Edge cases: long text, zero items, invalid input, slow/failed network.
+5. Accessibility basics: labels, roles, keyboard and focus.
+Skip: styling details, third-party library internals, trivial pass-through components, React itself.
+Every bug fixed should get a regression test.
+
+
+==============================================================================
+SECTION 10: SCENARIO AND CODING QUESTIONS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q59. [Intermediate] Write tests for a Todo app (add, toggle, delete, filter).
+ANSWER:
+EXAMPLE:
+    describe("TodoApp", () => {
+      function setup() {
+        const user = userEvent.setup();
+        render(<TodoApp />);
+        const input = screen.getByRole("textbox", { name: /new todo/i });
+        const addTodo = async (text: string) => { await user.type(input, `${text}{Enter}`); };
+        return { user, input, addTodo };
+      }
+
+      it("adds a todo and clears the input", async () => {
+        const { input, addTodo } = setup();
+        await addTodo("Learn RTL");
+        expect(screen.getByRole("listitem")).toHaveTextContent("Learn RTL");
+        expect(input).toHaveValue("");
+      });
+
+      it("does not add empty todos", async () => {
+        const { addTodo } = setup();
+        await addTodo("   ");
+        expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+      });
+
+      it("toggles and filters completed todos", async () => {
+        const { user, addTodo } = setup();
+        await addTodo("A"); await addTodo("B");
+        await user.click(screen.getByRole("checkbox", { name: "A" }));
+        expect(screen.getByRole("checkbox", { name: "A" })).toBeChecked();
+        await user.click(screen.getByRole("button", { name: /active/i }));
+        expect(screen.getAllByRole("listitem")).toHaveLength(1);
+        expect(screen.getByRole("listitem")).toHaveTextContent("B");
+      });
+
+      it("deletes a todo", async () => {
+        const { user, addTodo } = setup();
+        await addTodo("Delete me");
+        await user.click(screen.getByRole("button", { name: /delete "delete me"/i }));
+        expect(screen.queryByText("Delete me")).not.toBeInTheDocument();
+      });
+    });
+
+
+------------------------------------------------------------------------------
+Q60. [Intermediate] Write tests for a login form with async submission, loading state and error handling.
+ANSWER:
+EXAMPLE:
+    test("disables the button while submitting and redirects on success", async () => {
+      const user = userEvent.setup();
+      render(<LoginForm />);
+      await user.type(screen.getByRole("textbox", { name: /email/i }), "sam@x.com");
+      await user.type(screen.getByLabelText(/password/i), "secret123");
+      await user.click(screen.getByRole("button", { name: /sign in/i }));
+
+      expect(screen.getByRole("button", { name: /signing in/i })).toBeDisabled();
+      await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
+    });
+
+    test("shows the server error and keeps the email", async () => {
+      server.use(http.post("/api/login", () => HttpResponse.json({ message: "Invalid credentials" }, { status: 401 })));
+      const user = userEvent.setup();
+      render(<LoginForm />);
+      await user.type(screen.getByRole("textbox", { name: /email/i }), "sam@x.com");
+      await user.type(screen.getByLabelText(/password/i), "wrong");
+      await user.click(screen.getByRole("button", { name: /sign in/i }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("Invalid credentials");
+      expect(screen.getByRole("textbox", { name: /email/i })).toHaveValue("sam@x.com");
+      expect(screen.getByRole("button", { name: /sign in/i })).toBeEnabled();
+    });
+
+
+------------------------------------------------------------------------------
+Q61. [Intermediate] Write a test for a data table with sorting and pagination.
+ANSWER:
+EXAMPLE:
+    const users = Array.from({ length: 25 }, (_, i) => ({ id: i + 1, name: `User ${String(i + 1).padStart(2, "0")}`, age: 20 + (i % 10) }));
+
+    test("paginates and sorts", async () => {
+      const user = userEvent.setup();
+      render(<UsersTable users={users} pageSize={10} />);
+      const rows = () => within(screen.getAllByRole("rowgroup")[1]).getAllByRole("row");   // tbody rows
+
+      expect(rows()).toHaveLength(10);
+      expect(screen.getByText(/page 1 of 3/i)).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: /next page/i }));
+      expect(within(rows()[0]).getByRole("cell", { name: "User 11" })).toBeInTheDocument();
+
+      await user.click(screen.getByRole("columnheader", { name: /name/i }));     // sort ascending
+      await user.click(screen.getByRole("columnheader", { name: /name/i }));     // sort descending
+      expect(screen.getByRole("columnheader", { name: /name/i })).toHaveAttribute("aria-sort", "descending");
+      expect(screen.getByText(/page 1 of 3/i)).toBeInTheDocument();             // sorting resets to page 1
+      expect(within(rows()[0]).getByRole("cell", { name: "User 25" })).toBeInTheDocument();
+    });
+
+
+------------------------------------------------------------------------------
+Q62. [Intermediate] Write a test for a theme toggle that uses Context and localStorage.
+ANSWER:
+EXAMPLE:
+    beforeEach(() => localStorage.clear());
+
+    test("toggles dark mode and remembers the choice", async () => {
+      const user = userEvent.setup();
+      const { unmount } = render(<ThemeProvider><ThemeToggle /></ThemeProvider>);
+      const toggle = screen.getByRole("switch", { name: /dark mode/i });
+      expect(toggle).not.toBeChecked();
+
+      await user.click(toggle);
+      expect(toggle).toBeChecked();
+      expect(document.documentElement).toHaveClass("dark");
+      expect(localStorage.getItem("theme")).toBe("dark");
+
+      unmount();
+      render(<ThemeProvider><ThemeToggle /></ThemeProvider>);
+      expect(screen.getByRole("switch", { name: /dark mode/i })).toBeChecked();
+    });
+
+
+==============================================================================
+SECTION 11: TRICKY AND RAPID-FIRE QUESTIONS
+==============================================================================
+
+------------------------------------------------------------------------------
+Q63. [Basic] Why does "getByText" fail with "Found multiple elements with the text"?
+ANSWER:
+get*/query*/find* expect exactly ONE match. Make the query more specific (getByRole with name, a stricter regex or exact string), scope it with within(), or use getAllBy* when multiple matches are expected.
+
+
+------------------------------------------------------------------------------
+Q64. [Basic] Do you need to call cleanup() after each test?
+ANSWER:
+No, RTL does it automatically when the test framework provides a global afterEach (Jest; Vitest with globals: true). Call it manually only if globals are disabled (afterEach(cleanup)).
+
+
+------------------------------------------------------------------------------
+Q65. [Basic] Why is my CSS (Tailwind/CSS Modules) not applied in tests? How do I assert visibility?
+ANSWER:
+jsdom does not load or compute your stylesheets; next/jest/identity-obj-proxy replace CSS with stubs. So class-based hiding is invisible to toBeVisible/toHaveStyle. Use semantic hiding (hidden attribute, conditional rendering, aria-hidden, aria-expanded) that tests and assistive technology both understand; check visual styles with E2E or visual regression tests.
+
+
+------------------------------------------------------------------------------
+Q66. [Basic] getByRole("button") returns nothing for my clickable div. Why?
+ANSWER:
+A <div onClick> has no button role (and is not focusable or keyboard accessible). Fix the component: use a real <button>. Adding role="button" + tabIndex + key handlers also works, but a native button is better. The failing query revealed an accessibility bug.
+
+
+------------------------------------------------------------------------------
+Q67. [Intermediate] What is the difference between toHaveTextContent and getByText?
+ANSWER:
+getByText FINDS an element whose own text matches (and fails if text is split across elements). toHaveTextContent ASSERTS on an element you already found, checking its full textContent including descendants (substring match for strings). Common pattern: find by role, assert with toHaveTextContent.
+EXAMPLE:
+    expect(screen.getByRole("status")).toHaveTextContent(/3 items in cart/i);
+
+
+------------------------------------------------------------------------------
+Q68. [Intermediate] What is the difference between baseElement and container?
+ANSWER:
+container is the div your component is rendered into (appended to body). baseElement is where queries are bound and what debug prints (document.body by default). Content in portals is inside baseElement but outside container.
+
+
+------------------------------------------------------------------------------
+Q69. [Intermediate] How do you test that something did NOT happen (no API call, no navigation, element never appears)?
+ANSWER:
+- Mocks: expect(mockFn).not.toHaveBeenCalled() after the interaction has fully completed (await the visible result first so you are not asserting too early).
+- Elements: expect(screen.queryByRole("alert")).not.toBeInTheDocument().
+- "Never appears" over time: wait for a positive signal that work finished (e.g. the success message), then assert the absence. Avoid arbitrary sleeps.
+- MSW: onUnhandledRequest: "error" fails tests that make unexpected requests; or spy on a handler.
+
+
+------------------------------------------------------------------------------
+Q70. [Intermediate] What is the difference between RTL, Playwright component testing and Storybook interaction tests?
+ANSWER:
+- RTL (with Jest/Vitest + jsdom): fast, runs in Node with a simulated DOM, no real layout/CSS; best for most component and integration tests.
+- Playwright component testing / Vitest browser mode: runs components in REAL browsers with real CSS and layout; slower, more realistic.
+- Storybook interaction tests (play functions, which use Testing Library queries and user-event under the hood) + Chromatic: test stories visually and interactively; great for design systems.
+- Playwright E2E: full app flows across real pages.
+
+
+==============================================================================
+APPENDIX 1: QUICK REVISION CHEAT SHEET
+==============================================================================
+
+QUERY BEHAVIOUR
+- getBy ........ 0: throw | 1: element | >1: throw | sync     -> element should exist
+- queryBy ...... 0: null  | 1: element | >1: throw | sync     -> assert absence only
+- findBy ....... 0: reject| 1: element | >1: reject| async    -> element appears later
+- *AllBy ....... arrays; getAll/findAll throw/reject on 0, queryAll returns []
+
+QUERY PRIORITY
+1. getByRole (+ name) > getByLabelText > getByPlaceholderText > getByText > getByDisplayValue
+2. getByAltText > getByTitle
+3. getByTestId (last resort)
+
+COMMON ROLES
+button, link (a with href), heading (level), textbox, searchbox, spinbutton (number), slider (range), checkbox, radio,
+combobox (select), listbox (select multiple), option, list/listitem, img (alt), navigation, main, banner, contentinfo,
+complementary, form/region (need a name), dialog, alert, status, table/row/cell/columnheader, group (fieldset), tab/tabpanel, switch
+
+USER-EVENT
+setup(); await user.click / dblClick / hover / type / clear / keyboard / tab / selectOptions / upload / paste
+fake timers -> userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
+
+ASYNC
+findBy (appear) | waitFor (any assertion, no side effects, one assertion) | waitForElementToBeRemoved (disappear)
+default timeout 1000ms, interval 50ms; act warning = test did not wait for an update
+
+JEST-DOM
+toBeInTheDocument, toBeVisible, toBeDisabled/Enabled, toBeChecked, toHaveValue, toHaveDisplayValue, toHaveFormValues,
+toHaveTextContent, toHaveAttribute, toHaveClass, toHaveStyle, toHaveFocus, toBeInvalid, toBeRequired,
+toHaveAccessibleName, toHaveAccessibleDescription, toHaveAccessibleErrorMessage, toBeEmptyDOMElement
+
+DIFFERENCE BETWEEN
+- RTL vs Enzyme ............. behaviour, full render vs internals, shallow render
+- userEvent vs fireEvent .... full realistic interaction vs single event
+- screen vs render queries .. document.body bound vs destructured from render
+- container vs baseElement .. render div vs query root (body)
+- findBy vs waitFor ......... wait for element vs retry assertion
+- toBeInTheDocument vs toBeVisible ... attached vs actually visible
+- getByText vs toHaveTextContent ... find by own text vs assert full text of an element
+- render vs renderHook ...... component vs hook
+- rerender vs new render .... same root, new props vs a second separate tree
+- jsdom vs real browser ..... no layout/CSS files vs full rendering (E2E)
+
+
+==============================================================================
+APPENDIX 2: LAST-DAY REVISION CHECKLIST
+==============================================================================
+
+1. Explain the guiding principle, implementation details, RTL vs Enzyme, packages (dom, react, user-event, jest-dom).
+2. render() return values, screen, auto cleanup, rerender/unmount, Jest vs Vitest setup.
+3. Query types table (get/query/find + All), priority, getByRole options (name, level, checked, expanded, pressed, hidden), implicit roles.
+4. getByLabelText patterns, TextMatch (string/regex/function, exact, normalizer), within, test IDs and configure.
+5. Debugging: screen.debug, logRoles, testing playground, DEBUG_PRINT_LIMIT.
+6. user-event v14: setup + await, API list, special keys, advanceTimers with fake timers, type gotchas, keyboard/focus tests.
+7. Async: findBy vs waitFor vs waitForElementToBeRemoved, waitFor rules, act warning causes and fixes, fake timers.
+8. jest-dom matchers and toBeInTheDocument vs toBeVisible; CSS not applied in jsdom.
+9. Custom render with fresh providers (Redux, React Query retry false, Router), ESLint plugins, avoid container queries.
+10. Patterns: forms, data fetching with MSW, modals/portals, ARIA widgets, hooks (renderHook), Suspense/lazy, error boundaries, timers, IntersectionObserver, uploads, React 19 actions, accessibility with jest-axe.
+11. Next.js: next/jest setup, mocking next/navigation, link/image assertions, Server Components limits and workarounds.
+12. Be ready to WRITE LIVE: todo app tests, login form tests, data-fetching component with MSW, debounced search, custom hook test, modal test.
+
+==============================================================================
+ END OF RTL_2027  -  Good luck with your interviews!
+==============================================================================
